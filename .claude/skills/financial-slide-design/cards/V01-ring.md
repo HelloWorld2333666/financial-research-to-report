@@ -47,8 +47,8 @@ refs: [u01, "lib:3ba4dd80ba:3 (low resolution)"]
 **Status**
 | Dimension | State |
 |---|---|
-| Engine | Writes a native doughnut |
-| Builder | Exposed: viz family `doughnut`, with share validation |
-| Editability | Native data-bound chart; or arcs as native shapes |
-| Readiness | Plain form only. Designed form (centre figure, neutral remainder) not started |
-| Visual gap | High |
+| Engine | **Designed** (`charts.ts` `doughnut`): editable arcs in the identity, key with value and share beside the ring |
+| Builder | viz family `doughnut` (one series of parts: maturity buckets, or one period across parts). `emphasis` on a part's dataset puts that part in the structure colour, the rest grey, and its share in the centre (T01); without it, an identity ramp and the total in the centre. Two side by side give T02 |
+| Editability | Native shapes, every value bound and checked |
+| Readiness | Finished (validated 2026-12-01, France and Italy maturity) |
+| Visual gap | Low. Not yet: icons on segments (T03), labels around the ring |

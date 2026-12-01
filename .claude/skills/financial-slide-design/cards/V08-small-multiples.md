@@ -46,7 +46,7 @@ refs: [u06, u07, "lib:fbbb35f9e3:31"]
 | Dimension | State |
 |---|---|
 | Engine | Renders |
-| Builder | **Exposed:** frr-viz `multiples` composite |
+| Builder | **Exposed:** **designed `multiples`** (panels on one scale, panel names with flags, heavy lines, first and last values written; `emphasis` tints the focus panel and draws its line in the accent) |
 | Editability | Native shapes, bound |
-| Readiness | Plain form. Row groups, focus enlargement and two-role intensity not started |
-| Visual gap | Medium–high |
+| Readiness | Designed (2026-12-01). Row groups and focus enlargement (T16 enlarged panel) not started |
+| Visual gap | Medium |

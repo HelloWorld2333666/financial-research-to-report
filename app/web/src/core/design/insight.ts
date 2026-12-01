@@ -71,10 +71,12 @@ export class Writer {
     return t
   }
   /** end − start of one dataset, in percentage points when the unit is a percentage. */
-  change(ds: string, start: string, end: string): string {
+  /** end − start (pp for percentages); `abs` writes the size of the change without its sign ("cut by 26.9 pp"). */
+  change(ds: string, start: string, end: string, opts: { abs?: boolean } = {}): string {
     const a = value(this.p, ds, start), b = value(this.p, ds, end), ea = evidenceAt(this.p, ds, start), eb = evidenceAt(this.p, ds, end)
     if (a == null || b == null || !ea || !eb) throw new Error(`no verified values for ${ds} ${start}–${end}`)
     const d = this.p.datasets[ds]!, dec = decimalsOf(d), unit = d.unit.includes('%') ? 'pp' : d.unit
+    if (opts.abs) return this.derived(`der.${geoOf(this.p, ds).toLowerCase()}.${d.metric}.change.${start}-${end}.abs`, `size of the change in ${d.title}, ${start}–${end}`, 'abs(end - start)', { start: ea, end: eb }, Math.abs(b - a), unit, dec)
     return this.derived(`der.${geoOf(this.p, ds).toLowerCase()}.${d.metric}.change.${start}-${end}`, `change in ${d.title}, ${start}–${end}`, 'end - start', { start: ea, end: eb }, b - a, unit, dec, { signed: true })
   }
   /** own − peer at one period, in percentage points for percentages (the gap between two countries). */

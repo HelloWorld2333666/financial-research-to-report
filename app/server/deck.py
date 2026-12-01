@@ -185,21 +185,54 @@ def add_fact(pid: str, a) -> dict:
                        "note": f"published {a.published}"}}
     if a.value is not None:
         e.update({"value": float(a.value) if "." in a.value else int(a.value), "unit": a.unit, "period": a.period, "metric_id": a.id.split(".")[-2] if a.id.count(".") > 2 else a.id})
+    if getattr(a, "rating", None):  # a rating action: drawn by the rating timeline (agency, action, symbol, outlook, date)
+        if not (a.agency and a.action and a.date and re.fullmatch(r"\d{4}(-\d{2}){0,2}", a.date)):
+            raise SystemExit("a rating action needs --agency, --action and --date (YYYY-MM-DD, or YYYY-MM when the day is not known)")
+        e["rating"] = {"agency": a.agency, "action": a.action, "rating": a.rating, "outlook": a.outlook or None, "date": a.date}
     p["evidence"][a.id] = e
     STORE.save(pid, b)
     return {"id": a.id, "verification": e["verification"], "verified_by": how}
 
 
+def vivid(hex_: str) -> str:
+    """Mirror of charts.ts vivid: same hue, saturation 0.85 (0.55 for red and purple hues), lightness solved for a relative
+    luminance of about 0.28 (vivid, never fluorescent)."""
+    r, g, b = (int(hex_[i:i + 2], 16) / 255 for i in (1, 3, 5))
+    mx, mn = max(r, g, b), min(r, g, b)
+    d = mx - mn
+    h = 0.0
+    if d:
+        h = ((g - b) / d) % 6 if mx == r else (b - r) / d + 2 if mx == g else (r - g) / d + 4
+    h = (h * 60 + 360) % 360
+    s = 0.55 if h >= 290 or h < 40 else 0.85
+
+    def rgb(l: float) -> list[float]:
+        c = (1 - abs(2 * l - 1)) * s
+        x = c * (1 - abs(((h / 60) % 2) - 1))
+        m = l - c / 2
+        R, G, B = (c, x, 0) if h < 60 else (x, c, 0) if h < 120 else (0, c, x) if h < 180 else (0, x, c) if h < 240 else (x, 0, c) if h < 300 else (c, 0, x)
+        return [R + m, G + m, B + m]
+
+    def lum(l: float) -> float:
+        return sum(w * (v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4) for v, w in zip(rgb(l), (0.2126, 0.7152, 0.0722)))
+    lo, hi = 0.3, 0.58
+    for _ in range(30):
+        mid = (lo + hi) / 2
+        lo, hi = (mid, hi) if lum(mid) < 0.28 else (lo, mid)
+    return "#" + "".join(f"{round(min(1, max(0, v)) * 255):02X}" for v in rgb((lo + hi) / 2))
+
+
 def set_identity(pid: str, a) -> dict:
     b = _load(pid)
     idn = {"id": a.id, "base": a.lang_base, **({"primary": a.primary} if a.primary else {}), **({"type": a.type} if a.type else {}),
-           **({"paper": a.paper} if a.paper else {}), **({"alert": a.alert} if a.alert else {}), **({"name": a.name} if a.name else {})}
+           **({"paper": a.paper} if a.paper else {}), **({"alert": a.alert} if a.alert else {}), **({"secondary": a.secondary} if a.secondary else {}), **({"name": a.name} if a.name else {})}
     b["project"]["identity"] = idn
     if a.primary:  # the chart families drawn from Design DNA (native charts, generic composites) follow the identity too
         mix = lambda c, t, k: "#" + "".join(f"{round(int(c[i:i + 2], 16) + (int(t[i:i + 2], 16) - int(c[i:i + 2], 16)) * k):02X}" for i in (1, 3, 5))  # noqa: E731
         P = a.primary.upper()
-        b["project"]["design_dna"] = {"font": "Inter", "ink": "#141414", "accent": a.alert or P, "muted": "#5C5C5C", "rule": "#141414",
-                                      "series": [P, mix(P, "#FFFFFF", 0.5), "#8C8C8C", mix(P, "#000000", 0.35)]}
+        V = (a.secondary or vivid(P)).upper()  # calibrated (2026-12-01): structure colour, one vivid accent, soft accent, grey
+        b["project"]["design_dna"] = {"font": "Inter", "ink": "#141414", "accent": a.alert or V, "muted": "#5C5C5C", "rule": "#141414",
+                                      "series": [P, V, mix(V, "#FFFFFF", 0.55), "#B9BFC7"]}
     STORE.save(pid, b)
     return idn
 
@@ -212,7 +245,97 @@ def signature(plan: dict) -> str:
     return f"{c.get('kind')}:{cols}{':split' if prm.get('split') else ''}{':' + prm.get('art', '') if c.get('kind') == 'cover' else ''}"
 
 
-def deck_checks(plans: list[dict], project: dict) -> list[str]:
+# Visual families (router ids): what a reader sees as "the same kind of exhibit" across a deck.
+FAMILY_NAMES = {"V01": "ring", "V02": "area shapes", "V03": "treemap", "V04": "stacked", "V05": "bars / ranking", "V06": "two-period",
+                "V07": "time series", "V08": "small multiples", "V09": "table / matrix", "V10": "map", "V11": "diagram",
+                "V14": "waterfall", "V15": "scatter", "V16": "range / distribution", "A1": "figure-led"}
+COMMON = ("V05", "V09")  # the defaults a plan must justify
+TECH_RE = re.compile(r"^T(0[1-9]|[1-7]\d|8[0-3]|84[ab]?)$")
+
+
+def families(plan: dict) -> set[str]:
+    """The visual families a slide shows (photographs and decoration do not count)."""
+    out, comp = set(), plan.get("composition", {})
+    prm = comp.get("params", {})
+    if comp.get("kind") in ("cover", "agenda", "divider"):
+        return out
+    if prm.get("diagram"):
+        out.add("V11")
+    def tabular(o: dict) -> bool:  # a matrix of figures, flags or tiers reads as a table; a grid of text does not
+        c = o.get("cell") or {}
+        text = json.dumps([o.get("text"), o.get("items")])
+        return o.get("kind") in ("kpi", "viz") or bool(c.get("flag") or c.get("chip") or c.get("logo")) or "{{" in text
+    if (prm.get("matrix") or prm.get("matrices")) and any(tabular(o) for o in plan.get("objects", []) if o.get("cell")):
+        out.add("V09")
+    for o in plan.get("objects", []):
+        k = o.get("kind")
+        if k == "map":
+            out.add("V10")
+        if k != "viz":
+            continue
+        r, d = o.get("request") or {}, o.get("draw") or {}
+        f, form = r.get("family"), d.get("form")
+        if form in ("rankTable",):
+            out.add("V09")
+        elif form in ("benchList",) or f in ("bar", "dot", "lollipop"):
+            out.add("V05")
+        elif form == "delta" or f in ("dumbbell", "slope"):
+            out.add("V06")
+        elif f in ("pie", "doughnut"):
+            out.add("V01")
+        elif f == "area" or r.get("subtype") in ("stacked", "percent"):
+            out.add("V04")
+        elif f in ("line", "step", "combo", "yield_curve", "rating_timeline") or (f == "column" and r.get("intent") == "trend"):
+            out.add("V07")
+        elif f == "column":
+            out.add("V05")
+        elif f == "multiples":
+            out.add("V08")
+        elif f == "heatmap":
+            out.add("V09")
+        elif f == "waterfall":
+            out.add("V14")
+        elif f == "scatter":
+            out.add("V15")
+        elif f in ("range", "box", "histogram"):
+            out.add("V16")
+    if not out and any(o.get("kind") == "kpi" for o in plan.get("objects", [])) and comp.get("kind") != "cover":
+        out.add("A1")
+    return out
+
+
+def variety_checks(plans: list[dict], storyboard: list[dict] | None = None) -> list[str]:
+    """Technique ids per slide, a reason for every bar or table, and no family dominating the deck (DK)."""
+    out, board = [], {s.get("slide"): s for s in (storyboard or [])}
+    seen: dict[str, list[str]] = {}
+    for p in plans:
+        fams, sb = families(p), board.get(p["id"], {})
+        if not fams:
+            continue  # navigation, covers, statements
+        techs = list(sb.get("techniques") or []) + list(p.get("techniques") or [])
+        if not techs:
+            out.append(f"{p['id']}: no technique ids (storyboard `techniques`, e.g. T14, T41): name what the slide borrows from the catalogue")
+        bad = [t for t in techs if not TECH_RE.match(str(t))]
+        if bad:
+            out.append(f"{p['id']}: {', '.join(map(str, bad))} not technique ids (T01–T84b)")
+        if fams & set(COMMON) and not (sb.get("choice") or p.get("choice")):
+            out.append(f"{p['id']}: uses {' and '.join(FAMILY_NAMES[f] for f in sorted(fams & set(COMMON)))} without a `choice`: say why a more specific technique (slope, waterfall, range, ring, map, diagram…) would argue it less well")
+        for f in fams:
+            seen.setdefault(f, []).append(p["id"])
+    for f, ids in sorted(seen.items(), key=lambda x: -len(x[1])):
+        if len(ids) > 2:
+            extra = [i for i in ids[2:] if not (board.get(i, {}).get("repeat") or next((p for p in plans if p["id"] == i), {}).get("repeat"))]
+            if extra:
+                out.append(f"{FAMILY_NAMES[f]} ({f}) on {len(ids)} slides ({', '.join(ids)}): more than twice; change {', '.join(extra)} or record `repeat` (analytically parallel pages) in the storyboard")
+    evidence = [p for p in plans if families(p) - {"A1"}]
+    distinct = set().union(*(families(p) for p in evidence)) - {"A1"} if evidence else set()
+    if len(evidence) >= 3 and len(distinct) < 3:
+        out.append(f"only {len(distinct)} visual families across {len(evidence)} evidence slides ({', '.join(FAMILY_NAMES[f] for f in sorted(distinct))}): use at least three")
+    out.append("families: " + ", ".join(f"{FAMILY_NAMES[f]} ×{len(ids)}" for f, ids in sorted(seen.items(), key=lambda x: -len(x[1]))))
+    return out
+
+
+def deck_checks(plans: list[dict], project: dict, storyboard: list[dict] | None = None) -> list[str]:
     out, sigs = [], [signature(p) for p in plans]
     for i in range(2, len(sigs)):
         if sigs[i] == sigs[i - 1] == sigs[i - 2]:
@@ -238,6 +361,57 @@ def deck_checks(plans: list[dict], project: dict) -> list[str]:
     kinds = Counter(o.get("request", {}).get("family") or o.get("kind") for p in plans for o in p.get("objects", []) if o.get("kind") in ("viz", "map", "image"))
     out.append("visual mix: " + ", ".join(f"{k} {n}" for k, n in kinds.most_common()))
     out.append("compositions: " + ", ".join(f"{k} ×{n}" for k, n in Counter(sigs).most_common()))
+    return out + variety_checks(plans, storyboard)
+
+
+# ------------------------------------------------------------------ reference retrieval (private library)
+def library_root() -> Path:
+    """The private design library (reference slides, the technique catalogue); never part of this repository."""
+    import os  # noqa: PLC0415
+    return Path(os.environ.get("FRR_DESIGN_LIBRARY") or HERE.parents[2] / "frr-design-library")
+
+
+def _viewable(f: Path, lib: Path) -> Path:
+    """A PNG copy of a .webp reference in the library's cache (macOS sips), so an image viewer can open it."""
+    import shutil  # noqa: PLC0415
+    if f.suffix.lower() != ".webp" or not shutil.which("sips"):
+        return f
+    png = lib / "cache" / "refs-png" / f"{f.stem}.png"
+    if not png.exists():
+        png.parent.mkdir(parents=True, exist_ok=True)
+        subprocess.run(["sips", "-s", "format", "png", str(f), "--out", str(png)], capture_output=True, timeout=60)
+    return png if png.exists() else f
+
+
+def references(ids: list[str]) -> dict:
+    """For each technique id: its name, the catalogue's reference note, and the reference images on disk to LOOK AT
+    before planning and to compare the render against afterwards (user-refs uNN, library pages <doc>:<slide>, and the
+    calibration comparisons). Missing images are reported, never invented."""
+    lib = library_root()
+    cats = sorted((lib / "reports").glob("DESIGN-TECHNIQUE-CATALOG-*.md"))
+    if not cats:
+        raise SystemExit(f"no technique catalogue in {lib / 'reports'} (set FRR_DESIGN_LIBRARY)")
+    body = cats[-1].read_text()
+    blocks = {m.group(1): m for m in re.finditer(r"\*\*(T\d+[ab]?) · (.*?)\*\*(.*?)(?=\n\*\*T\d+[ab]? · |\n## |\Z)", body, re.S)}
+    user = sorted((lib / "user-refs").glob("*/u*.*"))
+    pages = {p.stem: p for p in (lib / "renders").glob("**/*-s*.png")}
+    calib = sorted((lib / "renders").glob("calibration-*/compare-*.png"))
+    out = {}
+    for t in ids:
+        m = blocks.get(t)
+        if not m:
+            out[t] = {"error": "not a technique id in the catalogue"}
+            continue
+        ref = re.search(r"\*\*Reference:\*\*(.*?)(?=\n- \*\*|\n\*\*|\Z)", m.group(3), re.S)
+        note = " ".join((ref.group(1) if ref else "").split())
+        us = sorted(set(re.findall(r"\bu(\d{2})\b", note)))
+        libs = sorted(set(re.findall(r"\b([0-9a-f]{10}):(\d+)", note)))
+        files = [str(_viewable(f, lib)) for u in us for f in user if f.stem == f"u{u}"]
+        missing = [f"{h}:{n}" for h, n in libs if f"{h}-s{n}" not in pages]
+        files += [str(pages[f"{h}-s{n}"]) for h, n in libs if f"{h}-s{n}" in pages]
+        out[t] = {"name": m.group(2).rstrip(":").strip(), "note": note[:400], "images": files, "library_pages_not_rendered": missing,
+                  "no_example": "no example seen" in note.lower() or "no exact example" in note.lower()}
+    out["calibration"] = [str(c) for c in calib]
     return out
 
 
@@ -273,7 +447,7 @@ def build(pid: str, out: Path, base: str, only: list[str] | None = None) -> dict
     names = [s["slide"] for s in slides if not s["error"]]
     if names:
         sheet(out, names)
-    report = {"project": pid, "title": deck.get("title"), "identity": project.get("identity"), "slides": slides, "deck": deck_checks(plans, project)}
+    report = {"project": pid, "title": deck.get("title"), "identity": project.get("identity"), "slides": slides, "deck": deck_checks(plans, project, deck.get("storyboard"))}
     (out / "report.json").write_text(json.dumps(report, indent=1, ensure_ascii=False))
     md = [f"# {deck.get('title', pid)}: build report", "", "| Slide | Result | QA warnings |", "|---|---|---|"]
     for s in slides:
@@ -307,14 +481,16 @@ def main(argv: list[str]):
     f.add_argument("pid")
     for k in ("id", "subject", "statement", "url", "title", "published", "excerpt"):
         f.add_argument(f"--{k}", required=True)
-    for k in ("value", "unit", "period"):
+    for k in ("value", "unit", "period", "rating", "agency", "action", "outlook", "date"):
         f.add_argument(f"--{k}")
     i = sub.add_parser("identity")
     i.add_argument("pid")
     i.add_argument("--id", required=True)
-    for k in ("primary", "type", "paper", "alert", "name"):
+    for k in ("primary", "secondary", "type", "paper", "alert", "name"):
         i.add_argument(f"--{k}")
     i.add_argument("--base-language", dest="lang_base", default="atlas", help="frame and type sizes to start from: atlas, burgundy, institutional")
+    r_ = sub.add_parser("refs", help="reference images for technique ids (private library): look at them before planning")
+    r_.add_argument("ids", nargs="+")
     b = sub.add_parser("build")
     b.add_argument("pid")
     b.add_argument("--out", default="")
@@ -335,6 +511,8 @@ def main(argv: list[str]):
         r = add_fact(a.pid, a)
     elif a.cmd == "identity":
         r = set_identity(a.pid, a)
+    elif a.cmd == "refs":
+        r = references(a.ids)
     elif a.cmd == "build":
         out = Path(a.out) if a.out else STORE.root / a.pid / "renders"
         r = build(a.pid, out, a.base, [x for x in a.only.split(",") if x] or None)

@@ -48,8 +48,8 @@ refs: [u02, u07, u16, u01]
 **Status**
 | Dimension | State |
 |---|---|
-| Engine | Writes native stacked charts; area charts only standard (unstacked) |
-| Builder | **Exposed:** native stacked and 100% stacked columns (viz `column`, subtypes `stacked` and `percent`). Horizontal stacked bars not verified; stacked area not exposed |
-| Editability | Native data-bound chart; or native shapes (bindable) |
-| Readiness | Plain form only. Designed form (gutters, inside labels, intensity) not started |
-| Visual gap | High |
+| Engine | **Designed** (`charts.ts` `stackedChart`): columns or bars, parts in an identity ramp (or the `emphasis` part in the structure colour against greys), values inside parts that have room, totals at the ends, part names written beside the last column (columns) or as a key (bars) |
+| Builder | viz `column` or `bar` with `subtype: stacked` or `percent` (100%: shares inside, no totals). Parts are series: several datasets over time (e.g. maturity buckets 2020–2025). Clustered columns stay native |
+| Editability | Native shapes, every value bound and checked |
+| Readiness | Finished for parts over time (validated 2026-12-01). **Not yet:** parts by entity at one period (T05 with flags needs an entity × part projection); stacked area (T07) |
+| Visual gap | Medium (entity stacking). Totals are the sum of the parts shown, so they can differ by rounding from a published total |

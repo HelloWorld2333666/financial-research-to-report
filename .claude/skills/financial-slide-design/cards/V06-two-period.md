@@ -45,7 +45,7 @@ refs: [u11]
 | Dimension | State |
 |---|---|
 | Engine | Renders |
-| Builder | **Exposed:** designed `delta` columns; frr-viz `dumbbell` and `slope` composites (plain) |
+| Builder | **Exposed:** designed `delta` columns, ranked table and dumbbell; **designed `slope`** (focus line heavy in the structure colour, peers grey; `signs` colours rises and falls when there is no focus; names and values at both ends without overlaps; `annotate: change` writes the focus change after its name; `flags`) |
 | Editability | Native shapes, bound |
-| Readiness | Designed (tested) for delta. **Perceptibility check not implemented**; slope marker not started |
-| Visual gap | Medium–high |
+| Readiness | Designed (tested) for delta and slope (validated 2026-12-01). A slope is for direction and crossings between two dates; keep it to about seven lines. **Perceptibility check not implemented** |
+| Visual gap | Low–medium |

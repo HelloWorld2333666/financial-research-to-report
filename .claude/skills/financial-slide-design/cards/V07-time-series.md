@@ -55,7 +55,7 @@ refs: ["lib:fbbb35f9e3:44", "lib:51b7e6ea4f:5"]
 | Dimension | State |
 |---|---|
 | Engine | Renders; writes a native line |
-| Builder | **Exposed:** designed line with shaded band, one callout and gap brackets; frr-viz `step` and `yield_curve` composites |
+| Builder | **Exposed:** designed line with shaded band, one callout and gap brackets (calibrated: a named focus in the vivid accent, 4 px lines); **designed `yield_curve`** (heavy curves named at their ends, proportional maturity axis); **designed grouped columns** for a few periods (`column`, built by plans as `form: grouped`; `annotate: change` with two series adds a pill row, u04); frr-viz `step` composite (plain) |
 | Editability | Native shapes, bound |
 | Readiness | Designed (tested). Fan not started |
-| Visual gap | Medium (plot size, line weight, label scale) |
+| Visual gap | Low–medium since the calibration of 2026-12-01 (line weight, label scale, colour); fan charts not started |

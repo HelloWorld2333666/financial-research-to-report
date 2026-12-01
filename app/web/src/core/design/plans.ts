@@ -20,7 +20,7 @@ import { DESIGN_SCHEMA, newDesignId, validateDesign, type Composition, type Desi
 import type { DesignCandidate } from './planner'
 import { assetKeys, credits } from './assets'
 
-export interface VizRequest { intent: Intent; family: string; datasets: string[]; at?: string; between?: [string, string]; title?: string; from?: string; to?: string; evidence?: string[]; params?: { years?: number; rates?: number[]; growth?: number[] } }
+export interface VizRequest { intent: Intent; family: string; subtype?: 'stacked' | 'percent'; accept?: string[]; datasets: string[]; at?: string; between?: [string, string]; title?: string; from?: string; to?: string; evidence?: string[]; params?: { years?: number; rates?: number[]; growth?: number[] } }
 type PlanText = string | { text: string; lead?: string }
 export interface PlanObject { id: string; kind: 'text' | 'kpi' | 'viz' | 'shape' | 'image' | 'map'; text?: PlanText; items?: PlanText[]; value?: string; context?: PlanText; request?: VizRequest; [k: string]: unknown }
 export interface Plan { id: string; label?: string; objective: string; claim: string; language?: string; density?: 'low' | 'medium' | 'high'; composition: Composition; objects: PlanObject[]; rationale?: string[] }
@@ -31,7 +31,7 @@ function fill(w: Writer, s: string): string {
   return s.replace(TOKEN, (_m, op: string, args: string) => {
     const a = args.split(/\s+/), has = (k: string) => a.includes(k)
     if (op === 'num') return w.num(a[0]!, a[1]!, { long: has('long'), signed: has('signed'), abs: has('abs') })
-    if (op === 'change') return w.change(a[0]!, a[1]!, a[2]!)
+    if (op === 'change') return w.change(a[0]!, a[1]!, a[2]!, { abs: has('abs') })
     if (op === 'gap') return w.gap(a[0]!, a[1]!, a[2]!, { long: has('long') })
     if (op === 'spread') return w.spread(a[0]!, a[1]!, a[2]!)
     if (op === 'fact') return w.fact(a[0]!)
@@ -46,7 +46,12 @@ const text = (w: Writer, t: PlanText): DesignText => {
 
 function vizFor(p: Project, r: VizRequest): VizSpec {
   const rec = recommend(p, { intent: r.intent, datasets: r.datasets, ...(r.at ? { at: r.at } : {}), ...(r.between ? { between: r.between } : {}), ...(r.title ? { title: r.title } : {}), ...(r.evidence ? { evidence: r.evidence } : {}), ...(r.params ? { params: r.params } : {}) })
-  const c = rec.candidates.find((x) => x.family === r.family && x.state === 'valid' && x.spec)
+  // `subtype` picks stacked or 100% stacked; `accept` keeps named warnings the plan has answered (a designed waterfall
+  // breaks its axis for small steps, so it may accept `small_steps`); any other warning still refuses the request
+  const ok = (x: (typeof rec.candidates)[number]) => x.state === 'valid' || (x.state === 'warning' && !!r.accept?.length && x.warnings.every((f) => r.accept!.includes(f.code)))
+  const sub = r.subtype ?? (r.family === 'column' && r.intent === 'composition' ? 'stacked' : undefined)
+  const c0 = rec.candidates.find((x) => x.family === r.family && x.subtype === sub && ok(x) && x.spec)
+  const c = c0 && c0.state === 'warning' ? { ...c0, spec: { ...c0.spec!, accepted_warnings: c0.warnings.map((f) => f.code) } } : c0
   if (!c?.spec) {
     const why = rec.error ?? rec.candidates.filter((x) => x.family === r.family).map((x) => x.refused ?? x.invalid?.reason ?? x.warnings.map((f) => f.reason).join(', ') ?? x.state).join('; ')
     throw new Error(`no valid ${r.family} for ${r.intent} of ${r.datasets.join(', ')}${why ? ` (${why})` : ''}`)

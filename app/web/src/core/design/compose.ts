@@ -9,6 +9,7 @@ import { languageOf, type Language, type TypeRole } from './language'
 import { H, lineCount, W, type Box, type Laid } from './layout'
 import { MOTIFS } from './motifs'
 import { iconMarks, mapMarks, picture, projector, type Treatment } from './assets'
+import { chartPalette } from './charts'
 
 const px = (pt: number) => (pt * 96) / 72
 const textOf = (o: DesignObject) => (o.kind === 'text' ? [o.text, ...(o.items ?? [])].filter((t) => t.text).map((t) => t.text).join('\n') : '')
@@ -174,7 +175,8 @@ export function composeLayout(d: SlideDesign, m: FontMetricsProvider): ComposedL
     const badgeW = (o: DesignObject) => { const c = (o as any).cell; return c?.icon ? 44 : c?.badge || c?.flag ? 34 : 0 }
     const logos = cells.some((o) => o.cell.r === 0 && (o.cell as any).logo)
     const headH = mp.header ? Math.max(logos ? 40 : 0, ...cells.filter((o) => o.cell.r === 0).map((o) => textH(o, 0, colW[o.cell.c]!))) + 10 : 0
-    const CHIP = { 1: L.color.navyDeep, 2: L.color.navy, 3: L.color.gold, 4: L.color.goldSoft } as Record<number, string>
+    // tiers calibrated to the references (u02 cards): deep, structure colour, vivid accent (white text), soft accent (ink text)
+    const CP = chartPalette(L), CHIP = { 1: L.color.navyDeep, 2: L.color.navy, 3: CP.accent, 4: CP.accentSoft } as Record<number, string>
     const rows = R - (mp.header ? 1 : 0), rowH = (b.h - headH) / Math.max(1, rows)
     for (const o of cells) {
       const { r, c: ci } = o.cell, x0 = colX[ci]! + badgeW(o), w0 = colW[ci]! - badgeW(o)

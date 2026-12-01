@@ -161,7 +161,9 @@ function planComposed(ctx: Ctx, d: SlideDesign, L: ComposedLaid): ElPlan[] {
     if (o.kind === 'viz') {
       const spec = o.viz, style: ElementStyle = { render: 'designed', lang: V.id, ...(o.emphasis ? { emphasis: o.emphasis } : {}),
         // a chart in a figure band is a sparkline unless the plan says otherwise
-        ...(d.layout.composition?.kind === 'bands' && o.role === 'secondary' && !o.draw ? { mini: true } : {}), ...structuredClone(o.draw ?? {}) }
+        ...(d.layout.composition?.kind === 'bands' && o.role === 'secondary' && !o.draw ? { mini: true } : {}),
+        // a plan's clustered columns are designed grouped columns (calibrated, u04) unless the plan says otherwise
+        ...(spec.family === 'column' && !spec.subtype ? { form: 'grouped' as const } : {}), ...structuredClone(o.draw ?? {}) }
       const shapes = isComposite(spec.family) || drawsDesigned(spec, style)
       if (shapes) out.push({ key: o.id, kind: 'composite', box: b, obj: o, create: { op: 'addElement', kind: 'rect', offset: box(b) }, bind: (slide) => ({ kind: 'viz', slide, spec, style }) })
       else {

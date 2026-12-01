@@ -25,6 +25,7 @@ export interface Language {
     surface: string // tinted band behind a focus row or note
     surfaceDeep: string // a focus row on a tinted panel
     rule?: string // exhibit, matrix and conclusion rules (default: ink)
+    accent?: string // the vivid second colour of charts (default: the structure colour made vivid, charts.ts vivid)
     onDark: string // text on navy
     onDarkMuted: string
   }
@@ -172,6 +173,17 @@ LANGUAGES.atlas = {
   chart: { focusWidth: 3, peerWidth: 1.6, gridWidth: 0.75, focusDot: 4.5, peerDot: 2.5, barHeight: 0.66, legend: 'direct' },
 }
 
+/** Calibrated to the user's reference slides (2026-12-01, private library user-refs u01–u20): labels, cells and axes large
+ *  enough to read at slide size, solid chart marks. A floor, applied to every base language (and so to every identity,
+ *  which starts from one): a language may be larger, never smaller. */
+export const CALIBRATION = { type: { axis: 10.5, dataLabel: 12, cell: 11.5, cellHead: 10.5, unit: 10.5, caption: 10, bodySmall: 10.5 } as Partial<Record<keyof Language['type'], number>>,
+  chart: { focusWidth: 4, peerWidth: 2.5, focusDot: 6, peerDot: 4.5, barHeight: 0.7 }, axisColor: '#4E5563' }
+for (const L of Object.values(LANGUAGES)) {
+  for (const [k, pt] of Object.entries(CALIBRATION.type)) { const r = L.type[k as keyof Language['type']]; if (r && r.pt < pt!) r.pt = pt! }
+  for (const [k, v] of Object.entries(CALIBRATION.chart)) if ((L.chart as any)[k] < v) (L.chart as any)[k] = v
+  L.type.axis.color = CALIBRATION.axisColor
+}
+
 /** A deck identity chosen by the design model for one project: a base language (frame, sizes, chart style), a primary
  *  colour from which the structure ramp is derived (deep panel, accents, tints), optional explicit overrides, and the
  *  type pairing. Registered as a language under its own id, so charts, layout and QA draw with it like any other. */
@@ -181,6 +193,8 @@ export interface Identity {
   primary?: string
   /** an alert colour for risk markers and disrupted routes (maps); default a muted crimson */
   alert?: string
+  /** the vivid second colour of charts (rises, a focus entity, the second part of a whole); default: the primary made vivid */
+  secondary?: string
   /** paper: white (default) or a warm off-white */
   paper?: string
   /** serif: Source Serif titles and figures with Inter text; sans: Inter throughout */
@@ -206,6 +220,7 @@ export function registerIdentity(idn: Identity): string {
     L.fonts = { display: 'Inter', displayStrong: 'Inter', text: 'Inter' }
     for (const r of Object.values(L.type)) if (/Source Serif/.test(r.font)) { r.font = 'Inter'; r.bold = true; r.pt = Math.round(r.pt * 0.94 * 2) / 2 }
   }
+  if (idn.secondary) L.color.accent = idn.secondary
   Object.assign(L.color, idn.color ?? {})
   ;(L as any).alert = idn.alert ?? '#B4232F'
   LANGUAGES[idn.id] = L

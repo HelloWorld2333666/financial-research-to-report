@@ -154,3 +154,16 @@ def test_server_checks_v4_visuals_in_the_saved_deck():
     edited = copy.deepcopy(b)
     edited["project"]["datasets"]["ds.dk.bal"]["working"]["2025"] = {"value": -9.5, "by": "you", "at": "t", "status": "manual_unverified"}  # moves Denmark to another bin
     assert not integrity.check(deck, edited["project"], edited["sidecar"])["ok"]
+
+
+def test_designed_rule_mirrors_the_client():
+    """Columns are drawn by the design engine only when stacked; waterfalls and donuts whenever the style asks."""
+    import viz as V
+    d = {"render": "designed"}
+    assert V.draws_designed({"family": "column", "subtype": "stacked"}, d) and V.draws_designed({"family": "column", "subtype": "percent"}, d)
+    assert not V.draws_designed({"family": "column"}, d) and V.draws_designed({"family": "column"}, {**d, "form": "grouped"}) and not V.draws_designed({"family": "pie"}, d)
+    assert V.draws_designed({"family": "waterfall"}, d) and V.draws_designed({"family": "doughnut"}, d)
+    assert not V.draws_designed({"family": "doughnut"}, None)
+    for f in ("slope", "dot", "lollipop", "range", "rating_timeline"):
+        assert V.draws_designed({"family": f}, d), f
+    assert V.draws_designed({"family": "heatmap"}, d) and not V.draws_designed({"family": "box"}, d)
