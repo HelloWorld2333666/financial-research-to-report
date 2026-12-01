@@ -36,10 +36,17 @@ function fmt(v: number, dec: number, signed = false) {
   const s = Math.abs(v) >= 10000 ? Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec }) : Math.abs(v).toFixed(dec)
   return (v < 0 ? MINUS : signed && v > 0 ? '+' : '') + s
 }
+/** Currency units ("US$ bn", "€ m", "A$", "CHF bn") are written around the figure without spaces: US$32bn, US$253m. */
+const CURRENCY = /^(US\$|A\$|€|£|CHF|C\$)\s*(bn|m|tn|k)?$/
+export function withUnit(num: string, unit: string, long = false): string {
+  const c = CURRENCY.exec(unit.trim())
+  if (c) { const neg = num.startsWith(MINUS) || num.startsWith('+'); return (neg ? num[0] : '') + c[1] + (neg ? num.slice(1) : num) + (c[2] ?? '') }
+  return num + unitSuffix(unit, long)
+}
 /** "% of GDP" is written "115.7% of GDP" on first use and "115.7%" after; "%" stays; "pp"/"bp" are spaced. */
 function unitSuffix(unit: string, long: boolean) {
   if (unit.startsWith('% of ')) return long ? unit : '%' // % of GDP, % of revenue
-  if (unit === '%') return '%'
+  if (unit === '%' || unit === '×') return unit
   return unit ? ' ' + unit : ''
 }
 
@@ -59,7 +66,7 @@ export class Writer {
     if (v == null || !ev) throw new Error(`no verified value for ${ds} ${date}`)
     const d = this.p.datasets[ds]!, dec = decimalsOf(d)
     if (opts.abs) return this.derived(`der.${geoOf(this.p, ds).toLowerCase()}.${d.metric}.size.${date}`, `size of ${d.title} ${date}`, 'abs(x)', { x: ev }, Math.abs(v), d.unit, dec, { long: opts.long })
-    const t = fmt(v, dec, opts.signed) + unitSuffix(d.unit, !!opts.long)
+    const t = withUnit(fmt(v, dec, opts.signed), d.unit, !!opts.long)
     this.refs.push({ text: t, evidence: ev })
     return t
   }
@@ -88,7 +95,7 @@ export class Writer {
   private derived(id: string, statement: string, formula: string, inputs: Record<string, string>, v: number, unit: string, dec: number, o: { long?: boolean; signed?: boolean } = {}) {
     const existing = this.p.derivations?.[id]
     if (!existing && !this.derivations.some((x) => x.id === id)) this.derivations.push({ id, statement, formula, inputs, value: Number(v.toFixed(dec)), unit, rounding: dec })
-    const t = fmt(Number(v.toFixed(dec)), dec, o.signed) + unitSuffix(unit, !!o.long)
+    const t = withUnit(fmt(Number(v.toFixed(dec)), dec, o.signed), unit, !!o.long)
     this.refs.push({ text: t, derivation: id })
     return t
   }
@@ -99,6 +106,13 @@ export class Writer {
     const t = String(e.value)
     this.refs.push({ text: t, evidence: id })
     return t
+  }
+  /** A sourced text fact (a rating and outlook, a status) written exactly as its evidence records it, and bound to it. */
+  fact(id: string): string {
+    const e = this.p.evidence[id]
+    if (!e || typeof e.text !== 'string') throw new Error(`no text fact ${id}`)
+    this.refs.push({ text: e.text, evidence: id })
+    return e.text
   }
   /** Package text with the references collected since the last call. */
   text(s: string): DesignText {

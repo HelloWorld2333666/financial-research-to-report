@@ -6,6 +6,12 @@ those decisions, so no deck needs code of its own:
     python app/server/deck.py new      --title "…"                 a blank research project (prints its id)
     python app/server/deck.py eurostat <pid> --geos IT,FR,DE --metrics fiscal,maturity,yield_curve [--since 2015]
                                                                   Eurostat series (each value confirmed by a second request)
+    python app/server/deck.py table    <pid> values.csv              figures from a user's file (a workbook exported to CSV): one
+                                                                  dataset per entity and metric, every value an evidence record
+                                                                  citing the file and its original source ("reported")
+    python app/server/deck.py facts    <pid> facts.csv               text facts (ratings, outlooks): columns id, subject, text,
+                                                                  statement, source_title, source_url, period, verification
+                                                                  (verified | reported), verified_by; slides cite them as {{fact id}}
     python app/server/deck.py profile  <pid>                      what the evidence can support (datasets, periods, facts)
     python app/server/deck.py fact     <pid> --id ev.x.y --subject … --statement … --url … --title … --published 2026-05-04
                                           --excerpt "…" [--value 4.1 --unit "US$ bn" --period 2025]
@@ -95,6 +101,62 @@ def eurostat(pid: str, geos: list[str], metrics: list[str], since: str) -> dict:
                 p["datasets"][x["dataset"]["id"]] = x["dataset"]; p["evidence"].update(x["evidence"]); done.append(x["dataset"]["id"])
     STORE.save(pid, b)
     return {"added": len(done), "failed": failed}
+
+
+def table(pid: str, path: str) -> dict:
+    """Values from a CSV with columns key, entity, metric, label, unit, period, value, statement, source_title, source_url
+    [, file]. The figures are the file author's: each becomes evidence marked `reported` (not re-fetched), so slides cite
+    the file and the original source."""
+    import csv
+    b = _load(pid)
+    p, n, now = b["project"], 0, datetime.now(timezone.utc)
+    for r in csv.DictReader(open(path, newline="", encoding="utf-8")):
+        key, metric = r["key"].strip().lower(), r["metric"].strip().lower()
+        did, eid = f"ds.{key}.{metric}", f"ev.file.{key}.{metric}.{r['period'].strip()}"
+        v = float(r["value"])
+        dec = len(r["value"].strip().split(".")[1]) if "." in r["value"] else 0
+        p["evidence"][eid] = {"id": eid, "source_id": "src.file." + hashlib.sha1((r.get("file") or path).encode()).hexdigest()[:10], "kind": "metric_value",
+                              "subject": r["entity"], "statement": r["statement"], "metric_id": metric, "value": v, "unit": r["unit"], "period": r["period"].strip(),
+                              "locator": f"{Path(r.get('file') or path).name}: {r['entity']} / {r['label']}", "verification": "reported",
+                              "verified_by": "user file (analyst figures, not re-fetched)", "verified_on": now.date().isoformat(),
+                              "source_title": r["source_title"], "source_url": r["source_url"] or None,
+                              "retrieval": {"method": "file", "query_url": r["source_url"] or None, "retrieved_at": now.isoformat(timespec="seconds"),
+                                            "content_sha256": None, "series_key": None, "note": f"from {Path(r.get('file') or path).name}"}}
+        d = p["datasets"].setdefault(did, {"id": did, "title": f"{r['entity']} · {r['label'].lower()}", "entity": r["entity"], "geo": key.upper(), "metric": metric,
+                                           "unit": r["unit"], "measure": {"kind": "rate" if "%" in r["unit"] else "level", "of": None, "signed": True,
+                                                                          "additive_parts_of": None, "scale": "interval"},
+                                           "frequency": "annual", "origin": "file", "verification": "reported", "source_url": r["source_url"] or None,
+                                           "source_note": f"{Path(r.get('file') or path).name} (analyst workbook; original sources linked per value)",
+                                           "observations": [], "working": {}})
+        d.update({"entity": r["entity"], "title": f"{r['entity']} · {r['label'].lower()}", "unit": r["unit"]})  # a re-import refreshes labels
+        d["decimals"] = max(d.get("decimals", 0), dec)
+        d["observations"] = sorted([o for o in d["observations"] if o["date"] != r["period"].strip()] + [{"date": r["period"].strip(), "value": v, "status": "reported", "evidence_id": eid}], key=lambda o: o["date"])
+        n += 1
+    STORE.save(pid, b)
+    return {"values": n, "datasets": len({k for k in p["datasets"] if k.startswith("ds.")})}
+
+
+def facts(pid: str, path: str) -> dict:
+    """Text facts from a CSV. `verification` must say who checked what: `verified` needs `verified_by` (for example an
+    analyst's Bloomberg check); anything else is `reported`. Export asks to acknowledge every reported value shown."""
+    import csv
+    b = _load(pid)
+    p, n, now = b["project"], 0, datetime.now(timezone.utc)
+    for r in csv.DictReader(open(path, newline="", encoding="utf-8")):
+        ver = (r.get("verification") or "reported").strip().lower()
+        if ver == "verified" and not (r.get("verified_by") or "").strip():
+            raise SystemExit(f"{r['id']}: 'verified' needs verified_by (who checked it, where)")
+        ver = "verified" if ver == "verified" else "reported"
+        p["evidence"][r["id"]] = {"id": r["id"], "source_id": "src.facts." + hashlib.sha1((r.get("source_title") or path).encode()).hexdigest()[:10], "kind": "fact",
+                                  "subject": r["subject"], "statement": r.get("statement") or f"{r['subject']}: {r['text']}", "text": r["text"],
+                                  "period": r.get("period") or None, "locator": r.get("source_title") or Path(path).name, "verification": ver,
+                                  "verified_by": (r.get("verified_by") or "").strip() or "not independently verified", "verified_on": now.date().isoformat(),
+                                  "source_title": r.get("source_title") or Path(path).name, "source_url": r.get("source_url") or None,
+                                  "retrieval": {"method": "file", "query_url": r.get("source_url") or None, "retrieved_at": now.isoformat(timespec="seconds"),
+                                                "content_sha256": None, "series_key": None, "note": f"from {Path(path).name}"}}
+        n += 1
+    STORE.save(pid, b)
+    return {"facts": n}
 
 
 # ------------------------------------------------------------------ facts
@@ -238,6 +300,8 @@ def main(argv: list[str]):
     sub.add_parser("new").add_argument("--title", required=True)
     e = sub.add_parser("eurostat")
     e.add_argument("pid"); e.add_argument("--geos", required=True); e.add_argument("--metrics", default="fiscal"); e.add_argument("--since", default="2015")
+    t = sub.add_parser("table"); t.add_argument("pid"); t.add_argument("csv")
+    fx = sub.add_parser("facts"); fx.add_argument("pid"); fx.add_argument("csv")
     sub.add_parser("profile").add_argument("pid")
     f = sub.add_parser("fact")
     f.add_argument("pid")
@@ -261,6 +325,10 @@ def main(argv: list[str]):
         r = {"project": STORE.create("blank", a.title)["project"]["id"]}
     elif a.cmd == "eurostat":
         r = eurostat(a.pid, [g.strip().upper() for g in a.geos.split(",")], [m.strip() for m in a.metrics.split(",")], a.since)
+    elif a.cmd == "table":
+        r = table(a.pid, a.csv)
+    elif a.cmd == "facts":
+        r = facts(a.pid, a.csv)
     elif a.cmd == "profile":
         r = profile(a.pid)
     elif a.cmd == "fact":

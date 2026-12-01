@@ -106,3 +106,19 @@ describe('deck identity and geography details', () => {
     expect(marks.some((m) => m.name === 'frr-map FJ')).toBe(false) // far outside the Americas once unwrapped
   })
 })
+
+describe('text facts (ratings) are written from evidence and validated word for word', () => {
+  it('writes the evidence wording and refuses a slide whose wording differs', async () => {
+    const { Writer } = await import('./design/insight')
+    const p: any = { datasets: {}, evidence: { 'ev.r': { id: 'ev.r', kind: 'fact', text: 'A+ / Stable / A-1' } }, derivations: {} }
+    const w = new Writer(p)
+    const t = w.text(`S&P ${w.fact('ev.r')}`)
+    expect(t).toEqual({ text: 'S&P A+ / Stable / A-1', numbers: [{ text: 'A+ / Stable / A-1', evidence: 'ev.r' }] })
+    const base = (text: any): SlideDesign => ({ schema: DESIGN_SCHEMA, id: 't', objective: 'o', claim: { text: 'c' }, audience: 'executive', density: 'low', profile: 'institutional', language: 'atlas', rationale: [],
+      layout: { family: 'composed', params: {}, composition: { kind: 'columns', params: { columns: [{ span: 12, slots: ['m'] }] } } },
+      objects: [{ id: 'h', kind: 'text', role: 'headline', text: { text: 'Head' } }, { id: 'x', kind: 'text', role: 'cell', slot: 'm', cell: { r: 0, c: 0 }, text }] as any })
+    expect(validateDesign(p, base(t)).join()).not.toMatch(/no longer matches/)
+    expect(validateDesign(p, base({ text: 'S&P A+ / Positive', numbers: [{ text: 'A+ / Positive', evidence: 'ev.r' }] })).join()).toMatch(/no longer matches ev.r/)
+    expect(() => w.fact('ev.missing')).toThrow(/no text fact/)
+  })
+})

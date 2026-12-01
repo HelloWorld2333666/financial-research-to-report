@@ -161,8 +161,9 @@ export function composeLayout(d: SlideDesign, m: FontMetricsProvider): ComposedL
 
   /** a matrix: cells laid in a grid (relative column widths), an optional header row, hairlines between rows, figures
    *  and text centred vertically, charts filling their cell, badges in the first column */
-  const matrix = (objs: DesignObject[], b: Box) => {
-    const mp = P.matrix ?? { widths: [1], header: true }, sum = mp.widths.reduce((a, v) => a + v, 0), gap = 18
+  const matrix = (objs: DesignObject[], b: Box, slot?: string) => {
+    // a slot may carry its own table shape (two tables on one slide: risks over a 2x2 of follow-ups)
+    const mp = (slot && P.matrices?.[slot]) || P.matrix || { widths: [1], header: true }, sum = mp.widths.reduce((a, v) => a + v, 0), gap = 18
     const colX: number[] = [], colW: number[] = []
     let ax = b.x
     mp.widths.forEach((wv) => { const cw = ((b.w - gap * (mp.widths.length - 1)) * wv) / sum; colX.push(ax); colW.push(cw); ax += cw + gap })
@@ -193,7 +194,8 @@ export function composeLayout(d: SlideDesign, m: FontMetricsProvider): ComposedL
       const chip = (o.cell as any).chip as number | undefined
       if (chip && o.kind === 'text') { // a pill as wide as its words, in the tier's tone (decoration under the text)
         const t = L.type.cell, tw0 = Math.min(w0, m.measure(itemsOf(o).map((i) => (i.lead ? i.lead + ' ' : '') + i.text).join(' '), { fontFamily: t.font, fontSizePx: px(t.pt), bold: true, italic: false }) + 6)
-        decor.push({ id: `chip-${o.id}`, kind: 'card', box: { x: x0 - 9, y: yy - 5, w: tw0 + 18, h: h + 8 }, fill: CHIP[chip] ?? L.color.surface, round: true })
+        const lines = Math.max(1, lineCount(m, t.font, itemsOf(o).map((i) => (i.lead ? i.lead + ' ' : '') + i.text).join(' '), t.pt, w0, true)), ph = Math.ceil(lineH(t) * lines) + 10 // the pill hugs the text lines, centred on them
+        decor.push({ id: `chip-${o.id}`, kind: 'card', box: { x: x0 - 9, y: yy - 4, w: tw0 + 18, h: ph }, fill: CHIP[chip] ?? L.color.surface, round: true })
       }
       setText(o, roleIn(o, r), x0, yy, w0)
       const cf = (o.cell as any).flag as string | undefined, ci0 = (o.cell as any).icon as string | undefined, dark = (o as any).tone === 'onDark'
@@ -385,7 +387,10 @@ export function composeLayout(d: SlideDesign, m: FontMetricsProvider): ComposedL
       const fixed = items.reduce((a, it) => a + it.h, 0) + items.slice(0, -1).reduce((a, _, i) => a + step(i), 0)
       const fills = items.filter((it) => it.fill).length
       const colTop = col.tint && fullPanel && last ? Math.min(y0, top0 + 64) : split && first ? titleEnd + 26 : y0
-      const share = fills ? Math.max(60, (bottom - colTop - fixed) / fills) : 0
+      // filling blocks share the free height by weight (default equal): a main table can take two thirds
+      const weightOf = (it: { slot: string }) => P.matrices?.[it.slot]?.weight ?? 1, wsum = items.filter((it) => it.fill).reduce((a, it) => a + weightOf(it), 0)
+      const free = bottom - colTop - fixed, shareOf = (it: { slot: string }) => Math.max(60, (free * weightOf(it)) / (wsum || 1))
+      const share = fills ? Math.max(60, free / fills) : 0
       if (!fills && y0 + fixed > bottom) notes.push(`column ${cx}: the blocks are taller than the slide`)
       const leads = items.filter((it) => it.o[0]!.kind === 'text' && (it.o[0] as any).role === 'lead').length
       const spare = fills ? 0 : Math.max(0, bottom - (col.tint && fullPanel && last ? Math.min(y0, top0 + 64) : y0) - fixed), extraGap = leads > 1 ? Math.min(64, (spare * 0.8) / (leads - 1)) : 0
@@ -399,7 +404,7 @@ export function composeLayout(d: SlideDesign, m: FontMetricsProvider): ComposedL
         // with nothing to fill, the conclusion sits at the foot of its column, level with its neighbour's last row
         if (o.kind === 'text' && o.role === 'conclusion' && !fills && i === items.length - 1) cy = Math.max(cy, bottom - it.h)
         if (o.kind === 'text' && o.role === 'conclusion') { rule(`concl-rule-${o.id}`, { x: ox, y: cy, w: ow, h: 1.5 }, (L.color.rule ?? L.color.ink)); cy += 12 }
-        if (it.fill && it.o.some(isMatrix)) { matrix(it.o, { x: ox, y: cy, w: ow, h: share }); cy += share }
+        if (it.fill && it.o.some(isMatrix)) { const h = shareOf(it); matrix(it.o, { x: ox, y: cy, w: ow, h }, it.slot); cy += h }
         else if (it.fill && it.o.some((o) => !!(o as any).node)) { diagram(it.o, { x: ox, y: cy, w: ow, h: share }); cy += share }
         else if (it.fill && it.o[0]!.kind === 'shape') { for (const a of it.o) asset(a as any, { x: ox, y: cy, w: ow, h: share }); cy += share }
         else if (it.fill && o.kind === 'map') { placeMap(o, { x: ox, y: cy, w: ow, h: share }); cy += share }

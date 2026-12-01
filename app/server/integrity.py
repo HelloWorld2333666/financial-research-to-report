@@ -16,6 +16,7 @@ a16:creationId GUID>`` or, without one, ``e_<cNvPr id>``.
 from __future__ import annotations
 
 import io
+import json
 import re
 import sys
 import zipfile
@@ -38,7 +39,7 @@ ELEMENT_TAGS = {f"{{{NS['p']}}}{t}" for t in ("sp", "graphicFrame", "grpSp", "pi
 WORKING_STATUSES = {"manual_unverified", "verified"}
 
 # Figures in prose: numbers that are not years, tenors ("10-year") or parts of identifiers (gov_10dd).
-FIGURE_RE = re.compile(r"(?<![\w.])[+\-−]?\d+(?:\.\d+)?(?![\w.]|-year|-month|-day| ?years?\b)")
+FIGURE_RE = re.compile(r"(?<![\w.])(?<![A-Z][-‑])[+\-−]?\d+(?:\.\d+)?(?:(?=(?:bn|tn|m)\b)|(?![\w.]|-year|-month|-day| ?years?\b))")  # US$32bn: the scale suffix ends the figure
 
 
 # ------------------------------------------------------------------ Evidence Core projections (mirror evidence.ts)
@@ -262,8 +263,9 @@ def _js_num(v: float) -> str:
 
 def check(deck: bytes | None, project: dict, sidecar: dict) -> dict:
     """Integrity of the saved deck. ``ok`` is False when any bound value disagrees with the data."""
-    res = {"ok": False, "bindings": 0, "resolved": 0, "points": 0, "cells": 0, "figures": 0, "sourced": 0,
-           "mismatch": [], "unsourced": [], "placeholders": [], "unverified": unverified_edits(project)}
+    res = {"ok": False, "bindings": 0, "resolved": 0, "points": 0, "cells": 0, "figures": 0, "sourced": 0, "facts": 0,
+           "mismatch": [], "unsourced": [], "placeholders": [], "unverified": unverified_edits(project), "reported": []}
+    used: set[str] = set()  # evidence ids the saved deck shows, directly or through derivations and charts
     elements = read_deck(deck) if deck else {}
     index = evidence_index(project)
     for durable, b in sidecar.get("bindings", {}).items():
@@ -276,6 +278,8 @@ def check(deck: bytes | None, project: dict, sidecar: dict) -> dict:
         if b["kind"] == "placeholder":
             res["placeholders"].append({"element": durable, "slide": b.get("slide"), "label": b.get("label")})
         if b["kind"] == "viz":
+            for did in set(re.findall(r"ds\.[\w.]+", json.dumps(b["spec"]))) & set(project.get("datasets", {})):
+                used.update(o["evidence_id"] for o in project["datasets"][did].get("observations", []) if o.get("evidence_id"))
             import viz  # noqa: PLC0415 (viz imports this module)
             try:
                 want = viz.realized(project, b["spec"])
@@ -332,6 +336,13 @@ def check(deck: bytes | None, project: dict, sidecar: dict) -> dict:
         # a navigation numeral ("01", "02") is a position in the deck, not a figure; any other text is checked
         nav_numeral = b.get("role") == "nav" and re.fullmatch(r"\s*\d{1,2}\s*", el.get("text", "") or "") is not None
         if b["kind"] == "text" and b.get("role") not in ("source",) and not nav_numeral:
+            for r in b.get("numbers") or []:
+                used.update(_sources(project, r))
+                ev = project.get("evidence", {}).get(r.get("evidence") or "")
+                if ev and isinstance(ev.get("text"), str):  # a text fact (a rating, an outlook): its wording must still be the evidence's
+                    res["facts"] += 1
+                    if r.get("text") != ev["text"] or ev["text"] not in (el.get("text") or ""):
+                        res["mismatch"].append({"element": durable, "detail": f"text says “{r.get('text')}”, evidence {r['evidence']} now says “{ev['text']}”"})
             for n in text_numbers(el.get("text", ""), b.get("numbers") or [], project, index):
                 res["figures"] += 1
                 if n["status"] == "ok":
@@ -340,8 +351,25 @@ def check(deck: bytes | None, project: dict, sidecar: dict) -> dict:
                     res["mismatch"].append({"element": durable, "detail": f"text says {n['text']}, data now {n['data']}"})
                 else:
                     res["unsourced"].append({"element": durable, "slide": b.get("slide"), "text": n["text"]})
+    evidence = project.get("evidence", {})
+    res["reported"] = [{"evidence": eid, "subject": evidence[eid].get("subject"), "verification": evidence[eid].get("verification"),
+                        "statement": (evidence[eid].get("statement") or "")[:160]}
+                       for eid in sorted(used) if eid in evidence and evidence[eid].get("verification") != "verified"]
     res["ok"] = res["resolved"] == res["bindings"] and not res["mismatch"]
     return res
+
+
+def _sources(project: dict, ref: dict, _stack: tuple = ()) -> set[str]:
+    """The evidence ids behind a reference: itself, or a derivation's inputs, recursively."""
+    if ref.get("evidence"):
+        return {ref["evidence"]}
+    d = project.get("derivations", {}).get(ref.get("derivation") or "")
+    if not d or d["id"] in _stack:
+        return set()
+    out: set[str] = set()
+    for src in d["inputs"].values():
+        out |= _sources(project, {"derivation": src} if src in project.get("derivations", {}) else {"evidence": src}, _stack + (d["id"],))
+    return out
 
 
 def unverified_edits(project: dict) -> list[dict]:

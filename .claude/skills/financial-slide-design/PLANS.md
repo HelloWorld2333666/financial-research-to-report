@@ -18,8 +18,9 @@ option, not a default: choose what the slide needs.
 | `{{change ds.xx.metric 2023 2026}}` | end − start (pp for percentages) |
 | `{{gap ds.a ds.b 2026}}` / `{{spread ds.a ds.b 2026}}` | a − b / (a − b) × 100 bp |
 | `{{ev ev.some.id}}` | a sourced fact's value (`deck.py fact`) |
+| `{{fact ev.some.id}}` | a text fact written exactly as its evidence records it (a rating and outlook; `deck.py facts`); checked word for word |
 
-Facts without a value (a rating action, an event) are written as words, and the source line names the source.
+Ratings and outlooks shown in a table should be text facts, so a wrong letter is caught. Other facts without a value (an event) are written as words, and the source line names the source.
 
 ## Compositions
 | kind | params | Use for |

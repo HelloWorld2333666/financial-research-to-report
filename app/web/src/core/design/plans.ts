@@ -10,7 +10,8 @@
 //   {{change ds.xx.metric 2023 2026}}                  end − start (pp for percentages)
 //   {{gap ds.a ds.b 2026 [long]}}                       a − b at one period
 //   {{spread ds.a ds.b 2026}}                           (a − b) × 100 in bp
-//   {{ev ev.some.id}}                                   a sourced fact outside the datasets
+//   {{ev ev.some.id}}                                   a sourced figure outside the datasets
+//   {{fact ev.some.id}}                                 a sourced text fact (rating / outlook), written as recorded
 import type { Project } from '../types'
 import { recommend, type Intent } from '../recommend'
 import type { VizSpec } from '../viz'
@@ -24,7 +25,7 @@ type PlanText = string | { text: string; lead?: string }
 export interface PlanObject { id: string; kind: 'text' | 'kpi' | 'viz' | 'shape' | 'image' | 'map'; text?: PlanText; items?: PlanText[]; value?: string; context?: PlanText; request?: VizRequest; [k: string]: unknown }
 export interface Plan { id: string; label?: string; objective: string; claim: string; language?: string; density?: 'low' | 'medium' | 'high'; composition: Composition; objects: PlanObject[]; rationale?: string[] }
 
-const TOKEN = /\{\{\s*(num|change|gap|spread|ev)\s+([^}]*?)\s*\}\}/g
+const TOKEN = /\{\{\s*(num|change|gap|spread|ev|fact)\s+([^}]*?)\s*\}\}/g
 
 function fill(w: Writer, s: string): string {
   return s.replace(TOKEN, (_m, op: string, args: string) => {
@@ -33,6 +34,7 @@ function fill(w: Writer, s: string): string {
     if (op === 'change') return w.change(a[0]!, a[1]!, a[2]!)
     if (op === 'gap') return w.gap(a[0]!, a[1]!, a[2]!, { long: has('long') })
     if (op === 'spread') return w.spread(a[0]!, a[1]!, a[2]!)
+    if (op === 'fact') return w.fact(a[0]!)
     return w.ev(a[0]!)
   })
 }

@@ -116,6 +116,8 @@ function line(g: G): Mark[] {
 }
 
 /** Ranking: one bar per entity in the view's order, values written at the bar ends, the focus entity in navy on a tinted row. */
+const tint = (h: string, t: number) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(h.slice(i, i + 2), 16) + (255 - parseInt(h.slice(i, i + 2), 16)) * t).toString(16).padStart(2, '0')).join('')
+
 function rankBar(g: G): Mark[] {
   const { pr, p, W, H, L, style } = g, out: Mark[] = [], s = pr.series[0]!, n = pr.categories.length
   const focusName = style.emphasis ? p.datasets[style.emphasis]?.entity : undefined
@@ -135,7 +137,9 @@ function rankBar(g: G): Mark[] {
     out.push(text(`frr-cat ${i}`, { x: pad + rankW, y: yc - 9, w: nameW - 12 - pad - rankW, h: 18 }, c, np, isF ? L.color.navy : L.color.ink, { align: 'r', bold: isF, font: L.type.body.font }))
     if (v == null) { out.push(axisText(g, `frr-gap ${i}`, { x: x0, y: yc - 7, w: 80, h: 14 }, 'no value')); return }
     const a = Math.min(z, sx(v)), b = Math.max(z, sx(v))
-    out.push(rect(markName(0, i, v), { x: a, y: yc - barH / 2, w: Math.max(1, b - a), h: barH }, isF ? L.color.navy : L.color.peer, `${c}: ${vals[i]}`))
+    // signs: falls in a muted tint of the identity's alert colour, rises in the neutral peer grey; the focus keeps the structure colour
+    const fill = isF ? L.color.navy : style.signs && v < 0 ? tint((L as any).alert ?? '#B4232F', 0.45) : L.color.peer
+    out.push(rect(markName(0, i, v), { x: a, y: yc - barH / 2, w: Math.max(1, b - a), h: barH }, fill, `${c}: ${vals[i]}`))
     const t = vals[i]!, w = lw(t, vp, isF) + 2
     out.push(text(`frr-label 0 ${i}`, v < 0 ? { x: a - 8 - w, y: yc - 8, w, h: 16 } : { x: b + 8, y: yc - 8, w, h: 16 }, t, vp, isF ? L.color.navy : L.color.muted, { align: v < 0 ? 'r' : 'l', bold: isF, font: L.type.dataLabel.font }))
   })

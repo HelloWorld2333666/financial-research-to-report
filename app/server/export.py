@@ -4,8 +4,8 @@
   "DRAFT" banner so the file cannot pass for a final report.
 - A **final** export is refused while the saved deck disagrees with the data (integrity mismatch:
   re-project or fix the text first). Everything else that is not certain must be explicitly
-  acknowledged: unverified manual edits, placeholders pending research, and figures in text
-  without a source. Acknowledgements are recorded with the export.
+  acknowledged: unverified manual edits, placeholders pending research, figures in text without a
+  source, and values whose evidence is only reported (not independently verified). Acknowledgements are recorded with the export.
 
 "A final export certifies nothing on its own" (Phase 1): it records what the analyst accepted.
 """
@@ -39,6 +39,9 @@ def policy(bundle: dict, deck: bytes | None) -> dict:
         acknowledge.append({"key": "edits", "text": f"{_plural(len(res['unverified']), 'manually edited value')} not yet verified", "items": res["unverified"]})
     if res["placeholders"]:
         acknowledge.append({"key": "placeholders", "text": f"{_plural(len(res['placeholders']), 'placeholder')} pending research (no data yet)", "items": res["placeholders"]})
+    if res["reported"]:  # figures and facts whose source was not independently verified (e.g. taken from a user's file)
+        acknowledge.append({"key": "reported", "text": f"{_plural(len(res['reported']), 'value')} shown from sources not independently verified (reported)",
+                            "items": res["reported"]})
     if res["unsourced"]:
         acknowledge.append({"key": "numbers", "text": f"{_plural(len(res['unsourced']), 'number')} in text without a source", "items": res["unsourced"]})
     return {"integrity": {k: v for k, v in res.items() if not isinstance(v, list)} | {"mismatch": len(res["mismatch"])},

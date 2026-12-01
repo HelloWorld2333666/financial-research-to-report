@@ -35,6 +35,8 @@ export interface Composition {
     columns?: { span: number; slots: string[]; tint?: boolean }[]
     /** columns: a matrix slot's column widths (relative) and whether row 0 is a header */
     matrix?: { widths: number[]; header?: boolean }
+    /** columns: per-slot tables (overrides `matrix` for that slot) and their share of the free height (weight, default 1) */
+    matrices?: Record<string, { widths: number[]; header?: boolean; weight?: number }>
     /** columns: the first column is a full-height colour field holding the title (split background) */
     split?: boolean
     /** columns: hairline dividers between analytical modules */
@@ -122,6 +124,8 @@ export interface ChartDraw {
   spark?: boolean
   /** rankTable: rows largest first (debt, interest burden) instead of smallest first (deficits) */
   order?: 'desc'
+  /** ranked bars: negative values in a muted alert tint, positive in the peer grey (the focus keeps its colour) */
+  signs?: boolean
 }
 
 export interface SlideDesign {
@@ -252,6 +256,11 @@ export function validateDesign(project: Project, d: SlideDesign): string[] {
     }
   }
   for (const { where, t } of designTexts(d)) if (t.lead && figures(t.lead).length) errs.push(`${where}: a lead-in carries words only, not figures`)
+  // text facts (ratings, outlooks): the wording on the slide must be the evidence's, word for word
+  for (const { where, t } of designTexts(d)) for (const r of t.numbers ?? []) {
+    const e = r.evidence ? p.evidence[r.evidence] : undefined
+    if (e && typeof e.text === 'string' && (r.text !== e.text || !t.text.includes(e.text))) errs.push(`${where}: "${r.text}" no longer matches ${r.evidence} ("${e.text}")`)
+  }
   for (const { where, t } of designTexts(d)) for (const n of textNumbers(t.text, t.numbers, p)) {
     if (n.status === 'unsourced') errs.push(`${where}: "${n.text}" has no evidence behind it`)
     if (n.status === 'stale') errs.push(`${where}: "${n.text}" no longer matches the data (${n.data})`)

@@ -21,6 +21,9 @@ match its finish, not its layouts, palette, image choices or slide count.
   metrics, maturity buckets, yield curves) through the workspace agent or `agent.fetch_verified`;
 - facts from the web (rating actions, agency statements, traffic figures): `deck.py fact <pid> … --excerpt "…"`; the
   excerpt is checked on the page (`verified`) or the fact is marked `reported`, which the slide must say;
+- figures or text facts from a user's file (a workbook): `deck.py table <pid> values.csv` and `deck.py facts <pid> facts.csv`.
+  Values are `reported` unless someone verified them (`verified_by` says who); a final export asks to acknowledge every
+  reported value shown, so say on the slide where figures come from;
 - then `deck.py profile <pid>`: datasets, periods, units, parts-of-a-whole, facts. **Plan from this, not from memory.**
 
 **2. Storyboard and identity** (load `cards/DK-deck.md`):

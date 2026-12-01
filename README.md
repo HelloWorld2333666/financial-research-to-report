@@ -6,18 +6,25 @@ The foundation for an AI research-to-report system. The goal is short (3–5 sli
 - sovereign credit risk
 - industry research
 
-The intended workflow is Research Engine → Slide Planning → High-Density Editable Preview → Final PNG Rendering → QA → Revision Management.
+The workflow is Research Engine → Slide Planning → High-Density Editable Preview → Final PNG Rendering → QA → Revision Management.
 
-**This repository is in Phase 1** (Phase 0 foundation plus the first real evidence bundle). It implements a small, deterministic Research Engine for one use case: public-company financial and credit research. Its output is a structured, validated research record. It preserves provenance from source to future slide module, so later planning and revisions don't have to redo the research.
+**Status (2026-12-01):** a working prototype of the full loop, not yet accepted on a real end-to-end task. See [docs/status.md](docs/status.md) for what works, what is limited and what is unverified.
 
-No LLM calls are made and there is no slide generation yet. There are two examples:
+| Part | Where | What it does |
+|---|---|---|
+| Research engine | `src/frr/`, [`research/china_re/`](research/china_re/README.md) | Deterministic research records (scope → questions → evidence → claims → gaps) and a hand-built China Re evidence bundle checked against its PDFs |
+| Workspace app | [`app/`](app/README.md) | Evidence Core (datasets and evidence, derivations), project and slide chat, preview-before-apply, manual edits, undo, versions, a data panel, background research tasks, integrity checks and PPTX export |
+| Data fetchers | `app/server/agent.py`, `imf.py`, `deck.py` | Eurostat and IMF WEO series (each value confirmed by a second request), sourced web facts, values and text facts from a user's file |
+| Design system | `app/web/src/core/design/` | Compositions, designed charts, maps, icons, pictures, deck identities, layout QA; every figure on a slide is bound to evidence |
+| Design Skill | [`.claude/skills/financial-slide-design/`](.claude/skills/financial-slide-design/SKILL.md) | Design knowledge (router and cards) and the deck workflow: storyboard, plans, build, inspect, revise, apply; the in-app AI retrieves its cards (`design_guidance`, `plan_slide`) |
+| Editor spike | [`editor/`](editor/README.md) | The earlier single-slide preview editor (superseded by the workspace app) |
+
+Run the app: build `app/web` (`npx vite build`), start `app/server/service.py`, open the printed address. Build a deck from plans with `python app/server/deck.py build <project>` (see the Skill for the full loop).
+
+**Research engine (Phase 1, unchanged):** no LLM calls. There are two examples:
 
 - `frr demo` runs a **synthetic** fixture (`fixtures/`), which is not real research.
 - [`research/china_re/`](research/china_re/README.md) holds a **real**, hand-built FY2025 evidence bundle for China Re. It is drawn from two HKEX filings, with page numbers, verbatim excerpts and a review checklist.
-
-See [docs/status.md](docs/status.md) for what works, what is mocked, and what remains unverified.
-
-**Slide preview editor** (branch `feature/slide-editor-spike`): [`editor/`](editor/README.md) is a focused preview workspace for one evidence-bound China Re slide. It supports layout editing, region-scoped AI change requests, research requests with pending placeholders (with a [handoff contract](editor/RESEARCH_CONTRACT.md) for a future Research Engine), and clean PNG export. Run `python3 editor/server.py`, then open http://127.0.0.1:8765/?project=china_re_overview.
 
 ## Quick start (macOS, Python ≥ 3.11)
 
@@ -91,6 +98,8 @@ src/frr/cli.py          `frr` command
 fixtures/               Synthetic offline fixtures only, never verified research
 research/               Real evidence bundles built from public sources (with verification notes)
 editor/                 Slide editor spike (independent of src/frr; stdlib server + vendored MIT JS)
+app/                    Workspace app: server (Python) and web client (TypeScript, vendored GenOffice engine)
+.claude/skills/         The financial-slide-design Skill (design knowledge and deck workflow)
 tests/                  pytest suite
 docs/                   Architecture and status notes
 ```
