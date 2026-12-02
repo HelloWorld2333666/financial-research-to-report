@@ -196,6 +196,7 @@ function planComposed(ctx: Ctx, d: SlideDesign, L: ComposedLaid): ElPlan[] {
     const leadRun = (t: DesignText) => (t.lead ? [{ ...runFor(V, role, t.lead + ' ', { color: dark || (chip && chip <= 3) ? c.onDark : c.ink }), bold: true }] : [])
     // calibrated: figures bold in the text's own colour, as in the references (a focus accent keeps the structure colour)
     const paragraphs = items.map((t, i) => para([...leadRun(t), ...runs(t, role, { color, figColor: dark ? c.onDark : o.accent === 'focus' ? c.navy : (tr(role).color ?? c.ink) })], role, multi && i < items.length - 1 ? { spaceAfterPt: 7 } : {}))
+    if ((o as any).__center) for (const q of paragraphs) (q as any).align = 'center' // a hub centre or a roadmap phase is centred
     out.push({ key: o.id, kind: 'text', box: b, obj: o, paragraphs,
       create: { op: 'addElement', kind: 'textbox', offset: box(b), paragraphs, bodyPr: { wrap: 'square', insetsEmu: ins(0), anchor: 't' } },
       bind: textBind(navNumeral(d, o) ? 'nav' : o.role === 'headline' ? 'title' : o.role === 'standfirst' ? 'subtitle' : o.role, items) })

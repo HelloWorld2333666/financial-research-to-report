@@ -491,6 +491,11 @@ def main(argv: list[str]):
     for k in ("primary", "secondary", "type", "paper", "alert", "name"):
         i.add_argument(f"--{k}")
     i.add_argument("--base-language", dest="lang_base", default="atlas", help="frame and type sizes to start from: atlas, burgundy, institutional")
+    ic = sub.add_parser("icons", help="find icons for a concept (local index; see icons.py)")
+    ic.add_argument("query")
+    ic.add_argument("-k", type=int, default=6)
+    ic.add_argument("--set", dest="icon_set", choices=["ph", "lucide"])
+    ic.add_argument("--weight")
     r_ = sub.add_parser("refs", help="reference images for technique ids (private library): look at them before planning")
     r_.add_argument("ids", nargs="+")
     b = sub.add_parser("build")
@@ -513,6 +518,9 @@ def main(argv: list[str]):
         r = add_fact(a.pid, a)
     elif a.cmd == "identity":
         r = set_identity(a.pid, a)
+    elif a.cmd == "icons":
+        import icons  # noqa: PLC0415
+        r = icons.search(a.query, a.k, a.icon_set, a.weight)
     elif a.cmd == "refs":
         r = references(a.ids)
     elif a.cmd == "build":

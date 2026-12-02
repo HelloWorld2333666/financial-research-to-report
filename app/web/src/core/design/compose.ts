@@ -11,6 +11,7 @@ import { MOTIFS } from './motifs'
 import { patternBox, patternMarks } from './patterns'
 import { iconMarks, mapMarks, picture, projector, TREND_ICON, type Treatment } from './assets'
 import { chartPalette } from './charts'
+const onDarkFill = (h: string) => { const n = parseInt(h.slice(1), 16); return 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255) < 160 }
 const tintHex = (h: string, t: number) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(h.slice(i, i + 2), 16) + (255 - parseInt(h.slice(i, i + 2), 16)) * t).toString(16).padStart(2, '0')).join('')
 
 const px = (pt: number) => (pt * 96) / 72
@@ -543,6 +544,120 @@ export function composeLayout(d: SlideDesign, m: FontMetricsProvider): ComposedL
       }
       if (ty > footTop - 8) notes.push(`step ${sk}: its text runs past the foot; shorten it`)
     })
+  } else if (k === 'hub') {
+    // a radial hub: a central disc (the subject; its icon and a short label from the spoke-0 text) ringed in the structure
+    // colour, satellites evenly around it (icon discs with an outer arc), dotted spokes, and a card per satellite with its
+    // number, title (exhibit) and text (body), set on the side away from the centre
+    const y0h = header(M, top0, W - 2 * M, 2) + 20, cp = chartPalette(L)
+    const spokes = [...new Set(d.objects.map((o) => (o as any).spoke?.k).filter((x): x is number => typeof x === 'number' && x > 0))].sort((a, b) => a - b)
+    const n = Math.max(1, spokes.length), cy = (y0h + footTop - 10) / 2, cx = W / 2, area = footTop - 10 - y0h
+    const R0 = Math.min(84, area * 0.21), Rs = Math.min(38, area * 0.1), orbit = Math.min(area * 0.42, 230), ax = Math.min(W * 0.24, 300) // satellites on an ellipse, wider than tall
+    const centre = d.objects.filter((o) => (o as any).spoke?.k === 0)
+    const ring = (id: string, x: number, y: number, r: number, col: string, w: number, frac = 1, a0 = -Math.PI / 2) => {
+      const pts = Array.from({ length: 73 }, (_, j) => [x + r * Math.cos(a0 + 2 * Math.PI * frac * (j / 72)), y + r * Math.sin(a0 + 2 * Math.PI * frac * (j / 72))] as [number, number])
+      decor.push({ id, kind: 'graphic', box: { x: x - r, y: y - r, w: 2 * r, h: 2 * r }, name: `frr-hub ${id}`, marks: [{ kind: 'path', name: `frr-hub ${id}`, paths: [pts], box: { x: x - r, y: y - r, w: 2 * r, h: 2 * r }, stroke: col, width: w } as any] })
+    }
+    ring('hub-orbit', cx, cy, R0 + 12, cp.dark, 6)
+    decor.push({ id: 'hub-centre', kind: 'badge', box: { x: cx - R0, y: cy - R0, w: 2 * R0, h: 2 * R0 }, fill: cp.dark, text: '' })
+    const cic = centre.find((o) => (o as any).spoke?.icon) as any
+    if (cic) icon('hub-centre-icon', `icon:${cic.spoke.icon}`, { x: cx - R0 * 0.36, y: cy - R0 * 0.62, w: R0 * 0.72, h: R0 * 0.72 }, '#FFFFFF')
+    for (const o of centre) if (o.kind === 'text') { setText(o, 'exhibit', cx - R0 * 0.85, cy + R0 * 0.18, R0 * 1.7); (o as any).tone = 'onDark'; (o as any).__center = true }
+    const cardW = Math.min(240, W / 2 - M - 40)
+    spokes.forEach((sk, i) => {
+      const a = -Math.PI / 2 + (2 * Math.PI * i) / n, sx = cx + ax * Math.cos(a), sy = cy + orbit * Math.sin(a)
+      const col = [cp.dark, cp.accent, cp.focus, cp.accentSoft, cp.struct][i % 5]!
+      // the dotted spoke from the centre ring to the satellite ring
+      const dl = Math.hypot(sx - cx, sy - cy) || 1, ux = (sx - cx) / dl, uy = (sy - cy) / dl
+      const ex = cx + (R0 + 14) * ux, ey = cy + (R0 + 14) * uy, fx = sx - (Rs + 12) * ux, fy = sy - (Rs + 12) * uy
+      decor.push({ id: `hub-spoke-${sk}`, kind: 'graphic', box: { x: Math.min(ex, fx), y: Math.min(ey, fy), w: Math.abs(fx - ex) + 1, h: Math.abs(fy - ey) + 1 }, name: `frr-hub spoke ${sk}`,
+        marks: [{ kind: 'path', name: `frr-hub spoke ${sk}`, paths: [[[ex, ey], [fx, fy]]], box: { x: Math.min(ex, fx), y: Math.min(ey, fy), w: Math.abs(fx - ex) + 1, h: Math.abs(fy - ey) + 1 }, stroke: L.color.muted, width: 1.5, dash: true } as any] })
+      ring(`hub-arc-${sk}`, sx, sy, Rs + 9, col, 2.5, 0.62, a + Math.PI * 0.62)
+      const objs = d.objects.filter((o) => (o as any).spoke?.k === sk), ic = objs.find((o) => (o as any).spoke?.icon) as any
+      if (ic) disc(`hub-sat-${sk}`, `icon:${ic.spoke.icon}`, { x: sx - Rs, y: sy - Rs, w: 2 * Rs, h: 2 * Rs }, col, onDarkFill(col) ? '#FFFFFF' : L.color.ink)
+      else decor.push({ id: `hub-sat-${sk}`, kind: 'badge', box: { x: sx - Rs, y: sy - Rs, w: 2 * Rs, h: 2 * Rs }, fill: col, text: '' })
+      // the card on the outer side: number, title, text
+      const right = Math.cos(a) > 0.2 || (Math.abs(Math.cos(a)) <= 0.2 && i === 0)
+      const kx = Math.min(W - M - cardW, Math.max(M, right ? sx + Rs + 22 : sx - Rs - 22 - cardW)), ky = sy - 30 // kept inside the margins
+      decor.push({ id: `hub-num-${sk}`, kind: 'label', box: { x: kx, y: ky - 2, w: 40, h: 30 }, text: String(sk).padStart(2, '0'), pt: 20, bold: true, color: col === cp.accentSoft ? cp.accent : col, align: 'left' })
+      let ty = ky
+      for (const o of objs) {
+        const role: keyof Language['type'] = o.kind === 'text' && o.role === 'exhibit' ? 'exhibit' : 'bodySmall'
+        ty = setText(o, role, kx + 44, ty, cardW - 44) + 4
+      }
+    })
+  } else if (k === 'stages') {
+    // stage columns: a coloured header with an icon per stage, the stage's rows (lead texts: label and words) under it,
+    // a conceptual curve across the stages in a soft fill (words only, never data), a time arrow under the columns
+    let y = header(M, top0, W - 2 * M, 2) + 24
+    const stages = [...new Set(d.objects.map((o) => (o as any).step?.k).filter((x): x is number => typeof x === 'number'))].sort((a, b) => a - b)
+    const n = Math.max(1, stages.length), gap = 14, cw = (W - 2 * M - gap * (n - 1)) / n, cp = chartPalette(L)
+    const cols = [cp.dark, cp.focus, cp.accent, cp.struct, cp.peer]
+    const headH = 40, bottom = footTop - 46
+    const shape = P.curve ?? 'rise-fall'
+    let textBottom = 0
+    const fy = (t: number) => shape === 'rise' ? 1 - t * t * 0.85 : shape === 'fall' ? 0.15 + t * t * 0.85 : shape === 'cycle' ? 0.5 - 0.38 * Math.sin(t * 2 * Math.PI) : 1 - 0.88 * Math.sin(Math.PI * Math.min(1, t * 1.15)) ** 1.4
+    stages.forEach((sk, i) => {
+      const x0 = M + i * (cw + gap), col = cols[i % cols.length]!
+      decor.push({ id: `stage-body-${sk}`, kind: 'rule', box: { x: x0, y: y + headH, w: cw, h: bottom - y - headH }, fill: tintHex(col, 0.9) })
+      decor.push({ id: `stage-head-${sk}`, kind: 'rule', box: { x: x0, y, w: cw, h: headH }, fill: col })
+      const objs = d.objects.filter((o) => (o as any).step?.k === sk), title = objs.find((o) => o.kind === 'text' && o.role === 'exhibit'), ic = objs.find((o) => (o as any).step?.icon) as any
+      if (ic) icon(`stage-icon-${sk}`, `icon:${ic.step.icon}`, { x: x0 + 12, y: y + 9, w: 22, h: 22 }, '#FFFFFF')
+      if (title) { setText(title, 'exhibit', x0 + (ic ? 42 : 14), y + 10, cw - (ic ? 52 : 24)); (title as any).tone = 'onDark' }
+      let ty = y + headH + 14
+      for (const o of objs) if (o !== title) ty = setText(o, 'bodySmall', x0 + 14, ty, cw - 28) + 8
+      textBottom = Math.max(textBottom, ty)
+    })
+    // one curve across all stages, from a shared top, so it runs on unbroken from column to column
+    const top = Math.max(textBottom + 16, y + headH + (bottom - y - headH) * 0.42), h = bottom - top, steps = 24
+    stages.forEach((sk, i) => {
+      const x0 = M + i * (cw + gap), col = cols[i % cols.length]!
+      const pts = Array.from({ length: steps + 1 }, (_, j) => { const t = (i + j / steps) / n; return [x0 + (cw * j) / steps, top + h * fy(t)] as [number, number] })
+      decor.push({ id: `stage-area-${sk}`, kind: 'graphic', box: { x: x0, y: top, w: cw, h }, name: `frr-stage area ${sk}`,
+        marks: [{ kind: 'path', name: `frr-stage area ${sk}`, paths: [[...pts, [x0 + cw, bottom], [x0, bottom], pts[0]!]], box: { x: x0, y: top, w: cw, h }, stroke: tintHex(col, 0.7), width: 0.01, fill: tintHex(col, 0.7), closed: true } as any,
+          { kind: 'path', name: `frr-stage curve ${sk}`, paths: [pts], box: { x: x0, y: top, w: cw, h }, stroke: col, width: 3.5 } as any] })
+    })
+    const ay = bottom + 16
+    decor.push({ id: 'stage-axis', kind: 'rule', box: { x: M, y: ay, w: W - 2 * M - 14, h: 1.5 }, fill: L.color.ink })
+    decor.push({ id: 'stage-axis-head', kind: 'graphic', box: { x: W - M - 14, y: ay - 5, w: 14, h: 11 }, name: 'frr-stage axis head',
+      marks: [{ kind: 'path', name: 'frr-stage axis head', paths: [[[W - M - 14, ay - 5], [W - M, ay + 0.75], [W - M - 14, ay + 6], [W - M - 14, ay - 5]]], box: { x: W - M - 14, y: ay - 5, w: 14, h: 11 }, stroke: L.color.ink, width: 0.01, fill: L.color.ink, closed: true } as any] })
+    const tl = d.objects.find((o) => o.kind === 'text' && o.role === 'label' && !(o as any).step)
+    if (tl) setText(tl, 'label', W - M - 160, ay + 8, 160)
+  } else if (k === 'roadmap') {
+    // a roadmap: phase headers (icon ring + title + text, objects with `step`) over a grid of periods, task rows with a
+    // rounded bar from their first to their last period; the bars take the identity colours in turn
+    let y = header(M, top0, W - 2 * M, 2) + 20
+    const phases = [...new Set(d.objects.map((o) => (o as any).step?.k).filter((x): x is number => typeof x === 'number'))].sort((a, b) => a - b)
+    const cp = chartPalette(L), cols = [cp.dark, cp.focus, cp.accent, cp.struct, cp.accentSoft, cp.peer]
+    if (phases.length) {
+      const pw = (W - 2 * M) / phases.length, R = 26
+      let hb = y
+      phases.forEach((sk, i) => {
+        const x0 = M + pw * i, col = cols[i % cols.length]!, objs = d.objects.filter((o) => (o as any).step?.k === sk), ic = objs.find((o) => (o as any).step?.icon) as any
+        decor.push({ id: `phase-ring-${sk}`, kind: 'badge', box: { x: x0 + pw / 2 - R, y, w: 2 * R, h: 2 * R }, fill: L.color.paper, stroke: col, text: '' })
+        if (ic) icon(`phase-icon-${sk}`, `icon:${ic.step.icon}`, { x: x0 + pw / 2 - R * 0.55, y: y + R * 0.45, w: R * 1.1, h: R * 1.1 }, col)
+        let ty = y + 2 * R + 8
+        for (const o of objs) { ty = setText(o, o.kind === 'text' && o.role === 'exhibit' ? 'exhibit' : 'bodySmall', x0 + 6, ty, pw - 12) + 4; (o as any).__center = true }
+        hb = Math.max(hb, ty)
+      })
+      y = hb + 18
+    }
+    const periods = P.periods ?? [], tasks = d.objects.filter((o) => (o as any).task).sort((a, b) => (a as any).task.row - (b as any).task.row)
+    const labW = 230, gx0 = M + labW, gw = W - M - gx0, pcw = gw / Math.max(1, periods.length), headH = 28
+    const rowsN = Math.max(1, ...tasks.map((o) => (o as any).task.row)), rowH = Math.min(48, (footTop - 14 - y - headH) / rowsN)
+    decor.push({ id: 'road-head', kind: 'rule', box: { x: M, y, w: W - 2 * M, h: headH }, fill: cp.dark })
+    periods.forEach((pl, j) => decor.push({ id: `road-period-${j}`, kind: 'label', box: { x: gx0 + pcw * j, y: y + 5, w: pcw, h: 18 }, text: pl, pt: 9.5, bold: true, color: '#FFFFFF', align: 'center' }))
+    for (let r = 0; r < rowsN; r++) {
+      const ry = y + headH + r * rowH
+      if (r % 2) decor.push({ id: `road-band-${r}`, kind: 'rule', box: { x: M, y: ry, w: W - 2 * M, h: rowH }, fill: L.color.surface })
+    }
+    for (let j = 1; j < periods.length; j++) rule(`road-grid-${j}`, { x: gx0 + pcw * j, y: y + headH, w: 0.75, h: rowsN * rowH }, L.color.hair)
+    for (const o of tasks) {
+      const t = (o as any).task, ry = y + headH + (t.row - 1) * rowH, col = cols[(t.row - 1) % cols.length]!
+      decor.push({ id: `road-dot-${o.id}`, kind: 'badge', box: { x: M + 4, y: ry + rowH / 2 - 5, w: 10, h: 10 }, fill: col, text: '' })
+      setText(o, 'bodySmall', M + 20, ry + rowH / 2 - lineH(L.type.bodySmall) / 2 - 2, labW - 26)
+      const bx = gx0 + pcw * Math.max(0, t.from) + 4, bw = pcw * (Math.min(periods.length - 1, t.to) - Math.max(0, t.from) + 1) - 8
+      decor.push({ id: `road-bar-${o.id}`, kind: 'card', box: { x: bx, y: ry + rowH * 0.28, w: Math.max(8, bw), h: rowH * 0.44 }, fill: col, round: true })
+    }
   } else if (k === 'statement') {
     // the message carries the slide: a tall headline column, the chart beside it at full height
     const tc = 5, textW = cols(tc), chartX = M + textW + G + 24, chartW = W - M - chartX

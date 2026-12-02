@@ -133,3 +133,42 @@ describe('second batch of devices: trend discs, dark panel, circled total, proce
     expect(r.ok, r.error).toBe(true)
   })
 })
+
+describe('Phosphor icons, regional maps, hub, stages and roadmap', () => {
+  it('draws a Phosphor duotone icon as a soft fill under its line work, scaled from its 256 grid', async () => {
+    const { ASSETS, iconMarks } = await import('./design/assets')
+    ASSETS.set('icon:ph-test--duotone', { meta: { key: 'icon:ph-test--duotone', kind: 'icon', license: 'MIT', attribution: 'Phosphor', source_url: '', media_type: 'image/svg+xml' },
+      svg: '<svg viewBox="0 0 256 256"><rect width="256" height="256" fill="none"/><polygon points="24 96 232 96 128 32" opacity="0.2"/><line x1="0" y1="0" x2="256" y2="256" fill="none" stroke="currentColor" stroke-width="16"/></svg>' })
+    const m = iconMarks('icon:ph-test--duotone', { x: 0, y: 0, w: 32, h: 32 }, '#0E5468')!
+    expect(m.map((x) => x.name)).toEqual(['frr-icon ph-test--duotone soft', 'frr-icon ph-test--duotone'])
+    expect((m[1] as any).paths[0]).toEqual([[0, 0], [32, 32]]) // the invisible 256 frame is skipped, the line scaled
+    expect((m[1] as any).width).toBeCloseTo(16 * (32 / 256) * 0.95, 5)
+  })
+  it('draws a regional map from ISO 3166-2 shapes, the focus region in the structure colour', async () => {
+    const { ASSETS, mapMarks } = await import('./design/assets')
+    ASSETS.set('regions:ZZ', { meta: { key: 'regions:ZZ', kind: 'regions', license: 'MIT', attribution: '', source_url: '', media_type: 'image/svg+xml' },
+      svg: '<svg><path d="M0,0 100,0 100,100 0,100Z" iso_3166_2="ZZ-AA" name_en="Alpha"/><path d="M100,0 200,0 200,100 100,100Z" iso_3166_2="ZZ-BB" name_en="Beta"/></svg>' })
+    const m = mapMarks({ view: [0, 0, 1, 1], country: 'ZZ', regions: [{ geo: 'ZZ-AA', tone: 'focus' }], labels: [{ lon: 0, lat: 0, geo: 'ZZ-AA', text: 'Alpha' }] }, { x: 0, y: 0, w: 400, h: 200 }, L)!
+    expect((m.find((x) => x.name === 'frr-map ZZ-AA') as any).fill).toBe(L.color.navy)
+    expect(m.some((x) => x.name === 'frr-map label Alpha')).toBe(true)
+  })
+  it('lays out hub, stages and roadmap slides that build and pass integrity', async () => {
+    const { resolvePlan } = await import('./design/plans')
+    const plans: any[] = [
+      { id: 'hb', objective: 'o', claim: 'Levers', composition: { kind: 'hub' }, objects: [{ id: 'headline', kind: 'text', role: 'headline', text: 'Levers' }, { id: 'c', kind: 'text', role: 'exhibit', text: 'Centre', spoke: { k: 0 } },
+        ...[1, 2, 3].flatMap((k) => [{ id: `t${k}`, kind: 'text', role: 'exhibit', text: ['Growth', 'Rates', 'Balance'][k - 1], spoke: { k } }, { id: `b${k}`, kind: 'text', role: 'body', text: 'Words.', spoke: { k } }])] },
+      { id: 'st', objective: 'o', claim: 'Stages', composition: { kind: 'stages', params: { curve: 'rise-fall' } }, objects: [{ id: 'headline', kind: 'text', role: 'headline', text: 'Stages' },
+        ...[1, 2].flatMap((k) => [{ id: `s${k}`, kind: 'text', role: 'exhibit', text: ['Rise', 'Fall'][k - 1], step: { k } }, { id: `r${k}`, kind: 'text', role: 'lead', text: { lead: 'Debt.', text: 'Words' }, step: { k } }])] },
+      { id: 'rm', objective: 'o', claim: 'Roadmap', composition: { kind: 'roadmap', params: { periods: ['2026', '2027', '2028'] } }, objects: [{ id: 'headline', kind: 'text', role: 'headline', text: 'Roadmap' },
+        { id: 'p1', kind: 'text', role: 'exhibit', text: 'Plan', step: { k: 1 } }, { id: 'a', kind: 'text', role: 'body', text: 'Review', task: { row: 1, from: 0, to: 1 } }, { id: 'b', kind: 'text', role: 'body', text: 'Reform', task: { row: 2, from: 1, to: 2 } }] },
+    ]
+    for (const plan of plans) {
+      const s = await Store.fromBundle({ schema: BUNDLE_SCHEMA, project: P(), sidecar: { schema: 'frr-sidecar/1', bindings: {} }, journal: [], threads: {}, deck: null })
+      const c = resolvePlan(s.project, plan)
+      expect(c.problems, `${plan.id}: ${JSON.stringify(c.problems)}`).toEqual([])
+      const r = s.exec({ kind: 'design.apply', design: c.design }, { actor: 'ai' })
+      expect(r.ok, `${plan.id}: ${r.error}`).toBe(true)
+      expect(integrity(s.deck, s.project, s.sidecar).ok).toBe(true)
+    }
+  })
+})

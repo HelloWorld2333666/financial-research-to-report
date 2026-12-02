@@ -24,6 +24,12 @@ export type CompositionKind = 'rail' | 'statement' | 'wide' | 'bands' | 'lead_pa
   | 'cover'
   // a numbered process timeline (DESIGN-DEVICES D1): icon rings on a thick accent arrow, a title and text under each step
   | 'process'
+  // a radial hub (template study): a central disc with satellites around it, each a numbered card; objects carry `spoke`
+  | 'hub'
+  // stage columns (template study): coloured stage headers, rows of words per stage, a conceptual curve across the stages
+  | 'stages'
+  // a roadmap (template study): phase headers with icons over a period grid, task bars spanning periods; objects carry `task`
+  | 'roadmap'
 export const NAVIGATION: CompositionKind[] = ['agenda', 'divider']
 export interface Composition {
   kind: CompositionKind
@@ -47,6 +53,8 @@ export interface Composition {
     diagram?: { cols: number; rows: number; edges: { from: string; to: string; label?: string; back?: boolean }[] }
     /** cover: where the art sits (right columns, or the full slide behind a faded left side) and how many columns it takes */
     art?: 'right' | 'full' | 'corner'; artCols?: number; /** a white cover page with a dark display title (u18, u19) */ paper?: boolean
+    /** stages: the conceptual curve across the stages ('rise-fall' life cycle, 'rise', 'fall', 'cycle'; words only); roadmap: period labels */
+    curve?: 'rise-fall' | 'rise' | 'fall' | 'cycle'; periods?: string[]
   }
   /** the recipe (recipes.json) this composition was built from, for the rationale and for retrieval feedback */
   recipe?: string
@@ -112,8 +120,12 @@ export interface Placed { slot?: string
   anchor?: { map: string; lon: number; lat: number; w?: number; side?: 'left' | 'right'; /** a circle sized by the figure's own value (kpi) */ bubble?: boolean }
   /** an identifier set at the object's left: an asset key, "flag:bh", "icon:ship", or a trend disc "trend:up|down|flat" */
   mark?: string
-  /** a step of a process composition (1-based), with the icon shown in its ring */
-  step?: { k: number; icon?: string } }
+  /** a step of a process composition (1-based), with the icon shown in its ring; also a stage of a `stages` composition */
+  step?: { k: number; icon?: string }
+  /** a satellite of a `hub` composition (1-based, clockwise from the top), with its icon; k 0 is the centre */
+  spoke?: { k: number; icon?: string }
+  /** a task bar of a `roadmap` composition: its row (1-based) and the first and last period (0-based column indexes) */
+  task?: { row: number; from: number; to: number } }
 
 /** How a designed chart is drawn (presentation only; the spec is the meaning). Recipes R2 and R3 add the last four. */
 export interface ChartDraw {
@@ -223,7 +235,7 @@ export function validateDesign(project: Project, d: SlideDesign): string[] {
   } else if (d.layout?.family === 'composed') {
     if (!d.layout.composition) errs.push('a composed slide needs a composition')
     if (!(d.objects ?? []).some((o) => o.kind === 'text' && o.role === 'headline')) errs.push('a composed slide needs a headline')
-    if (!(d.objects ?? []).some((o) => (o.kind === 'kpi' && o.variant === 'hero') || (o.kind === 'viz' && o.role === 'primary') || (o.kind === 'kpi' && o.variant === 'band') || !!(o as any).cell || !!(o as any).node || o.kind === 'map' || (o.kind === 'image' && o.role === 'photo') || (d.layout.composition?.kind === 'cover' && o.kind === 'shape' && (o as any).role === 'pattern') || !!(o as any).step)) errs.push('a composed slide needs a focal point: a hero figure, a primary chart, figure bands, a matrix or a diagram')
+    if (!(d.objects ?? []).some((o) => (o.kind === 'kpi' && o.variant === 'hero') || (o.kind === 'viz' && o.role === 'primary') || (o.kind === 'kpi' && o.variant === 'band') || !!(o as any).cell || !!(o as any).node || o.kind === 'map' || (o.kind === 'image' && o.role === 'photo') || (d.layout.composition?.kind === 'cover' && o.kind === 'shape' && (o as any).role === 'pattern') || !!(o as any).step || !!(o as any).spoke || !!(o as any).task)) errs.push('a composed slide needs a focal point: a hero figure, a primary chart, figure bands, a matrix or a diagram')
     if (d.layout.composition?.kind === 'columns') {
       const slots = new Set((d.layout.composition.params?.columns ?? []).flatMap((c) => c.slots))
       const span = (d.layout.composition.params?.columns ?? []).reduce((a, c) => a + c.span, 0)

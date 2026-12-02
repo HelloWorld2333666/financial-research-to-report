@@ -37,6 +37,9 @@ Ratings and outlooks shown in a table should be text facts, so a wrong letter is
 | `columns` | `columns: [{span (of 12), slots: [...], tint?}]`; `split` (first column a full-height title field); `dividers`; `matrix: {widths, header}`; `diagram: {cols, rows, edges: [{from, to, label?, back?}]}` | most analytical pages: one exhibit, two or three modules, chart + commentary, matrix pages, diagrams |
 | `cover` | `art: right\|full\|corner`, `artCols`, `paper`, `matrix` | covers, section openers, closing pages. `paper: true` is a white page with a dark display title (u18, u19); `art: corner` puts the photograph in the bottom-right corner in duotone, melting into the page; combine with a `fan` pattern for the references' cover |
 | `process` | (none) | a numbered process timeline: objects carry `step: {k, icon?}` (an `exhibit` title and a `body` text per step) |
+| `hub` | (none) | a radial hub: `spoke: {k: 0}` is the centre (an `exhibit` label, an icon); satellites `spoke: {k: 1..6, icon}` with an `exhibit` title and a `body` text |
+| `stages` | `curve: rise-fall\|rise\|fall\|cycle` | stage columns: per stage (`step: {k, icon}`) an `exhibit` header and `lead` rows; a conceptual curve across them (a shape, never data); an optional `label` names the time axis |
+| `roadmap` | `periods: [...]` | phase headers (`step: {k, icon}`, `exhibit` + `body`) over a period grid; task rows are `body` texts with `task: {row, from, to}` (period indexes) |
 | `agenda`, `divider` | `current` | navigation |
 | `rail`, `statement`, `wide`, `bands`, `lead_panel` | `side`, `chartCols`, `rail`, `emphasis` | earlier arrangements; still valid |
 

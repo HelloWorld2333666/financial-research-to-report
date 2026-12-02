@@ -23,6 +23,9 @@ should normally use:
 | **Split closing** | `cover` `paper: true, art: right, artCols: 6` + photo (+ `hexagons` pattern) | thank-you or contact page |
 | **Dark divider with a bent accent line** | plan `tone: dark` + `cover` `paper: true` + `pattern: elbow`, `place: top` | section openers |
 | **Dark full-bleed cover** | `tone: dark` + `cover` `art: full` + photo with `treatment: [duotone]` | event or briefing covers |
+| **Radial hub** | `composition: {kind: hub}`; centre `spoke: {k: 0, icon}`; satellites `spoke: {k, icon}` with title and text | levers, drivers, pillars around one subject |
+| **Stage columns with a curve** | `composition: {kind: stages, params: {curve: rise-fall}}`; per stage `step: {k, icon}` header + `lead` rows | cycles and life cycles described in words |
+| **Roadmap** | `composition: {kind: roadmap, params: {periods}}`; phases `step`; tasks `task: {row, from, to}` | reform plans, issuance calendars, programmes |
 | **Process timeline** | `composition: {kind: process}`; per step an `exhibit` text and a `body` text with `step: {k, icon}` (icon on one of them) | method, workflow, roadmap with three to six steps |
 
 ## Panels and annotation
@@ -44,6 +47,11 @@ should normally use:
 | **Proportional squares** | `bar` + `draw: {form: squares}` | a few magnitudes compared by area |
 | **Nested circles** | two-period `dumbbell` + `draw: {form: nested}` | growth between two dates, with the ratio |
 | **Donut with centre figure** | `doughnut` + `emphasis` | one focus share of a whole |
+
+## Maps and icons
+
+- **Regional map:** `map.country` with ISO 3166-2 `regions` and `labels`. Small regions are named beside them on a leader.
+- **Icons:** search with `deck.py icons "<concept>"`. Phosphor keys are `icon:ph-<name>[--weight]`.
 
 ## Decorative line work
 

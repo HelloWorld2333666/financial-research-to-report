@@ -144,8 +144,17 @@ palette (structure, accent, soft accent, grey) after `deck.py identity`. For red
 - **Maps** when geography is part of the mechanism (routes, chokepoints, exposure by place, contagion), not because
   countries are mentioned. Figures go on the map as anchored, bound objects.
 - **Flags** beside countries in tables and rankings and on country figures; **logos** for companies and agencies (identification
-  only); **icons** (one set, Lucide) for findings, process steps, lead-ins and watch items. Don't decorate: one marker per
-  row or block, and none where it adds nothing.
+  only); **icons** for findings, process steps, lead-ins and watch items. Don't decorate: one marker per row or block, and
+  none where it adds nothing.
+- **Finding an icon:** never guess names and never read a catalogue. Ask the local index:
+  `.venv/bin/python app/server/deck.py icons "<concept>" -k 5 [--set ph] [--weight duotone|bold|fill]`.
+  - It searches about 3,000 icons (Phosphor in six weights, and Lucide) by name, the publishers' tags and a finance
+    vocabulary (debt, rating, refinancing, maturity wall…), and returns five keys to use as they are.
+  - Prefer Phosphor (`icon:ph-…`) and keep one weight per deck: regular for line work, duotone in discs and process
+    rings, fill for small markers.
+  - Build the index once: `.venv/bin/python app/server/icons.py build`.
+- **Regional maps:** for provinces or states, a map takes `country: "IT"`, and its `regions` and `labels` use ISO 3166-2 codes
+  (`IT-RM`). The boundaries are Natural Earth via interactive-svg-maps (MIT), covering 164 countries.
 
 ## Renderer limits
 
