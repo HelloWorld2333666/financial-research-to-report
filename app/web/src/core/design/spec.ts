@@ -22,6 +22,14 @@ export type CompositionKind = 'rail' | 'statement' | 'wide' | 'bands' | 'lead_pa
   | 'agenda' | 'divider'
   // a cover or section opener over a picture or map: the art fills one side (or the whole slide) on the deep panel colour
   | 'cover'
+  // a numbered process timeline (DESIGN-DEVICES D1): icon rings on a thick accent arrow, a title and text under each step
+  | 'process'
+  // a radial hub (template study): a central disc with satellites around it, each a numbered card; objects carry `spoke`
+  | 'hub'
+  // stage columns (template study): coloured stage headers, rows of words per stage, a conceptual curve across the stages
+  | 'stages'
+  // a roadmap (template study): phase headers with icons over a period grid, task bars spanning periods; objects carry `task`
+  | 'roadmap'
 export const NAVIGATION: CompositionKind[] = ['agenda', 'divider']
 export interface Composition {
   kind: CompositionKind
@@ -32,9 +40,11 @@ export interface Composition {
     /** agenda/divider: the 0-based section being opened */
     current?: number
     /** columns: left to right, each a span of the 12-column grid and the slots stacked in it, top to bottom */
-    columns?: { span: number; slots: string[]; tint?: boolean }[]
+    columns?: { span: number; slots: string[]; /** true: a light panel; 'dark': a deep gradient panel, its text white and figures in the accent */ tint?: boolean | 'dark' }[]
     /** columns: a matrix slot's column widths (relative) and whether row 0 is a header */
     matrix?: { widths: number[]; header?: boolean }
+    /** columns: per-slot tables (overrides `matrix` for that slot) and their share of the free height (weight, default 1) */
+    matrices?: Record<string, { widths: number[]; header?: boolean; weight?: number }>
     /** columns: the first column is a full-height colour field holding the title (split background) */
     split?: boolean
     /** columns: hairline dividers between analytical modules */
@@ -42,7 +52,9 @@ export interface Composition {
     /** columns: a diagram slot's grid and its edges (node ids); 'back' routes a feedback edge under the row */
     diagram?: { cols: number; rows: number; edges: { from: string; to: string; label?: string; back?: boolean }[] }
     /** cover: where the art sits (right columns, or the full slide behind a faded left side) and how many columns it takes */
-    art?: 'right' | 'full'; artCols?: number
+    art?: 'right' | 'full' | 'corner'; artCols?: number; /** a white cover page with a dark display title (u18, u19) */ paper?: boolean
+    /** stages: the conceptual curve across the stages ('rise-fall' life cycle, 'rise', 'fall', 'cycle'; words only); roadmap: period labels */
+    curve?: 'rise-fall' | 'rise' | 'fall' | 'cycle'; periods?: string[]
   }
   /** the recipe (recipes.json) this composition was built from, for the rationale and for retrieval feedback */
   recipe?: string
@@ -82,11 +94,13 @@ export type DesignObject =
   | { id: string; kind: 'viz'; role: 'primary' | 'secondary'; viz: VizSpec; emphasis?: string; group?: string; draw?: ChartDraw } & Placed
   | { id: string; kind: 'table'; role: 'primary' | 'secondary'; table: TableSpec }
   /** a KPI callout: one bound figure, what it measures (with its unit), and optional bound context */
-  | { id: string; kind: 'kpi'; role: 'kpi'; value: DesignText; label: string; context?: DesignText; variant?: 'hero' | 'stat' | 'band'; group?: string; tone?: 'onDark' } & Placed
+  | { id: string; kind: 'kpi'; role: 'kpi'; value: DesignText; label: string; context?: DesignText; variant?: 'hero' | 'stat' | 'band' | 'circle'; group?: string; tone?: 'onDark' } & Placed
   /** PD2: structural shapes of a composition (masthead band, dark panel, rules); native shapes, not data */
   | { id: string; kind: 'shape'; role: 'masthead' | 'panel' | 'rule' }
   /** a decorative visual asset (never data): a self-authored motif from motifs.ts, or a licensed image with provenance */
   | { id: string; kind: 'shape'; role: 'asset'; motif: string; slot?: string; place?: 'bottom' | 'top' | 'fill'; opacity?: number }
+  /** decorative line work drawn as vector shapes in the identity (patterns.ts): a line fan, outline hexagons, a diagonal */
+  | { id: string; kind: 'shape'; role: 'pattern'; pattern: 'fan' | 'hexagons' | 'diagonal' | 'elbow'; place?: 'right' | 'left' | 'corner' | 'corner-tl' | 'top' | 'full'; mirror?: boolean; density?: number }
   /** a picture from the asset library (assets.ts): a photograph (cropped to its box, optionally treated in the language's
    *  colours), a logo or a flag (fitted); decoration or identification, never data; provenance in the picture's description */
   | { id: string; kind: 'image'; role: 'photo' | 'logo' | 'flag'; asset: string; fit?: 'cover' | 'contain'; focus?: [number, number]; treatment?: Treatment[]; group?: string } & Placed
@@ -103,9 +117,15 @@ export interface Placed { slot?: string
   /** a diagram node; an icon sits in a filled circle at the node's head */
   node?: { r: number; c: number; icon?: string }
   /** a text or KPI pinned to a map point (degrees); the box opens to the right of the point unless `side` says otherwise */
-  anchor?: { map: string; lon: number; lat: number; w?: number; side?: 'left' | 'right' }
-  /** an identifier set at the object's left: an asset key, "flag:bh" or "icon:ship" */
-  mark?: string }
+  anchor?: { map: string; lon: number; lat: number; w?: number; side?: 'left' | 'right'; /** a circle sized by the figure's own value (kpi) */ bubble?: boolean }
+  /** an identifier set at the object's left: an asset key, "flag:bh", "icon:ship", or a trend disc "trend:up|down|flat" */
+  mark?: string
+  /** a step of a process composition (1-based), with the icon shown in its ring; also a stage of a `stages` composition */
+  step?: { k: number; icon?: string }
+  /** a satellite of a `hub` composition (1-based, clockwise from the top), with its icon; k 0 is the centre */
+  spoke?: { k: number; icon?: string }
+  /** a task bar of a `roadmap` composition: its row (1-based) and the first and last period (0-based column indexes) */
+  task?: { row: number; from: number; to: number } }
 
 /** How a designed chart is drawn (presentation only; the spec is the meaning). Recipes R2 and R3 add the last four. */
 export interface ChartDraw {
@@ -122,6 +142,8 @@ export interface ChartDraw {
   spark?: boolean
   /** rankTable: rows largest first (debt, interest burden) instead of smallest first (deficits) */
   order?: 'desc'
+  /** ranked bars: negative values in a muted alert tint, positive in the peer grey (the focus keeps its colour) */
+  signs?: boolean
 }
 
 export interface SlideDesign {
@@ -213,7 +235,7 @@ export function validateDesign(project: Project, d: SlideDesign): string[] {
   } else if (d.layout?.family === 'composed') {
     if (!d.layout.composition) errs.push('a composed slide needs a composition')
     if (!(d.objects ?? []).some((o) => o.kind === 'text' && o.role === 'headline')) errs.push('a composed slide needs a headline')
-    if (!(d.objects ?? []).some((o) => (o.kind === 'kpi' && o.variant === 'hero') || (o.kind === 'viz' && o.role === 'primary') || (o.kind === 'kpi' && o.variant === 'band') || !!(o as any).cell || !!(o as any).node || o.kind === 'map' || (o.kind === 'image' && o.role === 'photo'))) errs.push('a composed slide needs a focal point: a hero figure, a primary chart, figure bands, a matrix or a diagram')
+    if (!(d.objects ?? []).some((o) => (o.kind === 'kpi' && o.variant === 'hero') || (o.kind === 'viz' && o.role === 'primary') || (o.kind === 'kpi' && o.variant === 'band') || !!(o as any).cell || !!(o as any).node || o.kind === 'map' || (o.kind === 'image' && o.role === 'photo') || (d.layout.composition?.kind === 'cover' && o.kind === 'shape' && (o as any).role === 'pattern') || !!(o as any).step || !!(o as any).spoke || !!(o as any).task)) errs.push('a composed slide needs a focal point: a hero figure, a primary chart, figure bands, a matrix or a diagram')
     if (d.layout.composition?.kind === 'columns') {
       const slots = new Set((d.layout.composition.params?.columns ?? []).flatMap((c) => c.slots))
       const span = (d.layout.composition.params?.columns ?? []).reduce((a, c) => a + c.span, 0)
@@ -242,7 +264,7 @@ export function validateDesign(project: Project, d: SlideDesign): string[] {
   for (const o of d.objects ?? []) {
     const x = o as any
     if (o.kind === 'image' && !ASSET.test(o.asset)) errs.push(`${o.id}: "${o.asset}" is not an asset key (flag:, icon:, commons:)`)
-    if (x.mark && !/^(flag:[a-z]{2}|icon:[a-z0-9-]+)$/.test(x.mark)) errs.push(`${o.id}: a mark is a flag or an icon ("flag:bh", "icon:ship")`)
+    if (x.mark && !/^(flag:[a-z]{2}|icon:[a-z0-9-]+|trend:(up|down|flat))$/.test(x.mark)) errs.push(`${o.id}: a mark is a flag, an icon or a trend disc ("flag:bh", "icon:ship", "trend:up")`)
     if (x.anchor && !(d.objects ?? []).some((m) => m.id === x.anchor.map && m.kind === 'map')) errs.push(`${o.id}: anchored to "${x.anchor.map}", which is not a map on this slide`)
     if (o.kind === 'map') {
       const v = o.map?.view
@@ -252,6 +274,11 @@ export function validateDesign(project: Project, d: SlideDesign): string[] {
     }
   }
   for (const { where, t } of designTexts(d)) if (t.lead && figures(t.lead).length) errs.push(`${where}: a lead-in carries words only, not figures`)
+  // text facts (ratings, outlooks): the wording on the slide must be the evidence's, word for word
+  for (const { where, t } of designTexts(d)) for (const r of t.numbers ?? []) {
+    const e = r.evidence ? p.evidence[r.evidence] : undefined
+    if (e && typeof e.text === 'string' && (r.text !== e.text || !t.text.includes(e.text))) errs.push(`${where}: "${r.text}" no longer matches ${r.evidence} ("${e.text}")`)
+  }
   for (const { where, t } of designTexts(d)) for (const n of textNumbers(t.text, t.numbers, p)) {
     if (n.status === 'unsourced') errs.push(`${where}: "${n.text}" has no evidence behind it`)
     if (n.status === 'stale') errs.push(`${where}: "${n.text}" no longer matches the data (${n.data})`)

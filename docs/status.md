@@ -1,51 +1,42 @@
 # Status
 
-_Last updated: 2026-10-26_
+_Last updated: 2026-12-01_
 
-## Phase 1, step 1: real China Re evidence bundle (done)
+**In one line:** the research → evidence → slides → export loop works end to end on prepared evidence; it has not yet been accepted on a real task that starts from an incomplete brief, and time and cost savings are unmeasured.
 
-- [`research/china_re/fy2025_bundle.json`](../research/china_re/README.md): 35 evidence items from two public HKEX filings (the FY2025 results announcement and the 2025 sustainability report). It has 7 findings, 6 claims, 5 candidate slide modules and 7 explicit gaps.
-- Every item has a PDF page, a verbatim excerpt, a subject, a period and a unit. Issuer-specific metric definitions are recorded.
-- New tooling: `frr check-sources` checks excerpts and values against the PDFs, and confirms the documents by SHA-256.
-- **Verification so far:** automated excerpt and value check (35/35 ok), visual reading of every table value against its rendered column header, and recomputation of all derived figures. **This was done by an AI assistant, not a person.** Each item records that in `verified_by`. A human review checklist is in the bundle README.
-- No paid API calls were made. The PDFs were downloaded from hkexnews.hk for checking and are not committed.
+## Works (exercised by tests and real runs)
 
-## Fixes from the 2026-10-27 evaluation
+- **Evidence Core.** Datasets whose every observation is bound to an evidence record (source, retrieval time, hash or excerpt), derivations with formulas, manual edits with their own verification status.
+- **Data fetchers.** Eurostat (fiscal metrics, debt by maturity, euro-area yield curves) and IMF WEO (any country, two forecast editions, commodity prices); each value is accepted only when a second request returns the same value. Web facts are checked for their excerpt on the page (`verified`) or marked `reported`. Values and text facts can be loaded from a user's file (`deck.py table`, `deck.py facts`).
+- **Workspace.** Project and per-slide chat, preview before apply, manual edits, undo, versions, data panel, background research tasks.
+- **Slides.** Compositions (columns, cover, statement, wide, bands, matrices with chips, diagrams), designed charts, editable maps and icons, licensed pictures with provenance, one identity per deck, layout QA, rendering to PNG and export to editable PPTX.
+- **Integrity.** Every figure in slide text and every chart point is checked against the data; text facts such as ratings are checked word for word. A final export is refused while anything disagrees, and needs explicit acknowledgement of manual edits, placeholders, unsourced figures and **values whose evidence is only reported** (new on 2026-12-01). A draft export carries a banner.
+- **Design Skill.** Router and cards, plan format, `deck.py` workflow (profile, identity, build with deck checks, apply). The in-app AI retrieves the relevant cards (`design_guidance`) and submits plans (`plan_slide`) that go through the same validation and preview.
 
-- **Company binding:** evidence bundles now declare their `company` and `company_aliases`, and a run under another company's name exits 2 with no output. Before this fix, the China Re bundle ran cleanly under "AIA Group Limited".
-- **Exact summary values:** `summary.md` now prints exact, comma-separated values (e.g. 124,927,594 instead of `1.24928e+08`) and has a Subject column, so segment rows are distinguishable.
-- **Still open:** numbers written in claim and finding text are not checked against evidence values. A claim with wrong figures is still marked "supported" if its cited evidence is verified. Derived figures were checked by hand.
+Decks produced so far: France proof of concept, Middle East sovereign credit, euro-area refinancing, Latin America, and a five-slide counterparty review from a user's workbook.
 
-## Works (exercised by tests and the examples)
+## Limited
 
-- Scope validation. Unsupported use cases (sovereign, industry) and sectors are rejected with a clear message.
-- A deterministic question frame for company/credit research, with an insurance variant (insurance revenue, combined ratio, core and aggregated solvency).
-- Strict loading of an evidence bundle from JSON (unknown fields rejected).
-- Computed claim support and question status. A question with any recorded gap is at most "partially answered".
-- Automatic gaps for unresearched questions, missing metric values and claims that rest on unverified evidence.
-- Integrity validation: references, duplicate ids, metric completeness, unsupported claims and slide modules, fixture/live separation, and attribution and checkability of verified live evidence.
-- The CLI (`frr run | demo | validate | schema | check-sources`).
+- **Research breadth.** No general reader for company disclosures, industry material or complex PDFs; the China Re bundle and the counterparty figures were prepared by hand or by the analyst.
+- **Planning.** Whole-deck planning (storyline, the job of each slide, gaps between slides) runs in Claude Code with the Skill. The local in-app model plans one slide at a time and is slow; whole-deck planning in the app would need a paid model API (not enabled).
+- **Generality.** Each new topic so far needed one or more small engine additions (all reusable and tested).
+- **Visual quality.** Checks find defects (overlap, overflow, unsourced figures), not weak design; the latest deck passed every check and was still judged visually weak by its reader.
 
-## Mocked or synthetic
+## Unverified
 
-- `fixtures/china_re_offline.json` is synthetic and is still used by `frr demo` and most unit tests.
-- Evidence collection is manual. No LLM or search step exists yet, and the provider settings are recorded but unused.
+- **Scoped revision.** Number corrections, page reorganisation and new research requests in sequence, updating only the affected claims and slides, have not been accepted on a real task (the counterparty deck was rebuilt from plans for each revision).
+- **Source verification.** Values from a user's file are `reported`: the slides match the recorded data, not necessarily the original filings.
+- **Time and cost.** No end-to-end measurement of analyst time, retries or spend against the manual process.
 
-## Unverified or limited
+## Test results (2026-12-01)
 
-- **Human review of the real bundle is pending.** Until someone ticks the checklist, treat the figures as AI-verified only.
-- The real bundle covers two years (FY2024–FY2025) from two documents. The full FY2025 annual report, rating agency publications and C-ROSS rules have not been reviewed, and the gaps say so.
-- Findings and claims are deliberately conservative. Interpretations (`earnings_softer`, `underwriting_divergence`, `business_mix`) are labelled as such but have not been reviewed by a credit analyst.
-- The pipeline still hasn't been compared against a completed professional China Re report.
-- `check-sources` proves an excerpt is on the page. It cannot prove the right table column was read; the visual check covered that this time, but it isn't automated.
+`pytest`: 274 passed. Web (`vitest`): 181 passed, 5 skipped. Production build succeeds.
 
-## Test results
+## Next step
 
-Run with `pytest` on macOS (Darwin 25.6), Python 3.12.15, pydantic 2.14.1, pytest 9.1.1: **68 passed**, none skipped (2026-10-27). The real-bundle tests check structure and validation only; they need no PDFs or network. The PDF-based `check-sources` run (35/35 ok) was done manually against downloaded copies and is not part of `pytest`.
+A closed acceptance test from a raw brief (France sovereign risk and one company panel): research, a 3–5 slide report, source review, final export, then a number correction, a page reorganisation and a new research request done in place, recording analyst minutes, unverifiable claims, cross-slide contradictions, page defects, calls and cost.
 
-## Recommended next steps
+## History
 
-1. Human review of the China Re checklist, then record the reviewer in `verified_by`.
-2. Close the cheapest gaps: the FY2025 annual report (geographic split, risk disclosures, group combined ratio), the latest A.M. Best and S&P rating actions, and the NFRA C-ROSS minimum ratios.
-3. Add a minimal Slide Planning step that turns claims and slide modules into a one-page "overview" Message–Evidence–Layout spec for China Re, the proposal's Overview Page case.
-4. After that, add an LLM extraction step behind `FRR_ALLOW_PAID_CALLS`, scored against this hand-built bundle as ground truth.
+- Phase 1 (2026-10): research engine and the hand-checked China Re FY2025 bundle (35 items, AI-checked against the PDFs, human review pending).
+- Workspace v2 (2026-11-12, PR #5) and the design Skill workflow (2026-11-13, PR #6).

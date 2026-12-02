@@ -41,7 +41,7 @@ refs: []
 | Dimension | State |
 |---|---|
 | Engine | Renders |
-| Builder | **Exposed:** frr-viz `range`, `box` and `histogram` composites (distribution intent) |
+| Builder | **Exposed:** **designed `range`** (each entity's lowest-to-highest band and its latest value, sorted by it; latest value written on the dot, extremes at the band ends unless the dot sits on one; a key in words; focus row; `flags`); `box` and `histogram` composites (plain) |
 | Editability | Native shapes, bound |
-| Readiness | Plain form; designed form not started |
-| Visual gap | High |
+| Readiness | Range designed (validated 2026-12-01); box and histogram plain |
+| Visual gap | Low for range; high for box and histogram |

@@ -51,16 +51,20 @@ export async function prepareAssets(keys: string[]): Promise<string[]> {
 }
 
 /** The assets a plan or design refers to (images, maps, flags and icons in cells, nodes and marks, flags in charts). */
+/** trend discs (DESIGN-DEVICES C1, D8): the Lucide arrow each direction uses */
+export const TREND_ICON: Record<string, string> = { up: 'arrow-up', down: 'arrow-down', flat: 'arrow-right' }
 export function assetKeys(objects: any[], geoOf: (ds: string) => string | undefined = () => undefined): string[] {
   const out = new Set<string>()
   for (const o of objects ?? []) {
     if (o.kind === 'image' && o.asset) out.add(o.asset)
-    if (o.kind === 'map') { out.add('geo:countries-50m'); for (const p of o.map?.points ?? []) if (p.icon) out.add(`icon:${p.icon}`) }
-    if (o.mark) out.add(o.mark)
+    if (o.kind === 'map') { out.add(o.map?.country ? `regions:${String(o.map.country).toUpperCase()}` : 'geo:countries-50m'); for (const p of o.map?.points ?? []) if (p.icon) out.add(`icon:${p.icon}`) }
+    if (o.mark) out.add(String(o.mark).startsWith('trend:') ? `icon:${TREND_ICON[String(o.mark).slice(6)] ?? 'arrow-right'}` : o.mark)
     if (o.cell?.flag) out.add(`flag:${String(o.cell.flag).toLowerCase()}`)
     if (o.cell?.icon) out.add(`icon:${o.cell.icon}`)
     if (o.cell?.logo) out.add(o.cell.logo)
     if (o.node?.icon) out.add(`icon:${o.node.icon}`)
+    if (o.step?.icon) out.add(`icon:${o.step.icon}`)
+    if (o.spoke?.icon) out.add(`icon:${o.spoke.icon}`)
     if (o.draw?.flags) for (const ds of [...(o.request?.datasets ?? []), ...vizDs(o.viz)]) { const g = geoOf(ds); if (g) out.add(`flag:${g.toLowerCase()}`) }
   }
   return [...out]
@@ -78,7 +82,7 @@ export function credits(keys: string[]): string {
 export const provenance = (key: string) => { const m = ASSETS.get(key)?.meta; return m ? `${key} · ${m.attribution} · licence: ${m.license} · ${m.source_url}` : key }
 
 // ------------------------------------------------------------------ pictures
-export type Treatment = 'duotone' | 'fade-left' | 'fade-right' | 'fade-bottom' | 'edge-left' | 'tint' | 'darken'
+export type Treatment = 'duotone' | 'fade-left' | 'fade-right' | 'fade-bottom' | 'fade-top' | 'edge-left' | 'tint' | 'darken' | 'to-paper'
 export interface PictureOpts { fit?: 'cover' | 'contain'; focus?: Pt; treatment?: Treatment[]; scale?: number; L?: Language }
 function mixHex(a: string, b: string, t: number) { const A = hexRgb(a), B = hexRgb(b); return '#' + A.map((v, i) => Math.round(v + (B[i]! - v) * t).toString(16).padStart(2, '0')).join('') }
 const hexRgb = (h: string): [number, number, number] => { const s = h.replace('#', ''); return [0, 2, 4].map((i) => parseInt(s.slice(i, i + 2), 16)) as [number, number, number] }
@@ -122,10 +126,11 @@ export function picture(key: string, w: number, h: number, o: PictureOpts = {}):
   }
   if (L && T.includes('tint')) { g.globalAlpha = 0.28; g.fillStyle = L.color.navy; g.fillRect(0, 0, cw, ch); g.globalAlpha = 1 }
   if (L && T.includes('darken')) { g.globalAlpha = 0.35; g.fillStyle = '#000000'; g.fillRect(0, 0, cw, ch); g.globalAlpha = 1 }
-  for (const side of ['left', 'right', 'bottom'] as const) if (L && T.includes(`fade-${side}`)) {
-    // the deep panel colour fading into the picture: text set over the faded side stays legible
-    const [r, gg, b] = hexRgb(L.color.navyDeep)
-    const gr = side === 'bottom' ? g.createLinearGradient(0, ch, 0, ch * 0.35) : side === 'left' ? g.createLinearGradient(0, 0, cw * 0.72, 0) : g.createLinearGradient(cw, 0, cw * 0.28, 0)
+  for (const side of ['left', 'right', 'bottom', 'top'] as const) if (L && T.includes(`fade-${side}`)) {
+    // the deep panel colour (or, with 'to-paper', the page colour) fading into the picture: text set over the faded side
+    // stays legible, and a corner photograph on a white cover melts into the page (u19)
+    const [r, gg, b] = hexRgb(T.includes('to-paper') ? L.color.paper : L.color.navyDeep)
+    const gr = side === 'bottom' ? g.createLinearGradient(0, ch, 0, ch * 0.35) : side === 'top' ? g.createLinearGradient(0, 0, 0, ch * 0.55) : side === 'left' ? g.createLinearGradient(0, 0, cw * 0.72, 0) : g.createLinearGradient(cw, 0, cw * 0.28, 0)
     gr.addColorStop(0, `rgba(${r},${gg},${b},0.97)`); gr.addColorStop(0.45, `rgba(${r},${gg},${b},0.82)`); gr.addColorStop(1, `rgba(${r},${gg},${b},0)`)
     g.fillStyle = gr; g.fillRect(0, 0, cw, ch)
   }
@@ -188,31 +193,49 @@ export function flattenPath(d: string, steps = 10): Pt[][] {
   flush()
   return runs
 }
-const attrs = (s: string) => Object.fromEntries([...s.matchAll(/([a-zA-Z][a-zA-Z0-9-]*)="([^"]*)"/g)].map((m) => [m[1], m[2]]))
+const attrs = (s: string) => Object.fromEntries([...s.matchAll(/([a-zA-Z][a-zA-Z0-9_:-]*)="([^"]*)"/g)].map((m) => [m[1], m[2]]))
 const ring = (cx: number, cy: number, rx: number, ry: number, n = 28): Pt[] => Array.from({ length: n + 1 }, (_, k) => [cx + rx * Math.cos((2 * Math.PI * k) / n), cy + ry * Math.sin((2 * Math.PI * k) / n)] as Pt)
 
-/** An SVG line icon (24 x 24, stroked, e.g. Lucide) as polylines in its own coordinates. */
-export function iconRuns(svg: string): Pt[][] {
-  const out: Pt[][] = []
-  for (const m of svg.matchAll(/<(path|circle|ellipse|rect|line|polyline|polygon)\b([^>]*)\/?>/g)) {
-    const a = attrs(m[2]!), n = (k: string) => Number(a[k] ?? 0)
-    if (m[1] === 'path') out.push(...flattenPath(a.d ?? '', 6))
-    else if (m[1] === 'circle') out.push(ring(n('cx'), n('cy'), n('r'), n('r')))
-    else if (m[1] === 'ellipse') out.push(ring(n('cx'), n('cy'), n('rx'), n('ry')))
-    else if (m[1] === 'line') out.push([[n('x1'), n('y1')], [n('x2'), n('y2')]])
-    else if (m[1] === 'rect') {
-      const x = n('x'), y = n('y'), w = n('width'), h = n('height'), r = Math.min(n('rx') || n('ry'), w / 2, h / 2)
-      if (!r) out.push([[x, y], [x + w, y], [x + w, y + h], [x, y + h], [x, y]])
-      else out.push(flattenPath(`M${x + r} ${y}H${x + w - r}A${r} ${r} 0 0 1 ${x + w} ${y + r}V${y + h - r}A${r} ${r} 0 0 1 ${x + w - r} ${y + h}H${x + r}A${r} ${r} 0 0 1 ${x} ${y + h - r}V${y + r}A${r} ${r} 0 0 1 ${x + r} ${y}Z`, 6)[0]!)
-    } else {
-      const pts = (a.points ?? '').trim().split(/[\s,]+/).map(Number), run: Pt[] = []
-      for (let k = 0; k + 1 < pts.length; k += 2) run.push([pts[k]!, pts[k + 1]!])
-      if (m[1] === 'polygon' && run.length) run.push(run[0]!)
-      out.push(run)
-    }
+/** One SVG element as polylines in the icon's own coordinates. */
+function elementRuns(tag: string, a: Record<string, string>): Pt[][] {
+  const n = (k: string) => Number(a[k] ?? 0)
+  if (tag === 'path') return flattenPath(a.d ?? '', 6)
+  if (tag === 'circle') return [ring(n('cx'), n('cy'), n('r'), n('r'))]
+  if (tag === 'ellipse') return [ring(n('cx'), n('cy'), n('rx'), n('ry'))]
+  if (tag === 'line') return [[[n('x1'), n('y1')], [n('x2'), n('y2')]]]
+  if (tag === 'rect') {
+    const x = n('x'), y = n('y'), w = n('width'), h = n('height'), r = Math.min(n('rx') || n('ry'), w / 2, h / 2)
+    if (!r) return [[[x, y], [x + w, y], [x + w, y + h], [x, y + h], [x, y]]]
+    return [flattenPath(`M${x + r} ${y}H${x + w - r}A${r} ${r} 0 0 1 ${x + w} ${y + r}V${y + h - r}A${r} ${r} 0 0 1 ${x + w - r} ${y + h}H${x + r}A${r} ${r} 0 0 1 ${x} ${y + h - r}V${y + r}A${r} ${r} 0 0 1 ${x + r} ${y}Z`, 6)[0]!]
   }
-  return out.filter((r) => r.length > 1)
+  const pts = (a.points ?? '').trim().split(/[\s,]+/).map(Number), run: Pt[] = []
+  for (let k = 0; k + 1 < pts.length; k += 2) run.push([pts[k]!, pts[k + 1]!])
+  if (tag === 'polygon' && run.length) run.push(run[0]!)
+  return [run]
 }
+
+/** An icon's geometry, by how it is painted: stroked line work, solid fills (Phosphor "fill"), and soft fills (the
+ *  translucent shapes of Phosphor "duotone"). Works for 24-unit Lucide icons and 256-unit Phosphor icons alike: the
+ *  viewBox size and the stroke width are read from the file. */
+export function iconParts(svg: string): { size: number; strokeW: number; stroke: Pt[][]; fill: Pt[][]; soft: Pt[][]; all: Pt[][] } {
+  const root = attrs(/<svg\b([^>]*)>/.exec(svg)?.[1] ?? '')
+  const vb = (root.viewBox ?? '0 0 24 24').split(/[\s,]+/).map(Number), size = vb[2] || 24
+  const rootStroke = !!root.stroke && root.stroke !== 'none'
+  const out = { size, strokeW: Number(root['stroke-width'] ?? (rootStroke ? 2 : 0)), stroke: [] as Pt[][], fill: [] as Pt[][], soft: [] as Pt[][], all: [] as Pt[][] }
+  for (const m of svg.matchAll(/<(path|circle|ellipse|rect|line|polyline|polygon)\b([^>]*)\/?>/g)) {
+    const a = attrs(m[2]!), runs = elementRuns(m[1]!, a).filter((r) => r.length > 1)
+    const hasStroke = !!a.stroke && a.stroke !== 'none'
+    if (!(a.fill === 'none' && !hasStroke)) out.all.push(...runs)
+    if (hasStroke) { out.stroke.push(...runs); if (a['stroke-width']) out.strokeW = Number(a['stroke-width']); continue }
+    if (a.fill === 'none') continue // an invisible frame (Phosphor's 256 x 256 rect)
+    if (a.opacity && Number(a.opacity) < 1) { out.soft.push(...runs); continue }
+    if (rootStroke || m[1] === 'line' || m[1] === 'polyline') out.stroke.push(...runs); else out.fill.push(...runs) // a line cannot be filled
+  }
+  return out
+}
+
+/** All visible geometry of an SVG icon as polylines in its own coordinates (whatever paints it). */
+export function iconRuns(svg: string): Pt[][] { return iconParts(svg).all }
 
 const bboxOf = (runs: Pt[][]): Box => {
   const xs = runs.flat().map((q) => q[0]), ys = runs.flat().map((q) => q[1])
@@ -220,21 +243,30 @@ const bboxOf = (runs: Pt[][]): Box => {
   return { x, y, w: Math.max(0.5, Math.max(...xs) - x), h: Math.max(0.5, Math.max(...ys) - y) }
 }
 
-/** An icon as one editable vector shape at `box` (a square), stroked in `color`. Null when the icon is not loaded. */
-export function iconMarks(key: string, box: Box, color: string, weight = 1.9): Mark[] | null {
+/** An icon as editable vector shapes at `box` (a square) in `color`: its line work stroked (at the icon's own stroke
+ *  weight, scaled), its solid parts filled, and its duotone parts filled in a light tint of the colour. Null when the
+ *  icon is not loaded. */
+export function iconMarks(key: string, box: Box, color: string, weight?: number): Mark[] | null {
   const svg = ASSETS.get(key)?.svg
   if (!svg) return null
-  const k = Math.min(box.w, box.h) / 24, ox = box.x + (box.w - 24 * k) / 2, oy = box.y + (box.h - 24 * k) / 2
-  const runs = iconRuns(svg).map((r) => r.map(([x, y]) => [ox + x * k, oy + y * k] as Pt))
-  if (!runs.length) return null
-  return [{ name: `frr-icon ${key.slice(5)}`, kind: 'path', paths: runs, box: bboxOf(runs), stroke: color, width: weight * k, descr: provenance(key) } as Mark]
+  const P = iconParts(svg), k = Math.min(box.w, box.h) / P.size, ox = box.x + (box.w - P.size * k) / 2, oy = box.y + (box.h - P.size * k) / 2
+  const map = (runs: Pt[][]) => runs.map((r) => r.map(([x, y]) => [ox + x * k, oy + y * k] as Pt))
+  const out: Mark[] = [], name = `frr-icon ${key.slice(5)}`, descr = provenance(key)
+  const lighten = (h: string) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(h.slice(i, i + 2), 16) + (255 - parseInt(h.slice(i, i + 2), 16)) * 0.72).toString(16).padStart(2, '0')).join('')
+  if (P.soft.length) { const r = map(P.soft); out.push({ name: `${name} soft`, kind: 'path', paths: r, box: bboxOf(r), stroke: color, width: 0.01, fill: /^#[0-9a-f]{6}$/i.test(color) ? lighten(color) : color, closed: true, descr } as Mark) }
+  if (P.fill.length) { const r = map(P.fill); out.push({ name: `${name} fill`, kind: 'path', paths: r, box: bboxOf(r), stroke: color, width: 0.01, fill: color, closed: true, descr } as Mark) }
+  if (P.stroke.length) { const r = map(P.stroke); out.push({ name, kind: 'path', paths: r, box: bboxOf(r), stroke: color, width: weight != null ? weight * (Math.min(box.w, box.h) / 24) : (P.strokeW || 2) * k * 0.95, descr } as Mark) }
+  return out.length ? out : null
 }
 
 // ------------------------------------------------------------------ maps (Natural Earth country geometry → editable shapes)
 export type Tone = 'focus' | 'strong' | 'mid' | 'soft' | 'context'
 export interface MapSpec {
-  /** the visible area: [west, south, east, north] in degrees; the map covers its box (the view is cropped, not distorted) */
+  /** the visible area: [west, south, east, north] in degrees; the map covers its box (the view is cropped, not distorted).
+   *  Ignored for a regional map (`country`), which is fitted to its box */
   view: [number, number, number, number]
+  /** a regional map: one country's provinces or states (ISO 3166 alpha-2), regions then named by ISO 3166-2 ("IT-AO") */
+  country?: string
   theme?: 'light' | 'dark'
   /** countries shaded by a tone (an assessment tier or a highlighted group), by ISO 3166 alpha-2 code */
   regions?: { geo: string; tone: Tone }[]
@@ -243,7 +275,7 @@ export interface MapSpec {
   /** routes through waypoints: a main route, a disrupted one (dashed, accent) or a diversion (dashed, light) */
   routes?: { id: string; path: [number, number][]; style?: 'main' | 'disrupted' | 'diverted' }[]
   /** place names (countries, seas): words only */
-  labels?: { lon: number; lat: number; text: string; kind?: 'country' | 'sea' }[]
+  labels?: { lon: number; lat: number; text: string; kind?: 'country' | 'sea'; /** a regional map: place the name at this region's centre */ geo?: string }[]
   /** a key for the tones used: words only */
   legend?: { tone: Tone | 'disrupted' | 'diverted' | 'main'; text: string }[]
   /** the corner the key sits in (default lower left): put it over open sea or empty land */
@@ -318,7 +350,52 @@ export function mapColors(L: Language, theme: 'light' | 'dark' = 'light') {
 }
 
 /** A map as editable shapes: sea, one filled shape per country (tone by region), routes, markers and names. */
+/** A country's regions (interactive-svg-maps): each region's rings in the file's own (projected) coordinates. */
+function regionShapes(svg: string): { code: string; name: string; rings: Pt[][] }[] {
+  const out: { code: string; name: string; rings: Pt[][] }[] = []
+  for (const m of svg.matchAll(/<path\b([^>]*)\/?>/g)) {
+    const a = attrs(m[1]!), rings = flattenPath(a.d ?? '', 2).filter((r) => r.length > 2)
+    if (rings.length) out.push({ code: (a.iso_3166_2 ?? '').toUpperCase(), name: a.name_en || a.name || '', rings })
+  }
+  return out
+}
+
+/** A regional map (DESIGN-DEVICES maps): a country's provinces or states as editable filled shapes, fitted to the box,
+ *  shaded by tone, named at their centres (words only). */
+function regionMapMarks(spec: MapSpec, box: Box, L: Language): Mark[] | null {
+  const svg = ASSETS.get(`regions:${spec.country!.toUpperCase()}`)?.svg
+  if (!svg) return null
+  const shapes = regionShapes(svg), all = shapes.flatMap((s) => s.rings.flat())
+  if (!all.length) return null
+  const xs = all.map((p) => p[0]), ys = all.map((p) => p[1]), x0 = Math.min(...xs), y0 = Math.min(...ys), w = Math.max(...xs) - x0, h = Math.max(...ys) - y0
+  const k = Math.min(box.w / w, box.h / h) * 0.96, ox = box.x + (box.w - w * k) / 2, oy = box.y + (box.h - h * k) / 2
+  const P = (p: Pt): Pt => [ox + (p[0] - x0) * k, oy + (p[1] - y0) * k]
+  const C = mapColors(L, spec.theme), tone = new Map((spec.regions ?? []).map((r) => [r.geo.toUpperCase(), r.tone]))
+  const out: Mark[] = []
+  const centre = new Map<string, Pt>(), extent = new Map<string, Box>()
+  for (const s of shapes) {
+    const rings = s.rings.map((r) => thin(r.map(P), 0.6)).filter((r) => r.length > 2), t = tone.get(s.code) ?? tone.get(s.name.toUpperCase())
+    if (!rings.length) continue
+    const big = rings.reduce((a, r) => (r.length > a.length ? r : a)), bx = bboxOf([big])
+    centre.set(s.code, [bx.x + bx.w / 2, bx.y + bx.h / 2]); extent.set(s.code, bboxOf(rings))
+    out.push({ name: `frr-map ${s.code || s.name}`, kind: 'path', paths: rings, box: bboxOf(rings), stroke: C.border, width: 0.6, fill: t ? C.tone[t] : C.tone.context, closed: true, descr: `${s.name} (Natural Earth via interactive-svg-maps)` } as Mark) // no sea on a regional map: the land takes the quiet context tone
+  }
+  const lum = (hx: string) => { const [r, g, b] = hexRgb(hx); return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255 }
+  for (const l of spec.labels ?? []) {
+    const q = l.geo ? centre.get(l.geo.toUpperCase()) : undefined
+    if (!q) continue
+    const t = tone.get(l.geo!.toUpperCase()), bg = t ? C.tone[t] : C.tone.context, wl = l.text.length * 7.4 + 16, ex = extent.get(l.geo!.toUpperCase())!
+    if (ex.w >= wl && ex.h >= 22) { out.push({ name: `frr-map label ${l.text}`, kind: 'text', box: { x: q[0] - wl / 2, y: q[1] - 8, w: wl, h: 16 }, text: l.text, size: 10, color: lum(bg) > 0.6 ? L.color.ink : '#FFFFFF', align: 'ctr', font: L.fonts.text, bold: true } as Mark); continue }
+    // a small region: its name beside it on a short leader, on the side with more room
+    const right = q[0] < box.x + box.w * 0.62, lx = right ? ex.x + ex.w + 26 : ex.x - 26
+    out.push({ name: `frr-map leader ${l.text}`, kind: 'path', paths: [[[right ? ex.x + ex.w + 2 : ex.x - 2, q[1]], [lx, q[1]]]], box: { x: Math.min(lx, q[0]), y: q[1], w: Math.abs(lx - q[0]), h: 0.5 }, stroke: L.color.ink, width: 0.75 } as Mark)
+    out.push({ name: `frr-map label ${l.text}`, kind: 'text', box: { x: right ? lx + 4 : lx - 4 - wl, y: q[1] - 8, w: wl, h: 16 }, text: l.text, size: 10, color: L.color.ink, align: right ? 'l' : 'r', font: L.fonts.text, bold: true } as Mark)
+  }
+  return out
+}
+
 export function mapMarks(spec: MapSpec, box: Box, L: Language): Mark[] | null {
+  if (spec.country) return regionMapMarks(spec, box, L)
   const topo = ASSETS.get('geo:countries-50m')?.json
   if (!topo) return null
   GEO ??= decodeTopo(topo)

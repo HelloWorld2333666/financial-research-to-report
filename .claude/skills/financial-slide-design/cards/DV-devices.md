@@ -1,0 +1,76 @@
+---
+id: DV
+type: devices
+layer: Deck
+name: Design devices (page and exhibit methods), with plan syntax
+aliases: [A1-A3, B1-B6, C2-C6, D1, D4, D8, D9]
+refs: ["private: frr-design-library/reports/style-study/DESIGN-DEVICES-*.md"]
+---
+
+**Purpose:** a deck that looks designed varies its *methods*, not only its colours. Each device below is drawn by the
+engine in the deck identity as editable shapes. Pick devices for what the page argues. A deck of eight or more pages
+should normally use:
+- a designed cover;
+- at least one proportion device;
+- at least one panel or annotation device;
+- decorative line work on covers, dividers or closings only.
+
+## Pages
+
+| Device | Plan | Use for |
+|---|---|---|
+| **White cover with line fan and corner photograph** | `composition: {kind: cover, params: {paper: true, art: corner}}` + `image` photo + `shape` `role: pattern`, `pattern: fan`, `place: right` | the opening page of a report |
+| **Split closing** | `cover` `paper: true, art: right, artCols: 6` + photo (+ `hexagons` pattern) | thank-you or contact page |
+| **Dark divider with a bent accent line** | plan `tone: dark` + `cover` `paper: true` + `pattern: elbow`, `place: top` | section openers |
+| **Dark full-bleed cover** | `tone: dark` + `cover` `art: full` + photo with `treatment: [duotone]` | event or briefing covers |
+| **Radial hub** | `composition: {kind: hub}`; centre `spoke: {k: 0, icon}`; satellites `spoke: {k, icon}` with title and text | levers, drivers, pillars around one subject |
+| **Stage columns with a curve** | `composition: {kind: stages, params: {curve: rise-fall}}`; per stage `step: {k, icon}` header + `lead` rows | cycles and life cycles described in words |
+| **Roadmap** | `composition: {kind: roadmap, params: {periods}}`; phases `step`; tasks `task: {row, from, to}` | reform plans, issuance calendars, programmes |
+| **Process timeline** | `composition: {kind: process}`; per step an `exhibit` text and a `body` text with `step: {k, icon}` (icon on one of them) | method, workflow, roadmap with three to six steps |
+
+## Panels and annotation
+
+| Device | Plan | Use for |
+|---|---|---|
+| **Dark gradient figures panel** | last column `tint: "dark"`, with `kpi` objects (hero + stats); text turns white, figures take the accent | two or three headline figures beside a chart |
+| **Light implications panel with link disc** | last column `tint: true` | "key implications" beside an exhibit |
+| **Circled total** | `kpi` `variant: circle` | one total that frames the exhibit ("415 assets in total") |
+| **Trend discs** | `mark: "trend:up" \| "trend:down" \| "trend:flat"` on a lead text or kpi | callouts that say which way something moved |
+| **Value bubbles on a map** | `kpi` with `anchor: {map, lon, lat, bubble: true}` | a level by place; circle area from the figure itself |
+
+## Proportion exhibits
+
+| Device | Plan | Use for |
+|---|---|---|
+| **Treemap (mosaic)** | `doughnut` request + `draw: {form: treemap}` | composition of one whole with many parts |
+| **Ring gauges** | `bar` request of percentages + `draw: {form: rings}` | one share per entity, two to ten entities |
+| **Proportional squares** | `bar` + `draw: {form: squares}` | a few magnitudes compared by area |
+| **Nested circles** | two-period `dumbbell` + `draw: {form: nested}` | growth between two dates, with the ratio |
+| **Donut with centre figure** | `doughnut` + `emphasis` | one focus share of a whole |
+
+## Maps and icons
+
+- **Regional map:** `map.country` with ISO 3166-2 `regions` and `labels`. Small regions are named beside them on a leader.
+- **Icons:** search with `deck.py icons "<concept>"`. Phosphor keys are `icon:ph-<name>[--weight]`.
+
+## Decorative line work
+
+`shape` `role: pattern`:
+- `fan`: string-art curves;
+- `hexagons`: outline cells off a corner;
+- `diagonal`: one accent line;
+- `elbow`: a bent accent line.
+
+`place`: right, left, corner, corner-tl, top or full. Decoration carries no data. Keep it to covers, dividers and closings, or one quiet corner of an analytical page.
+
+**Status:** all devices above are built and tested, and validated on G7 and euro-area data (2 December 2026).
+
+**Not yet built:**
+- radial quarter framework;
+- hexagon label grid;
+- S-curve with stage columns;
+- down-arrow survey shares;
+- mini-sketch scenario grid;
+- chevron header banners;
+- icons on bars;
+- row-coloured survey bars.

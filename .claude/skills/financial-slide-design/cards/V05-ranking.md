@@ -55,7 +55,7 @@ refs: [u09, u06, u02, "lib:fbbb35f9e3:38"]
 | Dimension | State |
 |---|---|
 | Engine | Renders |
-| Builder | **Exposed:** designed ranked bar (panel, rank numerals, flags, focus; signed values kept), benchmark list; frr-viz `dot` and `lollipop` composites (plain) |
+| Builder | **Exposed:** designed ranked bar (panel, rank numerals, flags, focus; signed values kept), benchmark list; **designed `dot` and `lollipop`** (focus row tinted, values beside the dots, `flags`, and a dashed benchmark line labelled with its entity when `draw.reference` names a dataset among the rows, T44) |
 | Editability | Native shapes, bound by named marks |
-| Readiness | Designed (tested) for ranked bars and the benchmark list; diverging styling and intensity steps not started |
+| Readiness | Designed (tested) for ranked bars, the benchmark list, dots and lollipops (validated 2026-12-01). Use dots when the level matters more than the length from zero (yields, spreads), lollipops when the sign matters. Diverging styling and intensity steps not started |
 | Visual gap | Low–medium |

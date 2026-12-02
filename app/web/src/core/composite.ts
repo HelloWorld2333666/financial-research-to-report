@@ -298,7 +298,7 @@ function ratingTimeline(g: Ctx): Mark[] {
   const { pr, W, H, c } = g, out: Mark[] = [], pts = pr.ratings!
   const notches = pts.map((x) => x.notch), lo = Math.max(0, Math.min(...notches) - 1), hi = Math.min(NOTCHES.length - 1, Math.max(...notches) + 1)
   const x0 = 64, x1 = W - 170, y0 = TOP + 10, y1 = H - 44
-  const t = (d: string) => Date.parse(`${d}T00:00:00Z`) / 86400000
+  const t = (d: string) => Date.parse(`${/^\d{4}$/.test(d) ? `${d}-07-01` : /^\d{4}-\d{2}$/.test(d) ? `${d}-15` : d}T00:00:00Z`) / 86400000 // month or year precision: the middle of it
   let t0 = Math.min(...pts.map((x) => t(x.date))), t1 = Math.max(...pts.map((x) => t(x.date)))
   if (t1 - t0 < 120) { t0 -= 182; t1 += 182 }
   const sx = scale(t0, t1, x0, x1), sy = (n: number) => y0 + ((n - lo) / (hi - lo || 1)) * (y1 - y0)

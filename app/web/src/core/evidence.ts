@@ -33,6 +33,8 @@ export function chartColors(p: Project, spec: ChartSpec) {
 
 /** Decimals for a dataset: as many as its source values carry (at least 1, at most 2), so a column reads evenly. */
 export function decimalsOf(ds: Dataset | undefined) {
+  // a dataset imported from a user's file keeps the file's precision (233%, 1.38×)
+  if (typeof (ds as any)?.decimals === 'number') return (ds as any).decimals as number
   const d = (ds?.observations ?? []).reduce((m, o) => (o.value == null ? m : Math.max(m, (String(o.value).split('.')[1] ?? '').length)), 1)
   return Math.min(d, 2)
 }
@@ -118,7 +120,8 @@ export function derivationValue(p: Project, id: string, idx = evidenceIndex(p), 
 }
 
 // Figures in prose: not years, tenors ("10-year") or parts of identifiers ("gov_10dd").
-const FIGURE_RE = /(?<![\w.])[+\-−]?\d+(?:\.\d+)?(?![\w.]|-year|-month|-day| ?years?\b)/g
+// short-term rating notation (A-1, P-1) is not a figure; a figure may carry a scale suffix joined to it (US$32bn, €603m): the suffix ends the figure instead of hiding it
+const FIGURE_RE = /(?<![\w.])(?<![A-Z][-‑])[+\-−]?\d+(?:\.\d+)?(?:(?=(?:bn|tn|m)\b)|(?![\w.]|-year|-month|-day| ?years?\b))/g
 export function figures(text: string) {
   return [...text.replace(/,/g, '').matchAll(FIGURE_RE)].map((m) => {
     const raw = m[0].replace('−', '-'), v = parseFloat(raw)

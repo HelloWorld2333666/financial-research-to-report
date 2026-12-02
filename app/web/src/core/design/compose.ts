@@ -5,10 +5,14 @@
 // lead with a dark panel. They are arrangements, not filled templates: the objects decide what is drawn.
 import type { FontMetricsProvider } from '@genoffice/pptx-render'
 import type { DesignObject, DesignText, SlideDesign } from './spec'
-import { languageOf, type Language, type TypeRole } from './language'
+import { deepOf, languageOf, vividAt, type Language, type TypeRole } from './language'
 import { H, lineCount, W, type Box, type Laid } from './layout'
 import { MOTIFS } from './motifs'
-import { iconMarks, mapMarks, picture, projector, type Treatment } from './assets'
+import { patternBox, patternMarks } from './patterns'
+import { iconMarks, mapMarks, picture, projector, TREND_ICON, type Treatment } from './assets'
+import { chartPalette } from './charts'
+const onDarkFill = (h: string) => { const n = parseInt(h.slice(1), 16); return 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255) < 160 }
+const tintHex = (h: string, t: number) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(h.slice(i, i + 2), 16) + (255 - parseInt(h.slice(i, i + 2), 16)) * t).toString(16).padStart(2, '0')).join('')
 
 const px = (pt: number) => (pt * 96) / 72
 const textOf = (o: DesignObject) => (o.kind === 'text' ? [o.text, ...(o.items ?? [])].filter((t) => t.text).map((t) => t.text).join('\n') : '')
@@ -76,8 +80,15 @@ export function composeLayout(d: SlideDesign, m: FontMetricsProvider): ComposedL
     icon(id, key, { x: b.x + (b.w - k) / 2, y: b.y + (b.h - k) / 2, w: k, h: k }, color)
   }
   /** an identifier at an object's left: a flag (4:3) or an icon */
-  const markAt = (id: string, key: string, x: number, y: number, size = 28) =>
-    key.startsWith('flag:') ? pic(`mark-${id}`, key, { x, y, w: size, h: size * 0.75 }, { fit: 'contain', align: 'left' }) : icon(`mark-${id}`, key, { x, y, w: size, h: size }, L.color.navy)
+  // a trend disc (u13 callouts, library waterfall annotations): a solid disc with a white arrow; up in the accent, down
+  // in the alert tint, flat in grey
+  const markAt = (id: string, key: string, x: number, y: number, size = 28) => {
+    if (key.startsWith('trend:')) {
+      const dir = key.slice(6), cp = chartPalette(L), fill = dir === 'up' ? cp.accent : dir === 'down' ? tintHex((L as any).alert ?? '#B4232F', 0.12) : '#9AA1A9'
+      return disc(`mark-${id}`, `icon:${TREND_ICON[dir] ?? 'arrow-right'}`, { x, y: y - 3, w: size + 4, h: size + 4 }, fill, '#FFFFFF')
+    }
+    return key.startsWith('flag:') ? pic(`mark-${id}`, key, { x, y, w: size, h: size * 0.75 }, { fit: 'contain', align: 'left' }) : icon(`mark-${id}`, key, { x, y, w: size, h: size }, L.color.navy)
+  }
   const MARK = 40
   const markOf = (o: DesignObject) => (o as any).mark as string | undefined
   /** a map as editable shapes in a box; the text and figures anchored to it set on paper cards beside their points */
@@ -88,7 +99,26 @@ export function composeLayout(d: SlideDesign, m: FontMetricsProvider): ComposedL
     if (!mk) { notes.push(`${o.id}: map geometry is not loaded`); return }
     decor.push({ id: `map-${o.id}`, kind: 'graphic', box: b, marks: mk, name: `frr-map ${o.id}`, descr: 'map: Natural Earth country geometry (public domain), drawn as editable shapes' })
     const P = projector(o.map.view, b), dark = o.map.theme === 'dark'
-    for (const a of d.objects.filter((x) => (x as any).anchor?.map === o.id)) {
+    // value bubbles (DESIGN-DEVICES C2, u10): a figure pinned with `bubble` gets a circle whose area is proportional to its
+    // own bound value (the figure shown, so the size can never disagree with the number), the figure set inside it
+    const pinned = d.objects.filter((x) => (x as any).anchor?.map === o.id)
+    const numOf = (a: DesignObject) => { const t = a.kind === 'kpi' ? (a.value.numbers?.[0]?.text ?? a.value.text) : ''; const m0 = /−?-?[\d,]+(\.\d+)?/.exec(t); return m0 ? Math.abs(Number(m0[0].replace(/[−,]/g, (c0) => (c0 === '−' ? '-' : '')))) : NaN }
+    const bub = pinned.filter((a) => a.kind === 'kpi' && (a as any).anchor.bubble && Number.isFinite(numOf(a))), vmax = Math.max(...bub.map(numOf), 1e-9), Rmax = Math.min(b.w, b.h) * 0.16
+    const cp = chartPalette(L)
+    for (const a of bub) {
+      const an = (a as any).anchor, [px0, py0] = P(an.lon, an.lat), r = Math.max(10, Rmax * Math.sqrt(numOf(a) / vmax))
+      if (px0 < b.x || px0 > b.x + b.w || py0 < b.y || py0 > b.y + b.h) { notes.push(`${a.id}: its point is outside the map; widen the view`); continue }
+      const ring = Array.from({ length: 97 }, (_, k) => [px0 + r * Math.cos((2 * Math.PI * k) / 96), py0 + r * Math.sin((2 * Math.PI * k) / 96)] as [number, number])
+      decor.push({ id: `bubble-${a.id}`, kind: 'graphic', box: { x: px0 - r, y: py0 - r, w: 2 * r, h: 2 * r }, marks: [{ kind: 'path', name: `frr-bubble ${a.id}`, paths: [ring], box: { x: px0 - r, y: py0 - r, w: 2 * r, h: 2 * r }, stroke: cp.accent, width: 2 } as any], name: `frr-bubble ${a.id}` } as any)
+      // the figure inside a bubble large enough for it, its name under the circle; otherwise a card beside the point
+      if (r >= 44 && a.kind === 'kpi') {
+        const t = L.type.cellFigure, fw = m.measure(a.value.text, { fontFamily: t.font, fontSizePx: px(t.pt), bold: !!t.bold, italic: false }) + 8
+        const cw0 = m.measure(a.label, { fontFamily: L.type.caption.font, fontSizePx: px(L.type.caption.pt), bold: false, italic: false }) + 8, w = Math.max(fw, cw0)
+        setFigure(a, 'cellFigure', px0 - fw / 2, py0 - lineH(t) * 0.62, w); (a as any).__inBubble = true
+      }
+    }
+    for (const a of pinned) {
+      if ((a as any).__inBubble) continue
       const an = (a as any).anchor as { lon: number; lat: number; w?: number; side?: 'left' | 'right' }, [px0, py0] = P(an.lon, an.lat), w = an.w ?? 200
       const x = an.side === 'left' ? px0 - 16 - w : px0 + 16
       if (a.kind === 'kpi') setFigure(a, 'cellFigure', x + 12, py0 - 12, w - 24); else setText(a, 'bodySmall', x + 12, py0 - 10, w - 24)
@@ -161,8 +191,9 @@ export function composeLayout(d: SlideDesign, m: FontMetricsProvider): ComposedL
 
   /** a matrix: cells laid in a grid (relative column widths), an optional header row, hairlines between rows, figures
    *  and text centred vertically, charts filling their cell, badges in the first column */
-  const matrix = (objs: DesignObject[], b: Box) => {
-    const mp = P.matrix ?? { widths: [1], header: true }, sum = mp.widths.reduce((a, v) => a + v, 0), gap = 18
+  const matrix = (objs: DesignObject[], b: Box, slot?: string) => {
+    // a slot may carry its own table shape (two tables on one slide: risks over a 2x2 of follow-ups)
+    const mp = (slot && P.matrices?.[slot]) || P.matrix || { widths: [1], header: true }, sum = mp.widths.reduce((a, v) => a + v, 0), gap = 18
     const colX: number[] = [], colW: number[] = []
     let ax = b.x
     mp.widths.forEach((wv) => { const cw = ((b.w - gap * (mp.widths.length - 1)) * wv) / sum; colX.push(ax); colW.push(cw); ax += cw + gap })
@@ -173,7 +204,8 @@ export function composeLayout(d: SlideDesign, m: FontMetricsProvider): ComposedL
     const badgeW = (o: DesignObject) => { const c = (o as any).cell; return c?.icon ? 44 : c?.badge || c?.flag ? 34 : 0 }
     const logos = cells.some((o) => o.cell.r === 0 && (o.cell as any).logo)
     const headH = mp.header ? Math.max(logos ? 40 : 0, ...cells.filter((o) => o.cell.r === 0).map((o) => textH(o, 0, colW[o.cell.c]!))) + 10 : 0
-    const CHIP = { 1: L.color.navyDeep, 2: L.color.navy, 3: L.color.gold, 4: L.color.goldSoft } as Record<number, string>
+    // tiers calibrated to the references (u02 cards): deep, structure colour, vivid accent (white text), soft accent (ink text)
+    const CP = chartPalette(L), CHIP = { 1: L.color.navyDeep, 2: L.color.navy, 3: CP.accent, 4: CP.accentSoft } as Record<number, string>
     const rows = R - (mp.header ? 1 : 0), rowH = (b.h - headH) / Math.max(1, rows)
     for (const o of cells) {
       const { r, c: ci } = o.cell, x0 = colX[ci]! + badgeW(o), w0 = colW[ci]! - badgeW(o)
@@ -193,7 +225,8 @@ export function composeLayout(d: SlideDesign, m: FontMetricsProvider): ComposedL
       const chip = (o.cell as any).chip as number | undefined
       if (chip && o.kind === 'text') { // a pill as wide as its words, in the tier's tone (decoration under the text)
         const t = L.type.cell, tw0 = Math.min(w0, m.measure(itemsOf(o).map((i) => (i.lead ? i.lead + ' ' : '') + i.text).join(' '), { fontFamily: t.font, fontSizePx: px(t.pt), bold: true, italic: false }) + 6)
-        decor.push({ id: `chip-${o.id}`, kind: 'card', box: { x: x0 - 9, y: yy - 5, w: tw0 + 18, h: h + 8 }, fill: CHIP[chip] ?? L.color.surface, round: true })
+        const lines = Math.max(1, lineCount(m, t.font, itemsOf(o).map((i) => (i.lead ? i.lead + ' ' : '') + i.text).join(' '), t.pt, w0, true)), ph = Math.ceil(lineH(t) * lines) + 10 // the pill hugs the text lines, centred on them
+        decor.push({ id: `chip-${o.id}`, kind: 'card', box: { x: x0 - 9, y: yy - 4, w: tw0 + 18, h: ph }, fill: CHIP[chip] ?? L.color.surface, round: true })
       }
       setText(o, roleIn(o, r), x0, yy, w0)
       const cf = (o.cell as any).flag as string | undefined, ci0 = (o.cell as any).icon as string | undefined, dark = (o as any).tone === 'onDark'
@@ -261,6 +294,12 @@ export function composeLayout(d: SlideDesign, m: FontMetricsProvider): ComposedL
 
   const k = c.kind
   let background: string | undefined
+  // decorative line work first, so every other object sits above it (DESIGN-DEVICES A1–A3)
+  for (const o of d.objects) if (o.kind === 'shape' && (o as any).role === 'pattern') {
+    const q = o as any, b = patternBox(q.place, W, H)
+    decor.push({ id: `pattern-${o.id}`, kind: 'graphic', box: b, marks: patternMarks(q.pattern, b, L, { mirror: q.mirror, density: q.density }), name: `frr-pattern ${q.pattern}`, descr: `decorative ${q.pattern} line work (self-drawn)` } as any)
+    boxes[o.id] = { x: 0, y: 0, w: 0, h: 0 }
+  }
   const railLabel = one((o) => o.kind === 'text' && o.role === 'label' && (o as any).group === 'rail')
   if (k === 'rail' && (P.rail === 'tinted' || P.rail === 'dark')) {
     // R1: a full-height rail panel bleeding to the slide edge; the headline, chart and footnote keep to the chart columns
@@ -347,10 +386,22 @@ export function composeLayout(d: SlideDesign, m: FontMetricsProvider): ComposedL
       if (P.dividers && !first && !(col.tint && fullPanel && last)) rule(`divider-${cx}`, { x: cx - G / 2 - 6, y: y0 + 4, w: 0.75, h: bottom - y0 - 8 }, L.color.hair)
       if (col.tint) {
         const full = fullPanel && last, px0 = full ? panelX : cx - 22
-        decor.push({ id: `col-tint-${cx}`, kind: 'rule', box: full ? { x: px0, y: 0, w: W - px0, h: H } : { x: px0, y: y0 - 16, w: last ? W - px0 : w + 44, h: last ? H - (y0 - 16) : bottom - y0 + 28 }, fill: L.color.surface })
+        const darkTint = col.tint === 'dark', P0 = (L as any).primary ?? L.color.navy
+        // a dark panel (u11, library s6): full height to the slide edge, a native gradient from the deep shade to the focus
+        // colour; its text set white and its figures in the accent
+        const tb = darkTint && last ? { x: px0, y: 0, w: W - px0, h: H } : full ? { x: px0, y: 0, w: W - px0, h: H } : { x: px0, y: y0 - 16, w: last ? W - px0 : w + 44, h: last ? H - (y0 - 16) : bottom - y0 + 28 }
+        decor.push({ id: `col-tint-${cx}`, kind: 'rule', box: tb, fill: darkTint ? deepOf(P0) : L.color.panel ?? L.color.surface,
+          ...(darkTint ? { gradient: { from: deepOf(P0), to: vividAt(P0, 0.1), angle: 60 } } : {}) })
+        if (darkTint) for (const sl of col.slots) for (const o of d.objects) if ((o as any).slot === sl && (o.kind === 'text' || o.kind === 'kpi')) (o as any).tone = 'onDark'
         // the chevron marker on the panel's border, level with the panel's first heading
         if (full && L.frame.panelMarker === 'line') decor.push({ id: 'panel-edge', kind: 'rule', box: { x: px0, y: 0, w: 1.5, h: H }, fill: L.color.gold })
-        else if (full) decor.push({ id: 'panel-marker', kind: 'badge', box: { x: px0 - 21, y: Math.min(y0, top0 + 64) - 6, w: 42, h: 42 }, fill: L.color.navy, text: '»', pt: 17 })
+        else if (last && L.frame.panelMarker !== 'line') {
+          // the link disc on the panel's left edge (u06, u03, u08): a solid disc with a double chevron, ringed in paper,
+          // level with the panel's first heading; on inset panels too
+          const my = (full ? Math.min(y0, top0 + 64) : y0) - 6, mx = px0 - 22
+          decor.push({ id: 'panel-marker halo', kind: 'badge', box: { x: mx - 5, y: my - 5, w: 54, h: 54 }, fill: L.color.paper, text: '' })
+          decor.push({ id: 'panel-marker', kind: 'badge', box: { x: mx, y: my, w: 44, h: 44 }, fill: (L as any).dark ? L.color.navy : chartPalette(L).focus, text: '»', pt: 19 })
+        }
         if (last && source) {
           const sw = px0 - 24 - M, h = height(textOf(source), L.type.footnote, sw)
           boxes[source.id] = { x: M, y: H - 18 - h, w: sw, h }
@@ -372,6 +423,7 @@ export function composeLayout(d: SlideDesign, m: FontMetricsProvider): ComposedL
           const mw = ow - (markOf(o) ? MARK : 0)
           if (o.kind === 'viz' || o.kind === 'map' || (o.kind === 'image' && o.role === 'photo')) items.push({ o: [o], h: 0, fill: true, slot: sl })
           else if (o.kind === 'image') items.push({ o: [o], h: 34, fill: false, slot: sl })
+          else if (o.kind === 'kpi' && o.variant === 'circle') items.push({ o: [o], h: Math.min(mw, 170), fill: false, slot: sl })
           else if (o.kind === 'kpi') items.push({ o: [o], h: Math.ceil(lineH(L.type[o.variant === 'hero' ? 'hero' : 'heroSmall']) * 1.04) + 8 + height(o.label, L.type.caption, mw) + (o.context ? height(o.context.text, L.type.bodySmall, mw) + 4 : 0), fill: false, slot: sl })
           else if (o.kind === 'text') {
             const items0 = itemsOf(o), t = L.type[roleOf(o)], lead = items0[0]?.lead ? items0[0].lead + ' ' : ''
@@ -385,7 +437,10 @@ export function composeLayout(d: SlideDesign, m: FontMetricsProvider): ComposedL
       const fixed = items.reduce((a, it) => a + it.h, 0) + items.slice(0, -1).reduce((a, _, i) => a + step(i), 0)
       const fills = items.filter((it) => it.fill).length
       const colTop = col.tint && fullPanel && last ? Math.min(y0, top0 + 64) : split && first ? titleEnd + 26 : y0
-      const share = fills ? Math.max(60, (bottom - colTop - fixed) / fills) : 0
+      // filling blocks share the free height by weight (default equal): a main table can take two thirds
+      const weightOf = (it: { slot: string }) => P.matrices?.[it.slot]?.weight ?? 1, wsum = items.filter((it) => it.fill).reduce((a, it) => a + weightOf(it), 0)
+      const free = bottom - colTop - fixed, shareOf = (it: { slot: string }) => Math.max(60, (free * weightOf(it)) / (wsum || 1))
+      const share = fills ? Math.max(60, free / fills) : 0
       if (!fills && y0 + fixed > bottom) notes.push(`column ${cx}: the blocks are taller than the slide`)
       const leads = items.filter((it) => it.o[0]!.kind === 'text' && (it.o[0] as any).role === 'lead').length
       const spare = fills ? 0 : Math.max(0, bottom - (col.tint && fullPanel && last ? Math.min(y0, top0 + 64) : y0) - fixed), extraGap = leads > 1 ? Math.min(64, (spare * 0.8) / (leads - 1)) : 0
@@ -399,13 +454,21 @@ export function composeLayout(d: SlideDesign, m: FontMetricsProvider): ComposedL
         // with nothing to fill, the conclusion sits at the foot of its column, level with its neighbour's last row
         if (o.kind === 'text' && o.role === 'conclusion' && !fills && i === items.length - 1) cy = Math.max(cy, bottom - it.h)
         if (o.kind === 'text' && o.role === 'conclusion') { rule(`concl-rule-${o.id}`, { x: ox, y: cy, w: ow, h: 1.5 }, (L.color.rule ?? L.color.ink)); cy += 12 }
-        if (it.fill && it.o.some(isMatrix)) { matrix(it.o, { x: ox, y: cy, w: ow, h: share }); cy += share }
+        if (it.fill && it.o.some(isMatrix)) { const h = shareOf(it); matrix(it.o, { x: ox, y: cy, w: ow, h }, it.slot); cy += h }
         else if (it.fill && it.o.some((o) => !!(o as any).node)) { diagram(it.o, { x: ox, y: cy, w: ow, h: share }); cy += share }
         else if (it.fill && it.o[0]!.kind === 'shape') { for (const a of it.o) asset(a as any, { x: ox, y: cy, w: ow, h: share }); cy += share }
         else if (it.fill && o.kind === 'map') { placeMap(o, { x: ox, y: cy, w: ow, h: share }); cy += share }
         else if (it.fill && o.kind === 'image') { const b0 = { x: ox, y: cy, w: ow, h: share }; pic(o.id, o.asset, b0, { fit: o.fit ?? 'cover', focus: o.focus, treatment: o.treatment }); boxes[o.id] = b0; cy += share }
         else if (o.kind === 'image') { const b0 = { x: ox, y: cy, w: ow, h: 30 }; pic(o.id, o.asset, b0, { fit: 'contain', align: 'left' }); boxes[o.id] = b0; cy += 30 }
         else if (it.fill) { placeChart(o, { x: ox, y: cy, w: ow, h: share }); cy += share }
+        else if (o.kind === 'kpi' && o.variant === 'circle') {
+          // a circled total (library s43): an outlined circle, the figure in the bold serif and its label inside it
+          const d0 = Math.min(ow, 170), cx0 = ox + (ow - d0) / 2
+          decor.push({ id: `kpi-ring-${o.id}`, kind: 'badge', box: { x: cx0, y: cy, w: d0, h: d0 }, stroke: (o as any).tone === 'onDark' ? '#FFFFFF' : L.color.ink, text: '' })
+          const fh = lineH(L.type.heroSmall)
+          setFigure(o, 'heroSmall', cx0 + d0 * 0.15, cy + d0 / 2 - fh * 0.8, d0 * 0.7)
+          ;(o as any).__center = true; cy += d0
+        }
         else if (o.kind === 'kpi') { const mk = markOf(o); if (mk) markAt(o.id, mk, ox, cy + 6); cy = setFigure(o, o.variant === 'hero' ? 'hero' : 'heroSmall', ox + (mk ? MARK : 0), cy, ow - (mk ? MARK : 0)) }
         else if (o.kind === 'text') {
           const mk = markOf(o)
@@ -423,17 +486,23 @@ export function composeLayout(d: SlideDesign, m: FontMetricsProvider): ComposedL
   } else if (k === 'cover') {
     // a cover or section opener: the art (a photograph or a map) on one side, or across the slide behind a faded left
     // side; the title block on the deep panel colour in the display face; questions or items as a matrix under it
-    background = L.color.navyDeep
+    // paper (DESIGN-DEVICES B1, B2): a white page with a dark display title, as the references' covers and closings; the
+    // dark tone keeps its gradient backdrop; otherwise the deep panel colour
+    const paper = !!P.paper || !!(L as any).dark
+    background = paper ? undefined : L.color.navyDeep
     const art = one((o) => (o.kind === 'image' && o.role === 'photo') || o.kind === 'map')
-    const full = P.art === 'full', ac = P.artCols ?? 7, artX = full ? 0 : W - (cols(ac) + M + 12)
-    const artBox = full ? { x: 0, y: 0, w: W, h: H } : { x: artX, y: 0, w: W - artX, h: H }
-    if (art?.kind === 'image') { pic(art.id, art.asset, artBox, { fit: 'cover', focus: art.focus, treatment: art.treatment ?? (full ? ['fade-left'] : []) }); boxes[art.id] = artBox }
+    const corner = P.art === 'corner', full = P.art === 'full', ac = P.artCols ?? 7, artX = full ? 0 : corner ? W * 0.56 : W - (cols(ac) + M + 12)
+    // corner (u19, u20): the photograph in the bottom-right corner, melting into the page on its top and left
+    const artBox = full ? { x: 0, y: 0, w: W, h: H } : corner ? { x: artX, y: H * 0.5, w: W - artX, h: H * 0.5 } : { x: artX, y: 0, w: W - artX, h: H }
+    const tr0: Treatment[] = corner ? ['duotone', 'fade-left', 'fade-top', ...(paper && !(L as any).dark ? ['to-paper' as Treatment] : [])] : full ? ['fade-left'] : []
+    if (art?.kind === 'image') { pic(art.id, art.asset, artBox, { fit: 'cover', focus: art.focus, treatment: art.treatment ?? tr0 }); boxes[art.id] = artBox }
     else if (art) placeMap(art, artBox)
-    const tw = full ? cols(6) : artX - M - 44
+    const tw = full ? cols(6) : corner ? cols(7) : artX - M - 44
     let y = 64
     const kick = one((o) => o.kind === 'text' && (o.role === 'kicker' || o.role === 'label') && !(o as any).cell && !(o as any).anchor)
     if (kick) y = setText(kick, 'label', M, y, tw) + 20
-    rule('cover-rule', { x: M, y, w: 56, h: 2.5 }, L.color.goldSoft); y += 22
+    if (paper && !(L as any).dark) { (headline as any).accent = 'ink'; y = Math.max(y, H * 0.3) } // the title sits left of centre (u19)
+    else { rule('cover-rule', { x: M, y, w: 56, h: 2.5 }, L.color.goldSoft); y += 22 }
     const big = lineCount(m, L.type.display.font, textOf(headline), L.type.display.pt, tw, true) <= 4
     y = setText(headline, big ? 'display' : 'headline', M, y, tw) + 10
     if (stand) y = setText(stand, 'standfirst', M, y, tw) + 22
@@ -441,7 +510,7 @@ export function composeLayout(d: SlideDesign, m: FontMetricsProvider): ComposedL
     if (source) {
       const h = height(textOf(source), L.type.footnote, tw)
       boxes[source.id] = { x: M, y: H - 26 - h, w: tw, h }; footTop = H - 26 - h - 12
-      const fl = decor.find((x) => x.id === 'foot-line'); if (fl) { fl.box = { x: M, y: footTop, w: tw, h: 0.75 }; fl.fill = '#2C6580' }
+      const fl = decor.find((x) => x.id === 'foot-line'); if (fl) { fl.box = { x: M, y: footTop, w: tw, h: 0.75 }; fl.fill = paper ? L.color.hair : '#2C6580' }
     }
     if (cells.length) {
       const rows = Math.max(...cells.map((o) => (o as any).cell.r)) + 1, need = 58 * rows
@@ -449,6 +518,146 @@ export function composeLayout(d: SlideDesign, m: FontMetricsProvider): ComposedL
       matrix(cells, { x: M, y: Math.max(y, footTop - 16 - need), w: tw, h: need })
     }
     else { const body = one((o) => o.kind === 'text' && (o.role === 'body' || o.role === 'note') && !(o as any).anchor); if (body) setText(body, 'body', M, y, tw) }
+  } else if (k === 'process') {
+    // a numbered process (library enrolment pages): under the title, a thick accent arrow carries one icon ring per step;
+    // under each ring a numbered disc, the step's title (exhibit role) and its text, in equal columns
+    let y = header(M, top0, W - 2 * M, 2) + 30
+    const steps = [...new Set(d.objects.map((o) => (o as any).step?.k).filter((x): x is number => typeof x === 'number'))].sort((a, b) => a - b)
+    const n = Math.max(1, steps.length), cw = (W - 2 * M) / n, R = Math.min(60, cw * 0.24), cp = chartPalette(L)
+    // the block (rings, numbers, titles, text) is measured and centred in the space under the title
+    const textH = Math.max(...steps.map((sk) => d.objects.filter((o) => (o as any).step?.k === sk).reduce((a, o) => a + height(textOf(o), L.type[o.kind === 'text' && o.role === 'exhibit' ? 'exhibit' : 'body'], cw - 28) + 10, 0)))
+    const blockH = 2 * R + 22 + textH, lineY = y + R + Math.max(0, (footTop - 24 - y - blockH) / 2)
+    decor.push({ id: 'process-line', kind: 'rule', box: { x: M + R, y: lineY - 6, w: W - 2 * M - R - 22, h: 12 }, fill: cp.accent })
+    const ax = W - M - 24
+    decor.push({ id: 'process-head', kind: 'graphic', box: { x: ax, y: lineY - 16, w: 26, h: 32 }, name: 'frr-process head',
+      marks: [{ kind: 'path', name: 'frr-process head', paths: [[[ax, lineY - 16], [ax + 26, lineY], [ax, lineY + 16], [ax, lineY - 16]]], box: { x: ax, y: lineY - 16, w: 26, h: 32 }, stroke: cp.accent, width: 0.01, fill: cp.accent, closed: true } as any] })
+    steps.forEach((sk, i) => {
+      const x0 = M + cw * i, cxx = x0 + R
+      const objs = d.objects.filter((o) => (o as any).step?.k === sk), ic = objs.find((o) => (o as any).step?.icon) as any
+      decor.push({ id: `step-ring-${sk}`, kind: 'badge', box: { x: x0, y: lineY - R, w: 2 * R, h: 2 * R }, fill: cp.accent, text: '' })
+      if (ic) disc(`step-${sk}`, `icon:${ic.step.icon}`, { x: cxx - R * 0.76, y: lineY - R * 0.76, w: R * 1.52, h: R * 1.52 }, L.color.paper, L.color.navy)
+      let ty = lineY + R + 22
+      decor.push({ id: `step-num-${sk}`, kind: 'badge', box: { x: x0, y: ty, w: 26, h: 26 }, fill: (L as any).dark ? '#FFFFFF' : L.color.ink, text: String(sk), pt: 11.5, color: (L as any).dark ? L.color.paper : '#FFFFFF' })
+      for (const o of objs) {
+        const role: keyof Language['type'] = o.kind === 'text' && o.role === 'exhibit' ? 'exhibit' : 'body', title = role === 'exhibit'
+        ty = setText(o, role, title ? x0 + 36 : x0, title ? ty + 1 : ty, title ? cw - 36 - 18 : cw - 28) + 10
+      }
+      if (ty > footTop - 8) notes.push(`step ${sk}: its text runs past the foot; shorten it`)
+    })
+  } else if (k === 'hub') {
+    // a radial hub: a central disc (the subject; its icon and a short label from the spoke-0 text) ringed in the structure
+    // colour, satellites evenly around it (icon discs with an outer arc), dotted spokes, and a card per satellite with its
+    // number, title (exhibit) and text (body), set on the side away from the centre
+    const y0h = header(M, top0, W - 2 * M, 2) + 20, cp = chartPalette(L)
+    const spokes = [...new Set(d.objects.map((o) => (o as any).spoke?.k).filter((x): x is number => typeof x === 'number' && x > 0))].sort((a, b) => a - b)
+    const n = Math.max(1, spokes.length), cy = (y0h + footTop - 10) / 2, cx = W / 2, area = footTop - 10 - y0h
+    const R0 = Math.min(84, area * 0.21), Rs = Math.min(38, area * 0.1), orbit = Math.min(area * 0.42, 230), ax = Math.min(W * 0.24, 300) // satellites on an ellipse, wider than tall
+    const centre = d.objects.filter((o) => (o as any).spoke?.k === 0)
+    const ring = (id: string, x: number, y: number, r: number, col: string, w: number, frac = 1, a0 = -Math.PI / 2) => {
+      const pts = Array.from({ length: 73 }, (_, j) => [x + r * Math.cos(a0 + 2 * Math.PI * frac * (j / 72)), y + r * Math.sin(a0 + 2 * Math.PI * frac * (j / 72))] as [number, number])
+      decor.push({ id, kind: 'graphic', box: { x: x - r, y: y - r, w: 2 * r, h: 2 * r }, name: `frr-hub ${id}`, marks: [{ kind: 'path', name: `frr-hub ${id}`, paths: [pts], box: { x: x - r, y: y - r, w: 2 * r, h: 2 * r }, stroke: col, width: w } as any] })
+    }
+    ring('hub-orbit', cx, cy, R0 + 12, cp.dark, 6)
+    decor.push({ id: 'hub-centre', kind: 'badge', box: { x: cx - R0, y: cy - R0, w: 2 * R0, h: 2 * R0 }, fill: cp.dark, text: '' })
+    const cic = centre.find((o) => (o as any).spoke?.icon) as any
+    if (cic) icon('hub-centre-icon', `icon:${cic.spoke.icon}`, { x: cx - R0 * 0.36, y: cy - R0 * 0.62, w: R0 * 0.72, h: R0 * 0.72 }, '#FFFFFF')
+    for (const o of centre) if (o.kind === 'text') { setText(o, 'exhibit', cx - R0 * 0.85, cy + R0 * 0.18, R0 * 1.7); (o as any).tone = 'onDark'; (o as any).__center = true }
+    const cardW = Math.min(240, W / 2 - M - 40)
+    spokes.forEach((sk, i) => {
+      const a = -Math.PI / 2 + (2 * Math.PI * i) / n, sx = cx + ax * Math.cos(a), sy = cy + orbit * Math.sin(a)
+      const col = [cp.dark, cp.accent, cp.focus, cp.accentSoft, cp.struct][i % 5]!
+      // the dotted spoke from the centre ring to the satellite ring
+      const dl = Math.hypot(sx - cx, sy - cy) || 1, ux = (sx - cx) / dl, uy = (sy - cy) / dl
+      const ex = cx + (R0 + 14) * ux, ey = cy + (R0 + 14) * uy, fx = sx - (Rs + 12) * ux, fy = sy - (Rs + 12) * uy
+      decor.push({ id: `hub-spoke-${sk}`, kind: 'graphic', box: { x: Math.min(ex, fx), y: Math.min(ey, fy), w: Math.abs(fx - ex) + 1, h: Math.abs(fy - ey) + 1 }, name: `frr-hub spoke ${sk}`,
+        marks: [{ kind: 'path', name: `frr-hub spoke ${sk}`, paths: [[[ex, ey], [fx, fy]]], box: { x: Math.min(ex, fx), y: Math.min(ey, fy), w: Math.abs(fx - ex) + 1, h: Math.abs(fy - ey) + 1 }, stroke: L.color.muted, width: 1.5, dash: true } as any] })
+      ring(`hub-arc-${sk}`, sx, sy, Rs + 9, col, 2.5, 0.62, a + Math.PI * 0.62)
+      const objs = d.objects.filter((o) => (o as any).spoke?.k === sk), ic = objs.find((o) => (o as any).spoke?.icon) as any
+      if (ic) disc(`hub-sat-${sk}`, `icon:${ic.spoke.icon}`, { x: sx - Rs, y: sy - Rs, w: 2 * Rs, h: 2 * Rs }, col, onDarkFill(col) ? '#FFFFFF' : L.color.ink)
+      else decor.push({ id: `hub-sat-${sk}`, kind: 'badge', box: { x: sx - Rs, y: sy - Rs, w: 2 * Rs, h: 2 * Rs }, fill: col, text: '' })
+      // the card on the outer side: number, title, text
+      const right = Math.cos(a) > 0.2 || (Math.abs(Math.cos(a)) <= 0.2 && i === 0)
+      const kx = Math.min(W - M - cardW, Math.max(M, right ? sx + Rs + 22 : sx - Rs - 22 - cardW)), ky = sy - 30 // kept inside the margins
+      decor.push({ id: `hub-num-${sk}`, kind: 'label', box: { x: kx, y: ky - 2, w: 40, h: 30 }, text: String(sk).padStart(2, '0'), pt: 20, bold: true, color: col === cp.accentSoft ? cp.accent : col, align: 'left' })
+      let ty = ky
+      for (const o of objs) {
+        const role: keyof Language['type'] = o.kind === 'text' && o.role === 'exhibit' ? 'exhibit' : 'bodySmall'
+        ty = setText(o, role, kx + 44, ty, cardW - 44) + 4
+      }
+    })
+  } else if (k === 'stages') {
+    // stage columns: a coloured header with an icon per stage, the stage's rows (lead texts: label and words) under it,
+    // a conceptual curve across the stages in a soft fill (words only, never data), a time arrow under the columns
+    let y = header(M, top0, W - 2 * M, 2) + 24
+    const stages = [...new Set(d.objects.map((o) => (o as any).step?.k).filter((x): x is number => typeof x === 'number'))].sort((a, b) => a - b)
+    const n = Math.max(1, stages.length), gap = 14, cw = (W - 2 * M - gap * (n - 1)) / n, cp = chartPalette(L)
+    const cols = [cp.dark, cp.focus, cp.accent, cp.struct, cp.peer]
+    const headH = 40, bottom = footTop - 46
+    const shape = P.curve ?? 'rise-fall'
+    let textBottom = 0
+    const fy = (t: number) => shape === 'rise' ? 1 - t * t * 0.85 : shape === 'fall' ? 0.15 + t * t * 0.85 : shape === 'cycle' ? 0.5 - 0.38 * Math.sin(t * 2 * Math.PI) : 1 - 0.88 * Math.sin(Math.PI * Math.min(1, t * 1.15)) ** 1.4
+    stages.forEach((sk, i) => {
+      const x0 = M + i * (cw + gap), col = cols[i % cols.length]!
+      decor.push({ id: `stage-body-${sk}`, kind: 'rule', box: { x: x0, y: y + headH, w: cw, h: bottom - y - headH }, fill: tintHex(col, 0.9) })
+      decor.push({ id: `stage-head-${sk}`, kind: 'rule', box: { x: x0, y, w: cw, h: headH }, fill: col })
+      const objs = d.objects.filter((o) => (o as any).step?.k === sk), title = objs.find((o) => o.kind === 'text' && o.role === 'exhibit'), ic = objs.find((o) => (o as any).step?.icon) as any
+      if (ic) icon(`stage-icon-${sk}`, `icon:${ic.step.icon}`, { x: x0 + 12, y: y + 9, w: 22, h: 22 }, '#FFFFFF')
+      if (title) { setText(title, 'exhibit', x0 + (ic ? 42 : 14), y + 10, cw - (ic ? 52 : 24)); (title as any).tone = 'onDark' }
+      let ty = y + headH + 14
+      for (const o of objs) if (o !== title) ty = setText(o, 'bodySmall', x0 + 14, ty, cw - 28) + 8
+      textBottom = Math.max(textBottom, ty)
+    })
+    // one curve across all stages, from a shared top, so it runs on unbroken from column to column
+    const top = Math.max(textBottom + 16, y + headH + (bottom - y - headH) * 0.42), h = bottom - top, steps = 24
+    stages.forEach((sk, i) => {
+      const x0 = M + i * (cw + gap), col = cols[i % cols.length]!
+      const pts = Array.from({ length: steps + 1 }, (_, j) => { const t = (i + j / steps) / n; return [x0 + (cw * j) / steps, top + h * fy(t)] as [number, number] })
+      decor.push({ id: `stage-area-${sk}`, kind: 'graphic', box: { x: x0, y: top, w: cw, h }, name: `frr-stage area ${sk}`,
+        marks: [{ kind: 'path', name: `frr-stage area ${sk}`, paths: [[...pts, [x0 + cw, bottom], [x0, bottom], pts[0]!]], box: { x: x0, y: top, w: cw, h }, stroke: tintHex(col, 0.7), width: 0.01, fill: tintHex(col, 0.7), closed: true } as any,
+          { kind: 'path', name: `frr-stage curve ${sk}`, paths: [pts], box: { x: x0, y: top, w: cw, h }, stroke: col, width: 3.5 } as any] })
+    })
+    const ay = bottom + 16
+    decor.push({ id: 'stage-axis', kind: 'rule', box: { x: M, y: ay, w: W - 2 * M - 14, h: 1.5 }, fill: L.color.ink })
+    decor.push({ id: 'stage-axis-head', kind: 'graphic', box: { x: W - M - 14, y: ay - 5, w: 14, h: 11 }, name: 'frr-stage axis head',
+      marks: [{ kind: 'path', name: 'frr-stage axis head', paths: [[[W - M - 14, ay - 5], [W - M, ay + 0.75], [W - M - 14, ay + 6], [W - M - 14, ay - 5]]], box: { x: W - M - 14, y: ay - 5, w: 14, h: 11 }, stroke: L.color.ink, width: 0.01, fill: L.color.ink, closed: true } as any] })
+    const tl = d.objects.find((o) => o.kind === 'text' && o.role === 'label' && !(o as any).step)
+    if (tl) setText(tl, 'label', W - M - 160, ay + 8, 160)
+  } else if (k === 'roadmap') {
+    // a roadmap: phase headers (icon ring + title + text, objects with `step`) over a grid of periods, task rows with a
+    // rounded bar from their first to their last period; the bars take the identity colours in turn
+    let y = header(M, top0, W - 2 * M, 2) + 20
+    const phases = [...new Set(d.objects.map((o) => (o as any).step?.k).filter((x): x is number => typeof x === 'number'))].sort((a, b) => a - b)
+    const cp = chartPalette(L), cols = [cp.dark, cp.focus, cp.accent, cp.struct, cp.accentSoft, cp.peer]
+    if (phases.length) {
+      const pw = (W - 2 * M) / phases.length, R = 26
+      let hb = y
+      phases.forEach((sk, i) => {
+        const x0 = M + pw * i, col = cols[i % cols.length]!, objs = d.objects.filter((o) => (o as any).step?.k === sk), ic = objs.find((o) => (o as any).step?.icon) as any
+        decor.push({ id: `phase-ring-${sk}`, kind: 'badge', box: { x: x0 + pw / 2 - R, y, w: 2 * R, h: 2 * R }, fill: L.color.paper, stroke: col, text: '' })
+        if (ic) icon(`phase-icon-${sk}`, `icon:${ic.step.icon}`, { x: x0 + pw / 2 - R * 0.55, y: y + R * 0.45, w: R * 1.1, h: R * 1.1 }, col)
+        let ty = y + 2 * R + 8
+        for (const o of objs) { ty = setText(o, o.kind === 'text' && o.role === 'exhibit' ? 'exhibit' : 'bodySmall', x0 + 6, ty, pw - 12) + 4; (o as any).__center = true }
+        hb = Math.max(hb, ty)
+      })
+      y = hb + 18
+    }
+    const periods = P.periods ?? [], tasks = d.objects.filter((o) => (o as any).task).sort((a, b) => (a as any).task.row - (b as any).task.row)
+    const labW = 230, gx0 = M + labW, gw = W - M - gx0, pcw = gw / Math.max(1, periods.length), headH = 28
+    const rowsN = Math.max(1, ...tasks.map((o) => (o as any).task.row)), rowH = Math.min(48, (footTop - 14 - y - headH) / rowsN)
+    decor.push({ id: 'road-head', kind: 'rule', box: { x: M, y, w: W - 2 * M, h: headH }, fill: cp.dark })
+    periods.forEach((pl, j) => decor.push({ id: `road-period-${j}`, kind: 'label', box: { x: gx0 + pcw * j, y: y + 5, w: pcw, h: 18 }, text: pl, pt: 9.5, bold: true, color: '#FFFFFF', align: 'center' }))
+    for (let r = 0; r < rowsN; r++) {
+      const ry = y + headH + r * rowH
+      if (r % 2) decor.push({ id: `road-band-${r}`, kind: 'rule', box: { x: M, y: ry, w: W - 2 * M, h: rowH }, fill: L.color.surface })
+    }
+    for (let j = 1; j < periods.length; j++) rule(`road-grid-${j}`, { x: gx0 + pcw * j, y: y + headH, w: 0.75, h: rowsN * rowH }, L.color.hair)
+    for (const o of tasks) {
+      const t = (o as any).task, ry = y + headH + (t.row - 1) * rowH, col = cols[(t.row - 1) % cols.length]!
+      decor.push({ id: `road-dot-${o.id}`, kind: 'badge', box: { x: M + 4, y: ry + rowH / 2 - 5, w: 10, h: 10 }, fill: col, text: '' })
+      setText(o, 'bodySmall', M + 20, ry + rowH / 2 - lineH(L.type.bodySmall) / 2 - 2, labW - 26)
+      const bx = gx0 + pcw * Math.max(0, t.from) + 4, bw = pcw * (Math.min(periods.length - 1, t.to) - Math.max(0, t.from) + 1) - 8
+      decor.push({ id: `road-bar-${o.id}`, kind: 'card', box: { x: bx, y: ry + rowH * 0.28, w: Math.max(8, bw), h: rowH * 0.44 }, fill: col, round: true })
+    }
   } else if (k === 'statement') {
     // the message carries the slide: a tall headline column, the chart beside it at full height
     const tc = 5, textW = cols(tc), chartX = M + textW + G + 24, chartW = W - M - chartX

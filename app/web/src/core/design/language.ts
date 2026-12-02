@@ -25,6 +25,8 @@ export interface Language {
     surface: string // tinted band behind a focus row or note
     surfaceDeep: string // a focus row on a tinted panel
     rule?: string // exhibit, matrix and conclusion rules (default: ink)
+    accent?: string // the vivid second colour of charts (default: the structure colour made vivid, charts.ts vivid)
+    panel?: string // implication panels and tinted last columns: neutral light grey (calibrated)
     onDark: string // text on navy
     onDarkMuted: string
   }
@@ -40,7 +42,10 @@ export interface Language {
   frame: { margin: number; top: number; bottom: number; masthead: { height: number; rule: number } | null; chrome?: 'band' | 'rule'
     /** rule chrome: a small tracker above the title (default yes); a rule under the title block (default yes); a tinted last
      *  column as a full-height panel bleeding to the edges, the title kept clear of it, a chevron marker on its border */
-    tracker?: boolean; titleRule?: boolean; panel?: 'full' | 'inset'; panelMarker?: 'chevron' | 'line' }
+    tracker?: boolean; titleRule?: boolean; panel?: 'full' | 'inset'; panelMarker?: 'chevron' | 'line'
+    /** a dark tone (STYLE-SPEC §1.3): the slide background is a native gradient from the deep shade to a deep blend of the
+     *  focus colour in the bottom-right corner */
+    backdrop?: { from: string; to: string; angleDeg: number } }
   chart: { focusWidth: number; peerWidth: number; gridWidth: number; focusDot: number; peerDot: number; barHeight: number; legend: 'direct' | 'legend' }
 }
 
@@ -172,6 +177,65 @@ LANGUAGES.atlas = {
   chart: { focusWidth: 3, peerWidth: 1.6, gridWidth: 0.75, focusDot: 4.5, peerDot: 2.5, barHeight: 0.66, legend: 'direct' },
 }
 
+/** Calibrated to the reference slides (2026-12-01; private library, reports/style-study/STYLE-SPEC-2026-12-01.md):
+ *  measured from 884 reference pages. Body text reads at 12–14 pt, axis and value labels at 12 pt in black, exhibit headers
+ *  bold 14 pt; value labels regular (bold only for totals and the focus); headlines a very bold serif in near-black, never
+ *  in the brand colour; big figures serif in the focus colour; implication panels neutral light grey. A floor applied to
+ *  every base language (and so every identity, which starts from one): a language may be larger, never smaller. */
+export const CALIBRATION = {
+  type: { axis: 12, dataLabel: 12, cell: 12, cellHead: 11.5, unit: 12, caption: 10.5, bodySmall: 11, body: 12.5, lead: 13, conclusion: 14, exhibit: 14, standfirst: 14 } as Partial<Record<keyof Language['type'], number>>,
+  chart: { focusWidth: 3.5, peerWidth: 2.5, focusDot: 6, peerDot: 4.5, barHeight: 0.7 },
+  panel: '#E8E8E8',
+}
+/** The near-black of a structure colour (headlines, body ink): its hue, almost no light (the references' deep navy). */
+export const deepOf = (hex: string) => mixHex(hex, '#000000', 0.62)
+function mixHex(a: string, b: string, t: number) {
+  const p = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16))
+  const A = p(a), B = p(b)
+  return '#' + A.map((v, i) => Math.round(v + (B[i]! - v) * t).toString(16).padStart(2, '0')).join('').toUpperCase()
+}
+/** The hue of hex, saturated (calmer for red and purple hues), at a target relative luminance (0.1: an electric focus
+ *  like the references' blue; 0.28: a cyan-like accent). */
+export function vividAt(hex: string, target: number): string {
+  const n = parseInt(hex.slice(1), 16), r = (n >> 16) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn
+  let h = 0
+  if (d) h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4
+  h = (h * 60 + 360) % 360
+  const s = h >= 290 || h < 40 ? 0.55 : 0.85
+  const rgb = (l: number) => { const c = (1 - Math.abs(2 * l - 1)) * s, x = c * (1 - Math.abs(((h / 60) % 2) - 1)), m = l - c / 2
+    const [R, G, B] = h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x] : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x]
+    return [R + m, G + m, B + m] }
+  const lum = (l: number) => rgb(l).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((a2, v, i) => a2 + v * [0.2126, 0.7152, 0.0722][i]!, 0)
+  let lo = 0.12, hi = 0.62
+  for (let k = 0; k < 30; k++) { const mid = (lo + hi) / 2; if (lum(mid) < target) lo = mid; else hi = mid }
+  return '#' + rgb((lo + hi) / 2).map((v) => Math.round(Math.min(1, Math.max(0, v)) * 255).toString(16).padStart(2, '0')).join('').toUpperCase()
+}
+/** Apply the calibration to a language (also re-applied after an identity recolours it). */
+export function calibrate(L: Language) {
+  for (const [k, pt] of Object.entries(CALIBRATION.type)) { const r = L.type[k as keyof Language['type']]; if (r && r.pt < pt!) r.pt = pt! }
+  for (const [k, v] of Object.entries(CALIBRATION.chart)) if ((L.chart as any)[k] < v) (L.chart as any)[k] = v
+  L.type.axis.color = L.color.ink
+  L.type.dataLabel.bold = false
+  L.type.dataLabel.color = L.color.ink
+  // headlines: the bold cut of the serif (or bold sans), in near-black of the structure hue
+  for (const k of ['headline', 'headlineSmall'] as const) {
+    const r = L.type[k]
+    if (/Source Serif 4/.test(r.font)) { r.font = 'Source Serif 4'; r.bold = true }
+    r.color = deepOf(L.color.navy)
+  }
+  ;(L.color as any).panel = CALIBRATION.panel
+  // big figures (KPIs, cell figures) in the serif, in the electric focus of the structure hue
+  const focus = (L.color as any).focus ?? vividAt(L.color.navy, 0.1)
+  if (/Source Serif 4 Semibold/.test(L.type.display.font)) { L.type.display.font = 'Source Serif 4'; L.type.display.bold = true }
+  for (const k of ['hero', 'heroMid', 'heroSmall', 'cellFigure'] as const) {
+    const r = L.type[k]
+    if (r.color.toUpperCase() !== '#FFFFFF') r.color = focus
+    if (/Source Serif 4 Semibold/.test(r.font)) { r.font = 'Source Serif 4'; r.bold = true } // the bold cut, as the headline
+  }
+}
+for (const L of Object.values(LANGUAGES)) calibrate(L)
+
 /** A deck identity chosen by the design model for one project: a base language (frame, sizes, chart style), a primary
  *  colour from which the structure ramp is derived (deep panel, accents, tints), optional explicit overrides, and the
  *  type pairing. Registered as a language under its own id, so charts, layout and QA draw with it like any other. */
@@ -181,6 +245,8 @@ export interface Identity {
   primary?: string
   /** an alert colour for risk markers and disrupted routes (maps); default a muted crimson */
   alert?: string
+  /** the vivid second colour of charts (rises, a focus entity, the second part of a whole); default: the primary made vivid */
+  secondary?: string
   /** paper: white (default) or a warm off-white */
   paper?: string
   /** serif: Source Serif titles and figures with Inter text; sans: Inter throughout */
@@ -206,6 +272,10 @@ export function registerIdentity(idn: Identity): string {
     L.fonts = { display: 'Inter', displayStrong: 'Inter', text: 'Inter' }
     for (const r of Object.values(L.type)) if (/Source Serif/.test(r.font)) { r.font = 'Inter'; r.bold = true; r.pt = Math.round(r.pt * 0.94 * 2) / 2 }
   }
+  if (idn.secondary) L.color.accent = idn.secondary
+  ;(L as any).primary = idn.primary ?? base.color.navy
+  calibrate(L)
+  delete LANGUAGES[idn.id + DARK] // a changed identity re-derives its dark tone
   Object.assign(L.color, idn.color ?? {})
   ;(L as any).alert = idn.alert ?? '#B4232F'
   LANGUAGES[idn.id] = L
@@ -213,7 +283,36 @@ export function registerIdentity(idn: Identity): string {
 }
 
 export const DEFAULT_LANGUAGE = 'institutional'
-export const languageOf = (id?: string) => LANGUAGES[id ?? ''] ?? LANGUAGES[DEFAULT_LANGUAGE]!
+export const languageOf = (id?: string) => LANGUAGES[id ?? ''] ?? (id?.endsWith(DARK) && LANGUAGES[id.slice(0, -DARK.length)] ? LANGUAGES[darkLanguage(id.slice(0, -DARK.length))]! : LANGUAGES[DEFAULT_LANGUAGE]!)
+
+/** The dark tone of a language: id "<language>~dark". */
+export const DARK = '~dark'
+const lumOf = (hex: string) => { const n = parseInt(hex.slice(1, 7), 16); return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255 }
+/** Register (once) the dark tone of a language, as on the references' dark pages (STYLE-SPEC §1.3): the deep shade of the
+ *  structure hue as paper with a gradient towards the focus colour in the bottom-right corner; white headline and text,
+ *  light blue-grey secondary text; the vivid accent for emphasis, figures and focus; hairlines a lighter shade of the paper.
+ *  Charts read the language's `dark` flag (charts.ts chartPalette): white fields, an accent focus. */
+export function darkLanguage(id: string): string {
+  const did = id + DARK
+  if (LANGUAGES[did]) return did
+  const base = LANGUAGES[id] ?? LANGUAGES[DEFAULT_LANGUAGE]!
+  const L: Language = structuredClone(base)
+  L.id = did; L.name = `${base.name} (dark)`
+  const P = (base as any).primary ?? base.color.navy, deep = deepOf(P), focus = (base.color as any).focus ?? vividAt(P, 0.1), accent = (base.color as any).accent ?? vividAt(P, 0.28)
+  const up = (t: number) => mixHex(deep, '#FFFFFF', t)
+  ;(L as any).primary = P; (L as any).dark = true
+  Object.assign(L.color, { paper: deep, ink: '#FFFFFF', navy: accent, navyDeep: up(0.06), gold: accent, goldSoft: mixHex(accent, deep, 0.35), muted: '#B7C3CF', hair: up(0.26), grid: up(0.14),
+    peer: up(0.45), peerSoft: up(0.3), surface: up(0.09), surfaceDeep: up(0.15), rule: up(0.5), onDark: '#FFFFFF', onDarkMuted: '#B7C3CF', panel: mixHex(mixHex(deep, focus, 0.3), '#FFFFFF', 0.04), accent, focus })
+  const soft = new Set(['standfirst', 'caption', 'footnote', 'unit', 'label', 'tracker', 'section', 'chartHeading'])
+  for (const [k, r] of Object.entries(L.type)) {
+    if (['hero', 'heroMid', 'heroSmall', 'cellFigure'].includes(k)) r.color = accent
+    else if (soft.has(k)) r.color = '#B7C3CF'
+    else if (lumOf(r.color) < 0.6) r.color = '#FFFFFF'
+  }
+  L.frame = { ...L.frame, backdrop: { from: deep, to: mixHex(deep, focus, 0.62), angleDeg: 40 } }
+  LANGUAGES[did] = L
+  return did
+}
 
 /** A run for a role (caps applied to the text; tracking given in 1/100 pt, written as letterSpacing in pt). */
 export function runFor(L: Language, role: keyof Language['type'], text: string, o: { color?: string; bold?: boolean } = {}) {

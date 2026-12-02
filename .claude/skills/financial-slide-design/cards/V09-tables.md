@@ -48,7 +48,7 @@ refs: [u16, "lib:fbbb35f9e3:30", "lib:fbbb35f9e3:42", "lib:3ba4dd80ba:4 (low res
 | Dimension | State |
 |---|---|
 | Engine | Renders; native tables |
-| Builder | **Exposed:** designed `rankTable`; `columns` matrix (header, badges, sparklines); native table object; frr-viz `heatmap` composite |
+| Builder | **Exposed:** designed `rankTable` (calibrated: bars in the structure colour with white values, the focus in the accent); `columns` matrix (header, badges, sparklines; cells 11.5 pt; chip tiers deep, structure, accent, soft accent); native table object; **designed `heatmap`** (sensitivity grid: 12 pt values, bold assumption headers, wrapped notes) |
 | Editability | Native shapes or a table, bound |
 | Readiness | Designed (tested) for the ranked table, matrix and sparklines. Multi-level headers, pills and icon headers not started |
 | Visual gap | Low–medium (ranked table, scorecard); medium–high (others) |

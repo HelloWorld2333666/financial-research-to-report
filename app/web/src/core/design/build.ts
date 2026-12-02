@@ -15,7 +15,7 @@ import type { Binding, ElementStyle } from '../types'
 import { chartStylePatch, profileColors } from './style'
 import { drawsDesigned } from './charts'
 import { composeLayout, type ComposedLaid } from './compose'
-import { runFor, type Language } from './language'
+import { runFor, vividAt, type Language } from './language'
 import { layoutDesign, type Box, type Laid } from './layout'
 import { PROFILES, type DesignProfile } from './profiles'
 import { navNumeral, validateDesign, type AppliedDesign, type DesignObject, type DesignText, type SlideDesign } from './spec'
@@ -133,7 +133,7 @@ function planComposed(ctx: Ctx, d: SlideDesign, L: ComposedLaid): ElPlan[] {
     switch (x.kind) {
       case 'badge': // a numbered or marker circle: filled, or outlined when it has a stroke
         return { op: 'addElement', kind: 'ellipse', offset: at, fill: x.stroke ? c.paper : (x.fill ?? c.navy), ...(x.stroke ? { stroke: stroke(x.stroke, 1.25) } : {}),
-          paragraphs: [{ runs: [{ text: x.text ?? '', fontSize: x.pt ?? 10.5, bold: true, color: x.stroke ? x.stroke : c.onDark, fontFamily: V.fonts.text }], align: 'center' }], bodyPr: { wrap: 'square', insetsEmu: ins(0), anchor: 'ctr' } }
+          paragraphs: [{ runs: [{ text: x.text ?? '', fontSize: x.pt ?? 10.5, bold: true, color: x.color ?? (x.stroke ? x.stroke : c.onDark), fontFamily: V.fonts.text }], align: 'center' }], bodyPr: { wrap: 'square', insetsEmu: ins(0), anchor: 'ctr' } }
       case 'card': // a bordered box behind a diagram node or module; a rounded pill for a tier chip
         return { op: 'addElement', kind: x.round ? 'roundRect' : 'rect', offset: at, fill: x.fill ?? c.paper, ...(x.stroke ? { stroke: stroke(x.stroke, 1) } : {}) }
       case 'graphic': // a placeholder, replaced by the group of vector shapes once created (applyDesign)
@@ -150,8 +150,9 @@ function planComposed(ctx: Ctx, d: SlideDesign, L: ComposedLaid): ElPlan[] {
     }
   }
   for (const x of L.decor) out.push({ key: `decor:${x.id}`, kind: x.kind === 'graphic' ? 'graphic' : 'decor', box: x.box, create: decorOp(x), bind: (slide) => ({ kind: 'decor', slide }),
-    ...(x.kind === 'graphic' ? { marks: x.marks, name: x.name ?? `frr-graphic ${x.id}` } : {}) })
-  for (const o of d.objects) if (o.kind === 'shape' && L.boxes[o.id]) {
+    ...(x.kind === 'graphic' ? { marks: x.marks, name: x.name ?? `frr-graphic ${x.id}` } : {}),
+    ...(x.gradient ? { fill: (el: string, i: number) => [{ op: 'setFill', target: { slide: i, el }, fill: { stops: [{ pos: 0, color: x.gradient!.from }, { pos: 1, color: x.gradient!.to }], angle: x.gradient!.angle } }] as any } : {}) })
+  for (const o of d.objects) if (o.kind === 'shape' && L.boxes[o.id] && !['asset', 'pattern'].includes((o as any).role)) {
     const fill = o.role === 'panel' ? c.navyDeep : o.role === 'masthead' ? c.navy : c.gold
     out.push({ key: o.id, kind: 'decor', box: L.boxes[o.id]!, obj: o, create: { op: 'addElement', kind: 'rect', offset: box(L.boxes[o.id]!), fill }, bind: (slide) => ({ kind: 'decor', slide }) })
   }
@@ -161,7 +162,9 @@ function planComposed(ctx: Ctx, d: SlideDesign, L: ComposedLaid): ElPlan[] {
     if (o.kind === 'viz') {
       const spec = o.viz, style: ElementStyle = { render: 'designed', lang: V.id, ...(o.emphasis ? { emphasis: o.emphasis } : {}),
         // a chart in a figure band is a sparkline unless the plan says otherwise
-        ...(d.layout.composition?.kind === 'bands' && o.role === 'secondary' && !o.draw ? { mini: true } : {}), ...structuredClone(o.draw ?? {}) }
+        ...(d.layout.composition?.kind === 'bands' && o.role === 'secondary' && !o.draw ? { mini: true } : {}),
+        // a plan's clustered columns are designed grouped columns (calibrated, u04) unless the plan says otherwise
+        ...(spec.family === 'column' && !spec.subtype ? { form: 'grouped' as const } : {}), ...structuredClone(o.draw ?? {}) }
       const shapes = isComposite(spec.family) || drawsDesigned(spec, style)
       if (shapes) out.push({ key: o.id, kind: 'composite', box: b, obj: o, create: { op: 'addElement', kind: 'rect', offset: box(b) }, bind: (slide) => ({ kind: 'viz', slide, spec, style }) })
       else {
@@ -175,9 +178,10 @@ function planComposed(ctx: Ctx, d: SlideDesign, L: ComposedLaid): ElPlan[] {
     }
     if (o.kind === 'kpi') {
       const role = (L.roles[o.id] ?? 'heroSmall') as keyof Language['type'], dark = o.tone === 'onDark'
-      const paragraphs = [para(runs(o.value, role, { color: dark ? c.onDark : undefined, figColor: dark ? c.onDark : tr(role).color, figBold: false }), role),
+      const paragraphs = [para(runs(o.value, role, { color: dark ? c.onDark : undefined, figColor: dark ? ((c as any).accent ?? vividAt((V as any).primary ?? c.navy, 0.28)) : tr(role).color, figBold: !!tr(role).bold }), role), // calibrated: big figures in the bold serif
         para([runFor(V, 'caption', o.label, { color: dark ? c.onDarkMuted : undefined })], 'caption', { spaceBeforePt: 2 }),
         ...(o.context ? [para(runs(o.context, 'bodySmall', { color: dark ? c.onDarkMuted : c.muted, figColor: dark ? c.goldSoft : c.gold }), 'bodySmall', { spaceBeforePt: 4 })] : [])]
+      if (o.variant === 'circle') for (const q of paragraphs) (q as any).align = 'center' // a circled total is centred in its ring
       out.push({ key: o.id, kind: 'text', box: b, obj: o, paragraphs,
         create: { op: 'addElement', kind: 'textbox', offset: box(b), paragraphs, bodyPr: { wrap: 'square', insetsEmu: ins(0), anchor: 't' } },
         bind: textBind('kpi', [o.value, ...(o.context ? [o.context] : [])]) })
@@ -190,7 +194,9 @@ function planComposed(ctx: Ctx, d: SlideDesign, L: ComposedLaid): ElPlan[] {
     const multi = o.role === 'note' || o.role === 'body' || o.role === 'narrative' || o.role === 'observations'
     // a bold lead-in ("France rose.") opens the paragraph in the text colour; figures stay emphasised in the primary colour
     const leadRun = (t: DesignText) => (t.lead ? [{ ...runFor(V, role, t.lead + ' ', { color: dark || (chip && chip <= 3) ? c.onDark : c.ink }), bold: true }] : [])
-    const paragraphs = items.map((t, i) => para([...leadRun(t), ...runs(t, role, { color, figColor: dark ? c.onDark : role === 'standfirst' || o.accent === 'ink' ? c.ink : c.navy })], role, multi && i < items.length - 1 ? { spaceAfterPt: 7 } : {}))
+    // calibrated: figures bold in the text's own colour, as in the references (a focus accent keeps the structure colour)
+    const paragraphs = items.map((t, i) => para([...leadRun(t), ...runs(t, role, { color, figColor: dark ? c.onDark : o.accent === 'focus' ? c.navy : (tr(role).color ?? c.ink) })], role, multi && i < items.length - 1 ? { spaceAfterPt: 7 } : {}))
+    if ((o as any).__center) for (const q of paragraphs) (q as any).align = 'center' // a hub centre or a roadmap phase is centred
     out.push({ key: o.id, kind: 'text', box: b, obj: o, paragraphs,
       create: { op: 'addElement', kind: 'textbox', offset: box(b), paragraphs, bodyPr: { wrap: 'square', insetsEmu: ins(0), anchor: 't' } },
       bind: textBind(navNumeral(d, o) ? 'nav' : o.role === 'headline' ? 'title' : o.role === 'standfirst' ? 'subtitle' : o.role, items) })
@@ -242,7 +248,9 @@ export function applyDesign(ctx: Ctx, design: SlideDesign, slide?: string): Outc
   const plans = composed ? planComposed(ctx, design, L as ComposedLaid) : planElements(ctx, design, pr, L)
   const diff: string[] = [], keep: Record<string, string> = {}, redrawn = new Set<string>()
   const live = (id?: string) => (id ? findEl(ctx.deck, id) : null)
-  txn(ctx, [{ op: 'setBackground', target: { slide: si }, kind: 'solid', color: composed ? ((L as ComposedLaid).background ?? (L as ComposedLaid).language.color.paper) : pr.color.background }])
+  const bd = composed && !(L as ComposedLaid).background ? (L as ComposedLaid).language.frame.backdrop : undefined
+  txn(ctx, [bd ? { op: 'setBackground', target: { slide: si }, kind: 'gradient', from: bd.from, to: bd.to, angleDeg: bd.angleDeg }
+    : { op: 'setBackground', target: { slide: si }, kind: 'solid', color: composed ? ((L as ComposedLaid).background ?? (L as ComposedLaid).language.color.paper) : pr.color.background }])
   // 1. existing elements: keep what the user owns, update in place what is compatible, remove the rest
   const toCreate: ElPlan[] = []
   for (const p of plans) {

@@ -19,7 +19,9 @@ export interface Laid {
   decor: { id: string; box: Box; kind: 'rule' | 'band' | 'card' | 'badge' | 'arrow' | 'line' | 'head' | 'label' | 'asset' | 'graphic'
     fill?: string; stroke?: string; text?: string; pt?: number; color?: string; bold?: boolean; align?: 'left' | 'center' | 'right'; dataUrl?: string; descr?: string
     /** graphic: editable vector shapes (a map, an icon) in slide px, drawn as one group */
-    marks?: Mark[]; name?: string; round?: boolean }[]
+    marks?: Mark[]; name?: string; round?: boolean
+    /** a native gradient fill applied after creation (a dark KPI panel, u11 / library s6) */
+    gradient?: { from: string; to: string; angle: number } }[]
   notes: string[]
 }
 

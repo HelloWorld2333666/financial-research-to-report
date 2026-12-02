@@ -49,8 +49,8 @@ refs: []
 **Status**
 | Dimension | State |
 |---|---|
-| Engine | Renders |
-| Builder | **Partial:** frr-viz `waterfall` composite, a bridge of **one dataset's yearly changes**. A multi-component decomposition (contributions from several datasets or derivations) is **not** supported |
+| Engine | **Designed** (`charts.ts` `waterfall`): levels in the structure colour, rises in the accent, falls in a muted alert tint, connectors, values on the bars, the largest change emphasised, no axis. When steps are small next to the level, the level bars are shortened with a visible break and the unit line says so |
+| Builder | frr-viz `waterfall`, a bridge of **one dataset's yearly changes** (`intent: change`, `between`). Add `"accept": ["small_steps"]` when the steps are small (the designed form breaks the axis for them). A multi-component decomposition (contributions from several datasets or derivations) is **not** supported |
 | Editability | Native shapes, bound |
-| Readiness | Plain form (yearly bridge); designed form and decomposition not started |
-| Visual gap | High |
+| Readiness | Finished for the yearly bridge (validated 2026-12-01); decomposition not started |
+| Visual gap | Medium (decomposition: debt dynamics, P&L bridges) |
