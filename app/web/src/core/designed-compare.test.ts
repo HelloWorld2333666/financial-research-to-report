@@ -111,11 +111,11 @@ describe('designed comparison charts', () => {
 })
 
 describe('grouped columns and small multiples', () => {
-  it('grouped: one solid column per series, a key, and one change pill per cluster', () => {
+  it('grouped: one solid column per series and a key; no change pills when the series are two countries, not two periods', () => {
     const m = draw(P(), CASES[5]![1], st(CASES[5]![2]))
     expect(named(m, 'frr-mark ').length).toBe(8)
-    expect(named(m, 'frr-pill ').length).toBe(4)
-    expect(label(m, 'frr-label pill 0')).toMatch(/^[+−]\d.* pp$/)
+    expect(named(m, 'frr-key ').length).toBe(2)
+    expect(named(m, 'frr-pill ').length).toBe(0) // a gap between countries must not be written as a change
   })
   it('multiples: one panel per series, the focus panel tinted with its line in the accent', () => {
     const m = draw(P(), CASES[6]![1], st(CASES[6]![2]))
@@ -139,7 +139,7 @@ describe('calibrated visual weight', () => {
   it('derives a vivid second colour of the same hue, unless the identity names one', async () => {
     expect(vivid('#0D4A64')).toBe('#119AD4') // teal → cyan
     expect(vivid('#0F5C4F')).toBe('#0DA389') // dark green → a calm teal-green, not fluorescent mint
-    expect(vivid('#6E1F3B')).toBe('#CF5983') // red hues kept calmer
+    expect(vivid('#6E1F3B')).toBe('#D3698F') // red hues kept calmer
     const { registerIdentity } = await import('./design/language')
     const id = registerIdentity({ id: 'test-two-colours', primary: '#22325C', secondary: '#00A9F4' })
     expect(chartPalette(languageOf(id)).accent).toBe('#00A9F4')
@@ -150,5 +150,35 @@ describe('calibrated visual weight', () => {
       expect(Math.min(...sizes), name).toBeGreaterThanOrEqual(K.small)
       expect(sizes.filter((z) => z >= K.val).length, name).toBeGreaterThan(3)
     }
+  })
+})
+
+describe('dark tone (STYLE-SPEC §1.3)', () => {
+  it('derives a dark language: deep paper with a gradient backdrop, white text, accent figures, white chart fields', async () => {
+    const { darkLanguage, languageOf: lo, deepOf, registerIdentity } = await import('./design/language')
+    const id = registerIdentity({ id: 'test-dark', primary: '#0E5468', type: 'serif' })
+    const D = lo(darkLanguage(id))
+    expect(D.color.paper).toBe(deepOf('#0E5468'))
+    expect(D.frame.backdrop?.from).toBe(D.color.paper)
+    expect(D.type.headline.color).toBe('#FFFFFF'); expect(D.type.body.color).toBe('#FFFFFF')
+    expect(D.type.hero.color).toBe(chartPalette(D).accent)
+    expect(chartPalette(D).dark).toBe('#FFFFFF')
+    expect(lo(id + '~dark').id).toBe(id + '~dark') // found again by id after a reload
+    const m = draw(P(), CASES[1]![1], { render: 'designed', lang: D.id, emphasis: 'ds.fr.bal', reference: 'ds.de.bal' })
+    expect((m.find((x) => x.name.startsWith('frr-mark ')) as any).fill).toBe('#FFFFFF')
+  })
+  it('a dark plan draws its backdrop as a native gradient and integrity still holds', async () => {
+    const { resolvePlan } = await import('./design/plans')
+    const s = await Store.fromBundle({ schema: BUNDLE_SCHEMA, project: P(), sidecar: { schema: 'frr-sidecar/1', bindings: {} }, journal: [], threads: {}, deck: null })
+    const plan: any = { id: 'd1', objective: 'o', claim: 'c', tone: 'dark', composition: { kind: 'columns', params: { columns: [{ span: 8, slots: ['m'] }, { span: 4, slots: ['k'], tint: true }] } },
+      objects: [{ id: 'headline', kind: 'text', role: 'headline', text: 'Balances on a dark page' }, { id: 'm', kind: 'viz', role: 'primary', slot: 'm', request: { intent: 'ranking', family: 'bar', at: '2025', datasets: FIVE } },
+        { id: 'k', kind: 'text', role: 'lead', slot: 'k', text: { lead: 'Note.', text: 'Words only.' } }, { id: 'source', kind: 'text', role: 'source', text: 'Source: test' }] }
+    const c = resolvePlan(s.project, plan)
+    expect(c.problems).toEqual([])
+    expect(c.design.language).toMatch(/~dark$/)
+    const r = s.exec({ kind: 'design.apply', design: c.design }, { actor: 'ai' })
+    expect(r.ok, r.error).toBe(true)
+    expect(integrity(s.deck, s.project, s.sidecar).ok).toBe(true)
+    expect(JSON.stringify(s.deck)).toMatch(/gradFill|"gradient"/)
   })
 })

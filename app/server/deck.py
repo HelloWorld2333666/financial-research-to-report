@@ -194,8 +194,8 @@ def add_fact(pid: str, a) -> dict:
     return {"id": a.id, "verification": e["verification"], "verified_by": how}
 
 
-def vivid(hex_: str) -> str:
-    """Mirror of charts.ts vivid: same hue, saturation 0.85 (0.55 for red and purple hues), lightness solved for a relative
+def vivid(hex_: str, target: float = 0.28) -> str:
+    """Mirror of language.ts vividAt (charts.ts vivid at 0.28): same hue, saturation 0.85 (0.55 for red and purple hues), lightness solved for a relative
     luminance of about 0.28 (vivid, never fluorescent)."""
     r, g, b = (int(hex_[i:i + 2], 16) / 255 for i in (1, 3, 5))
     mx, mn = max(r, g, b), min(r, g, b)
@@ -215,10 +215,10 @@ def vivid(hex_: str) -> str:
 
     def lum(l: float) -> float:
         return sum(w * (v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4) for v, w in zip(rgb(l), (0.2126, 0.7152, 0.0722)))
-    lo, hi = 0.3, 0.58
+    lo, hi = 0.12, 0.62
     for _ in range(30):
         mid = (lo + hi) / 2
-        lo, hi = (mid, hi) if lum(mid) < 0.28 else (lo, mid)
+        lo, hi = (mid, hi) if lum(mid) < target else (lo, mid)
     return "#" + "".join(f"{round(min(1, max(0, v)) * 255):02X}" for v in rgb((lo + hi) / 2))
 
 
@@ -230,9 +230,11 @@ def set_identity(pid: str, a) -> dict:
     if a.primary:  # the chart families drawn from Design DNA (native charts, generic composites) follow the identity too
         mix = lambda c, t, k: "#" + "".join(f"{round(int(c[i:i + 2], 16) + (int(t[i:i + 2], 16) - int(c[i:i + 2], 16)) * k):02X}" for i in (1, 3, 5))  # noqa: E731
         P = a.primary.upper()
-        V = (a.secondary or vivid(P)).upper()  # calibrated (2026-12-01): structure colour, one vivid accent, soft accent, grey
-        b["project"]["design_dna"] = {"font": "Inter", "ink": "#141414", "accent": a.alert or V, "muted": "#5C5C5C", "rule": "#141414",
-                                      "series": [P, V, mix(V, "#FFFFFF", 0.55), "#B9BFC7"]}
+        # calibrated (STYLE-SPEC 2026-12-01): deep shade, vivid accent, electric focus, pale accent, light grey
+        V = (a.secondary or vivid(P)).upper()
+        D = mix(P, "#000000", 0.62)
+        b["project"]["design_dna"] = {"font": "Inter", "ink": D, "accent": a.alert or V, "muted": "#5C5C5C", "rule": "#141414",
+                                      "series": [D, V, vivid(P, 0.1), mix(V, "#FFFFFF", 0.6), "#E3E5E8"]}
     STORE.save(pid, b)
     return idn
 

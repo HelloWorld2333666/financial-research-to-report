@@ -12,7 +12,13 @@ option, not a default: choose what the slide needs.
 ```
 `techniques` and `choice` may be given here or on the slide's storyboard entry in `deck.json` (with `repeat` for an
 analytically parallel page that reuses a family).
-`language` is omitted: the project identity (`deck.py identity`) applies to every slide.
+`language` is omitted: the project identity (`deck.py identity`) applies to every slide. `"tone": "dark"` draws the slide in the
+identity's dark tone (STYLE-SPEC §1.3):
+- deep paper with a native gradient towards the focus colour, white headline and text, accent figures;
+- white chart fields with the accent as the focus;
+- a deeper panel with the link disc.
+
+Use it for section-level pages, a summary or an outlook page. A deck that is mostly dark also reads well; keep it consistent within a section.
 
 ## Figure tokens (in any text)
 | Token | Writes |
@@ -29,23 +35,29 @@ Ratings and outlooks shown in a table should be text facts, so a wrong letter is
 | kind | params | Use for |
 |---|---|---|
 | `columns` | `columns: [{span (of 12), slots: [...], tint?}]`; `split` (first column a full-height title field); `dividers`; `matrix: {widths, header}`; `diagram: {cols, rows, edges: [{from, to, label?, back?}]}` | most analytical pages: one exhibit, two or three modules, chart + commentary, matrix pages, diagrams |
-| `cover` | `art: right|full`, `artCols`, `matrix` | covers, section openers, closing pages over a photograph or a map |
+| `cover` | `art: right\|full\|corner`, `artCols`, `paper`, `matrix` | covers, section openers, closing pages. `paper: true` is a white page with a dark display title (u18, u19); `art: corner` puts the photograph in the bottom-right corner in duotone, melting into the page; combine with a `fan` pattern for the references' cover |
+| `process` | (none) | a numbered process timeline: objects carry `step: {k, icon?}` (an `exhibit` title and a `body` text per step) |
 | `agenda`, `divider` | `current` | navigation |
 | `rail`, `statement`, `wide`, `bands`, `lead_panel` | `side`, `chartCols`, `rail`, `emphasis` | earlier arrangements; still valid |
 
-A last column with `tint` is a full-height commentary panel. It is one option among many; the deck checks flag a deck
+A last column with `tint` is a full-height commentary panel; `tint: "dark"` makes it a deep gradient panel for headline
+figures (text white, figures in the accent). It is one option among many; the deck checks flag a deck
 where it dominates.
 
 ## Objects (each has `id`, `kind`; slotted objects name their `slot`)
 | kind | fields | Notes |
 |---|---|---|
 | `text` | `role`: `headline` (required), `standfirst`, `exhibit`, `unit`, `lead` (`{lead, text}`: bold lead-in), `conclusion`, `label`, `note`, `body`, `cell`, `source`; `items`; `accent: focus|muted|ink`; `tone: onDark` | the source line is required on evidence pages |
-| `kpi` | `value` (one token), `label`, `context`, `variant: hero|stat|band` | one figure per KPI |
+| `kpi` | `value` (one token), `label`, `context`, `variant: hero\|stat\|band\|circle` | one figure per KPI; `circle` sets it in an outlined ring (a circled total) |
 | `viz` | `request: {intent, family, subtype?, accept?, datasets, at?, between?, from?, to?, title?}` (`subtype`: `stacked` or `percent` for columns and bars; `accept`: warning codes the design answers, e.g. `small_steps` on a waterfall); `emphasis` (focus dataset); `draw` | intents: trend, ranking, change, composition, relationship, distribution, curve, maturity, sensitivity, spotlight, ratings. families: line, column, bar, area, scatter, pie, doughnut, combo, dumbbell, slope, dot, lollipop, waterfall, step, multiples, yield_curve, histogram, box, range, heatmap |
 | `image` | `role: photo|logo|flag`, `asset`, `fit`, `focus: [x, y]`, `treatment: [duotone|tint|darken|fade-left|fade-right|fade-bottom|edge-left]` | photographs fill their slot (cover crop) |
-| `map` | `map: {view: [W, S, E, N], theme, regions: [{geo, tone}], routes, points, labels, legend, legendAt}` | tones: focus, strong, mid, soft, context; names only |
+| `map` | `map: {view: [W, S, E, N], theme, regions: [{geo, tone}], routes, points, labels, legend, legendAt}` | tones: focus, strong, mid, soft, context; names only. A kpi pinned with `anchor: {map, lon, lat, bubble: true}` gets a circle sized by its own figure (u10); choose a view whose shape matches the slot, or points fall outside |
+| `shape` `role: pattern` | `pattern: fan\|hexagons\|diagonal`, `place: right\|left\|corner\|corner-tl\|top\|full`, `mirror`, `density` | decorative line work in the identity, drawn as vector shapes behind everything (DESIGN-DEVICES A1–A3): a sweeping line fan on covers and closings, outline hexagons bleeding off a corner, one diagonal accent line |
 
-`draw` (designed charts): `form: rankTable|delta|benchList`, `flags`, `order: desc`, `band: {from, to}`, `callout: max|min`,
+`draw` (designed charts): `form: rankTable|delta|benchList|grouped` (two-period and column families), `treemap` (on a
+`doughnut`: a mosaic of parts sized by share), `rings` (on a `bar` of percentages: one ring gauge per entity), `squares`
+(on a `bar`: proportional squares), `nested` (on a two-period `dumbbell`: the later value's circle around the earlier one,
+the ratio written large), `flags`, `order: desc`, `band: {from, to}`, `callout: max|min`,
 `annotate: change|gap` + `reference`, `panel`, `ranks`, `spark`.
 
 ## Placement
@@ -55,7 +67,7 @@ where it dominates.
 | `cell: {r, c, badge?, flag?, icon?, logo?, chip?}` | text, kpi, viz | a matrix cell; `flag` ISO alpha-2, `icon` Lucide name, `logo` asset key (header row), `chip` 1–4 intensity tier |
 | `node: {r, c, icon?}` | kpi, text | a diagram node |
 | `anchor: {map, lon, lat, w?, side?}` | kpi, text | pinned to a map point on a card |
-| `mark: "flag:xx" \| "icon:name"` | text, kpi | an identifier at the object's left |
+| `mark: "flag:xx" \| "icon:name" \| "trend:up\|down\|flat"` | text, kpi | an identifier at the object's left; a trend disc shows direction |
 
 ## Asset keys
 `flag:<iso2>` (any country), `icon:<lucide-name>` (https://lucide.dev/icons), `commons:<File name on Wikimedia Commons>`

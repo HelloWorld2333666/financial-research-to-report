@@ -7,7 +7,7 @@
 import { domain, dot, fmt, markName, niceTicks, path, rect, scale, spread, text, tw, type Mark, type Size } from '../composite'
 import type { Projected, VizSpec } from '../viz'
 import type { ElementStyle, Project } from '../types'
-import { languageOf, type Language } from './language'
+import { deepOf, languageOf, vividAt, type Language } from './language'
 import { NOTCHES } from '../ratings'
 
 /** Families the design engine draws itself; anything else stays a native chart or a standard composite. */
@@ -145,8 +145,10 @@ function rankBar(g: G): Mark[] {
     if (v == null) { out.push(axisText(g, `frr-gap ${i}`, { x: x0, y: yc - 7, w: 80, h: 14 }, 'no value')); return }
     const a = Math.min(z, sx(v)), b = Math.max(z, sx(v))
     // signs: falls in a muted tint of the identity's alert colour, rises in the neutral peer grey; the focus keeps the structure colour
-    // calibrated (u09): the field in the structure colour, the focus in the vivid accent, falls (signs) in a muted alert tint
-    const fill = isF ? chartPalette(L).accent : style.signs && v < 0 ? chartPalette(L).fall : chartPalette(L).dark
+    // calibrated (STYLE-SPEC §1.2): a long ranking (9+ rows) is a deep field with the focus in the accent (u09); a short one
+    // is light grey with the focus in the electric focus colour (u06); no focus: all deep; falls (signs) in a muted alert tint
+    const cp = chartPalette(L), long = n >= 9, field = !focusName || long ? cp.dark : cp.rest
+    const fill = isF ? (long ? cp.accent : cp.focus) : style.signs && v < 0 ? cp.fall : field
     out.push(rect(markName(0, i, v), { x: a, y: yc - barH / 2, w: Math.max(1, b - a), h: barH }, fill, `${c}: ${vals[i]}`))
     const t = vals[i]!, w = lw(t, vp, isF) + 2
     out.push(text(`frr-label 0 ${i}`, v < 0 ? { x: a - 8 - w, y: yc - 8, w, h: 16 } : { x: b + 8, y: yc - 8, w, h: 16 }, t, vp, isF ? L.color.navy : L.color.muted, { align: v < 0 ? 'r' : 'l', bold: isF, font: L.type.dataLabel.font }))
@@ -302,7 +304,7 @@ function rankTable(g: G): Mark[] {
       // the value inside the bar at its outer end when it fits (white on the focus bar), else just outside it
       const inside = x1 - x0 > w + 18
       out.push(text(`frr-label 1 ${i}`, inside ? (b < 0 ? { x: x0 + 9, y: yc - 9, w, h: 18 } : { x: x1 - 9 - w, y: yc - 9, w, h: 18 }) : (b < 0 ? { x: x0 - 8 - w, y: yc - 9, w, h: 18 } : { x: x1 + 8, y: yc - 9, w, h: 18 }),
-        t, vp, inside ? '#FFFFFF' : ink, { bold: true, align: inside ? (b < 0 ? 'l' : 'r') : (b < 0 ? 'r' : 'l'), font: L.type.dataLabel.font }))
+        t, vp, inside ? '#FFFFFF' : ink, { bold: isF, align: inside ? (b < 0 ? 'l' : 'r') : (b < 0 ? 'r' : 'l'), font: L.type.dataLabel.font }))
     } else out.push(axisText(g, `frr-gap 1 ${i}`, { x: barX0, y: yc - 7, w: 80, h: 14 }, 'no value'))
     if (a != null) out.push({ ...text(markName(0, i, a), { x: barX1 + 12, y: yc - 9, w: prevW, h: 18 }, `${fmt(p, a, A.cells[i]!)}${u}`, tp, L.color.muted, { align: 'r', font: L.type.cell.font }) } as Mark)
     if (a != null && b != null) {
@@ -320,34 +322,27 @@ function rankTable(g: G): Mark[] {
 // colour, grey only for a remainder or "other", conclusions written large on the chart (serif delta with an arrow), and
 // exhibits that fill their module. Every designed chart below reads its sizes and colours from here.
 export const K = { cat: 12, val: 12, small: 10.5, key: 10.5, big: 24, band: 0.66, barBand: 0.7 }
-/** #rrggbb → the second colour when an identity names none: the same hue, saturated (calmer for red and purple hues, which
- *  turn garish), at the luminance of the references' cyan (relative luminance about 0.28) so it is vivid but never
- *  fluorescent on white or cream paper. */
-export function vivid(hex: string): string {
-  const n = parseInt(hex.slice(1), 16), r = (n >> 16) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255
-  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn
-  let h = 0
-  if (d) h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4
-  h = (h * 60 + 360) % 360
-  const s = h >= 290 || h < 40 ? 0.55 : 0.85
-  const rgb = (l: number) => { const c = (1 - Math.abs(2 * l - 1)) * s, x = c * (1 - Math.abs(((h / 60) % 2) - 1)), m = l - c / 2
-    const [R, G, B] = h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x] : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x]
-    return [R + m, G + m, B + m] }
-  const lum = (l: number) => rgb(l).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((a2, v, i) => a2 + v * [0.2126, 0.7152, 0.0722][i]!, 0)
-  let lo = 0.3, hi = 0.58
-  for (let k = 0; k < 30; k++) { const mid = (lo + hi) / 2; if (lum(mid) < 0.28) lo = mid; else hi = mid }
-  return '#' + rgb((lo + hi) / 2).map((v) => Math.round(Math.min(1, Math.max(0, v)) * 255).toString(16).padStart(2, '0')).join('').toUpperCase()
-}
-/** The chart palette of a language: structure colour, vivid accent, their soft tones, and the remainder greys. */
+/** The vivid second colour when an identity names none: the primary's hue, saturated, at the references' cyan luminance. */
+export const vivid = (hex: string) => vividAt(hex, 0.28)
+/** The chart palette of a language, in the references' roles (STYLE-SPEC §1): a deep near-black shade (dark series,
+ *  the field of a long ranking), an electric focus (the focus bar or series), a lighter vivid accent (second series, the
+ *  focus in a deep field, big figures on dark), its pale tint (third series), light grey for "other", mid grey for a
+ *  benchmark, and a muted alert tint for falls. */
 export function chartPalette(L: Language) {
-  const dark = L.color.navy, accent = (L.color as any).accent ?? vivid(dark)
-  return { dark, accent, accentSoft: tint(accent, 0.55), peer: tint(dark, 0.42), rest: '#B9BFC7', rest2: '#D2D6DB', fall: tint((L as any).alert ?? '#B4232F', 0.22) }
+  const P = (L as any).primary ?? L.color.navy, accent = (L.color as any).accent ?? vivid(P), focus = (L.color as any).focus ?? vividAt(P, 0.1)
+  if ((L as any).dark) { // on a dark page (u10, u12, library s22/s25/s30): white fields, the accent for the focus, blue-grey for "other"
+    const paper = L.color.paper, up = (t: number) => tint(paper, t)
+    void up
+    return { dark: '#FFFFFF', struct: '#FFFFFF', focus: accent, accent, accentSoft: tint(accent, 0.45), peer: '#B4BCC4', rest: '#A7AFB8', rest2: '#717C87', bench: '#8E98A2', fall: tint((L as any).alert ?? '#B4232F', 0.3) }
+  }
+  return { dark: deepOf(P), struct: P, focus, accent, accentSoft: tint(accent, 0.6), peer: tint(P, 0.42), rest: '#E3E5E8', rest2: '#CDD1D6', bench: '#A6A9AE',
+    fall: tint((L as any).alert ?? '#B4232F', 0.22) }
 }
 /** Parts of a whole, in order: structure colour, accent, soft accent, then greys (never a rainbow). */
-const partColors = (L: Language, n: number) => { const c = chartPalette(L), base = [c.dark, c.accent, c.accentSoft, c.rest, c.rest2]; return Array.from({ length: n }, (_, k) => base[k] ?? tint(c.dark, Math.min(0.85, 0.3 + 0.1 * k))) }
+const partColors = (L: Language, n: number) => { const c = chartPalette(L), base = [c.dark, c.accent, c.focus, c.accentSoft, c.rest]; return Array.from({ length: n }, (_, k) => base[k] ?? tint(c.dark, Math.min(0.85, 0.3 + 0.1 * k))) }
 /** Text on a fill: white on dark fills, ink on light ones. */
-const onFill = (hex: string, L: Language) => { const n = parseInt(hex.slice(1), 16), y = 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255); return y < 165 ? '#FFFFFF' : L.color.ink }
-const serif = (L: Language) => L.type.heroSmall.font
+const onFill = (hex: string, L: Language) => { const n = parseInt(hex.slice(1), 16), y = 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255); return y < 165 ? '#FFFFFF' : (L as any).dark ? L.color.paper : L.color.ink }
+const serif = (L: Language) => (/Source Serif 4/.test(L.type.heroSmall.font) ? 'Source Serif 4' : L.type.heroSmall.font)
 /** The conclusion written on the chart: a large delta with an arrow from (x0, y0) to (x1, y1) (T39/T41, u11). */
 function bigDelta(out: Mark[], L: Language, t: string, x0: number, y0: number, x1: number, y1: number) {
   const c = chartPalette(L), dx = x1 - x0, dy = y1 - y0, len = Math.hypot(dx, dy) || 1, ux = dx / len, uy = dy / len
@@ -433,7 +428,7 @@ function doughnut(g: G): Mark[] {
   })
   const fig = fi >= 0 ? pct(vals[fi]!) : `${fmt(p, sum, s.cells.find(Boolean) ?? null)}${unitShort(pr.unit)}`
   const fpt = Math.min(44, (r * 1.5 * 72) / 96 / Math.max(2, fig.length * 0.56))
-  out.push(text('frr-label centre', { x: cx - r, y: cy - PX(fpt) * 0.72, w: 2 * r, h: PX(fpt) * 1.2 }, fig, fpt, c.dark, { align: 'ctr', font: serif(L), bold: true }))
+  out.push(text('frr-label centre', { x: cx - r, y: cy - PX(fpt) * 0.72, w: 2 * r, h: PX(fpt) * 1.2 }, fig, fpt, c.focus, { align: 'ctr', font: serif(L), bold: true }))
   const sub = fi >= 0 ? pr.categories[fi]! : 'total'
   out.push(text('frr-label centre note', { x: cx - r * 0.86, y: cy + PX(fpt) * 0.5, w: r * 1.72, h: 30 }, sub, K.small, L.color.ink, { align: 'ctr', font: L.type.caption.font }))
   const kx = cx + R + 30, kw = W - kx, rowH = Math.min(46, (H - 8) / n), ky = cy - (rowH * n) / 2
@@ -629,7 +624,7 @@ function rangeChart(g: G): Mark[] {
     if (e != null) {
       const x = sx(e), t = latest(i)
       out.push(dot(markName(2, i, e), x, yc, isF ? 9 : 7.5, isF ? c.accent : c.dark, `${cat}, ${E.name}: ${t}`))
-      out.push(text(`frr-label 2 ${i}`, { x: W - colW, y: yc - 9, w: colW, h: 18 }, t, K.val, isF ? c.dark : L.color.ink, { align: 'r', bold: true, font: L.type.dataLabel.font }))
+      out.push(text(`frr-label 2 ${i}`, { x: W - colW, y: yc - 9, w: colW, h: 18 }, t, K.val, L.color.ink, { align: 'r', bold: isF, font: L.type.dataLabel.font }))
     }
   })
   return out
@@ -688,8 +683,9 @@ function ratingChart(g: G): Mark[] {
  *  12 pt, a key in words; with two series and `annotate: change`, a row of pills under the clusters gives each change. */
 function groupedChart(g: G): Mark[] {
   const { pr, p, W, H, L, style } = g, out: Mark[] = [], n = pr.categories.length, m = pr.series.length, c = chartPalette(L)
-  const fe = focusEntity(g), pills = style.annotate === 'change' && m === 2
-  const colors = m === 1 ? pr.categories.map((cat) => (cat === fe ? c.accent : c.dark)) : partColors(L, m)
+  const fe = focusEntity(g), pills = style.annotate === 'change' && m === 2 && pr.periods?.length === 2 // only when the two series are two periods of the same entities
+  // one series: light grey with the focus in the electric focus colour (u06), or all deep without a focus
+  const colors = m === 1 ? pr.categories.map((cat) => (cat === fe ? c.focus : fe ? c.rest : c.dark)) : partColors(L, m)
   const colorOf = (si: number, i: number) => (m === 1 ? colors[i]! : colors[si]!)
   const band0 = W / n, catPt = linesNeeded(pr.categories, K.cat, band0 - 6) > 2 ? K.small : K.cat, catL = linesNeeded(pr.categories, catPt, band0 - 6)
   const keyH = m > 1 ? 24 : 0, pillH = pills ? 40 : 0, y0 = keyH + 24, y1 = H - 12 - catL * PX(catPt) * 1.25 - pillH
@@ -809,7 +805,143 @@ function heatmapChart(g: G): Mark[] {
   return out
 }
 
-const DRAW: Record<string, (g: G) => Mark[]> = { line, bar: (g) => (g.spec.subtype === 'stacked' || g.spec.subtype === 'percent' ? stackedChart(g) : rankBar(g)), column: (g) => (g.spec.subtype === 'stacked' || g.spec.subtype === 'percent' ? stackedChart(g) : groupedChart(g)), multiples: multiplesChart, yield_curve: yieldChart, heatmap: heatmapChart, waterfall, doughnut, slope: slopeChart, dot: (g) => dotChart(g, false), lollipop: (g) => dotChart(g, true), range: rangeChart, rating_timeline: ratingChart, dumbbell: (g) => (g.style.form === 'rankTable' ? rankTable(g) : g.style.form === 'delta' ? deltaColumns(g) : g.style.form === 'benchList' ? benchList(g) : dumbbell(g)) }
+// ---------------------------------------------------------------- proportion exhibits (DESIGN-DEVICES C3–C6)
+/** Squarified treemap rectangles for values (largest first), filling box b. */
+function squarify(vals: number[], b: { x: number; y: number; w: number; h: number }): { i: number; x: number; y: number; w: number; h: number }[] {
+  const idx = vals.map((v, i) => i).filter((i) => vals[i]! > 0).sort((a, c) => vals[c]! - vals[a]!)
+  const total = idx.reduce((a, i) => a + vals[i]!, 0), out: { i: number; x: number; y: number; w: number; h: number }[] = []
+  let rect = { ...b }, rest = idx.slice(), restSum = total
+  const worst = (row: number[], side: number, scale: number) => { const s = row.reduce((a, i) => a + vals[i]! * scale, 0), mx = Math.max(...row.map((i) => vals[i]! * scale)), mn = Math.min(...row.map((i) => vals[i]! * scale)); return Math.max((side * side * mx) / (s * s), (s * s) / (side * side * mn)) }
+  while (rest.length) {
+    const scale = (rect.w * rect.h) / restSum, side = Math.min(rect.w, rect.h), row: number[] = [rest[0]!]
+    let k = 1
+    while (k < rest.length && worst([...row, rest[k]!], side, scale) <= worst(row, side, scale)) { row.push(rest[k]!); k++ }
+    const rowSum = row.reduce((a, i) => a + vals[i]! * scale, 0), thick = rowSum / side
+    let off = 0
+    for (const i of row) {
+      const len = (vals[i]! * scale) / thick
+      out.push(rect.w >= rect.h ? { i, x: rect.x, y: rect.y + off, w: thick, h: len } : { i, x: rect.x + off, y: rect.y, w: len, h: thick })
+      off += len
+    }
+    rect = rect.w >= rect.h ? { x: rect.x + thick, y: rect.y, w: rect.w - thick, h: rect.h } : { x: rect.x, y: rect.y + thick, w: rect.w, h: rect.h - thick }
+    rest = rest.slice(k); restSum -= row.reduce((a, i) => a + vals[i]!, 0)
+  }
+  return out
+}
+
+/** Treemap / mosaic (T04, C5): one rectangle divided into parts sized by share, largest first; each part names itself and
+ *  gives its value and share inside when it has room (a key below lists the parts that do not); the focus part in the
+ *  focus colour, or structure colour, accent and greys. */
+function treemapChart(g: G): Mark[] {
+  const { pr, p, W, H, L, style } = g, out: Mark[] = [], s = pr.series[0]!, c = chartPalette(L)
+  const vals = s.values.map((v) => (v != null && v > 0 ? v : 0)), sum = vals.reduce((a, b) => a + b, 0)
+  const fi = style.emphasis ? s.cells.findIndex((x) => !!x && 'dataset' in x && x.dataset === style.emphasis) : -1
+  const order = vals.map((_, i) => i).sort((a, b) => vals[b]! - vals[a]!), rank = new Map(order.map((i, k) => [i, k]))
+  const base = [c.dark, c.accent, c.focus, c.accentSoft, c.rest, c.rest2]
+  const colorOf = (i: number) => (fi >= 0 ? (i === fi ? c.focus : [c.dark, tint(c.dark, 0.35), c.rest2, c.rest][Math.min(3, rank.get(i)!)]!) : base[Math.min(base.length - 1, rank.get(i)!)]!)
+  // a part names itself when it has room for the name, the share and the value; a mid-sized part writes its share only;
+  // a small one is listed in the key below
+  const keyRows: number[] = [], small = (r: { w: number; h: number }) => r.w < 70 || r.h < 40, mid = (r: { w: number; h: number }) => r.w < 110 || r.h < 96
+  const valueText = (i: number) => `${fmt(p, s.values[i]!, s.cells[i]!)}${pr.unit.startsWith('% of ') ? pr.unit : unitShort(pr.unit)}`
+  const rects = squarify(vals, { x: 0, y: 0, w: W, h: H - 4 })
+  for (const r of rects) if (mid(r)) keyRows.push(r.i)
+  const keyH = keyRows.length ? 22 * Math.ceil(keyRows.reduce((a, i) => a + lw(`${pr.categories[i]}: 00% (${valueText(i)})`, K.small) + 44, 0) / W) + 8 : 0
+  for (const r of squarify(vals, { x: 0, y: 0, w: W, h: H - keyH - 4 })) {
+    const i = r.i, v = s.values[i]!, col = colorOf(i), ink = onFill(col, L), pct = `${Math.round((100 * vals[i]!) / sum)}%`
+    out.push({ ...rect(markName(0, i, v), { x: r.x + 1, y: r.y + 1, w: Math.max(1, r.w - 2), h: Math.max(1, r.h - 2) }, col, `${pr.categories[i]}: ${fmt(p, v, s.cells[i]!)}${unitShort(pr.unit)} (${pct})`) })
+    if (small(r)) continue
+    if (mid(r)) { out.push(text(`frr-label 0 ${i}`, { x: r.x + 4, y: r.y + r.h / 2 - 10, w: r.w - 8, h: 20 }, pct, K.small + 1, ink, { align: 'ctr', bold: true, font: L.type.dataLabel.font })); continue }
+    const tx = r.x + 12, tw0 = r.w - 24
+    textLines(out, `frr-cat ${i}`, { x: tx, y: r.y + 10, w: tw0 }, pr.categories[i]!, K.small + 0.5, ink, { bold: true, font: L.type.body.font })
+    const big = Math.min(K.big, Math.max(14, Math.sqrt(r.w * r.h) / 9))
+    out.push(text(`frr-label 0 ${i}`, { x: tx, y: r.y + r.h - PX(big) * 1.25 - 26, w: tw0, h: PX(big) * 1.25 }, pct, big, ink, { bold: true, font: serif(L) }))
+    out.push(text(`frr-label value ${i}`, { x: tx, y: r.y + r.h - 24, w: tw0, h: 18 }, valueText(i), K.small, ink, { font: L.type.dataLabel.font }))
+  }
+  // the key flows left to right by measured width, wrapping to a new row
+  let kx = 0, ky = H - keyH + 6
+  keyRows.sort((a, b) => vals[b]! - vals[a]!).forEach((i) => {
+    const t = `${pr.categories[i]}: ${Math.round((100 * vals[i]!) / sum)}% (${valueText(i)})`, w = lw(t, K.small) + 4
+    if (kx > 0 && kx + 18 + w > W) { kx = 0; ky += 22 }
+    out.push(rect(`frr-key ${i}`, { x: kx, y: ky + 3, w: 12, h: 12 }, colorOf(i)), text(`frr-label key ${i}`, { x: kx + 18, y: ky, w, h: 18 }, t, K.small, L.color.ink, { font: L.type.dataLabel.font }))
+    kx += 18 + w + 22
+  })
+  return out
+}
+
+/** Ring gauges (C6; library s33, s9): one ring per entity for a value in percent: a thin neutral circle, the value as a heavy
+ *  accent arc from twelve o'clock, the figure in the bold serif in the centre and the name under it; the focus ring in the
+ *  focus colour. Values above 100 or below 0 are shown as a full or empty arc and the figure says the truth. */
+function ringsChart(g: G): Mark[] {
+  const { pr, p, W, H, L, style } = g, out: Mark[] = [], s = pr.series[0]!, n = pr.categories.length, c = chartPalette(L), fe = focusEntity(g)
+  const cols = Math.min(n, n <= 5 ? n : Math.ceil(n / 2)), rows = Math.ceil(n / cols), cw = W / cols, ch = H / rows
+  // the references' survey gauges (library s9): a heavy ring, the remainder in light grey, the share as a dark arc
+  const R = Math.max(20, Math.min(cw * 0.34, (ch - 40) / 2.4)), sw = Math.max(8, R * 0.3)
+  pr.categories.forEach((cat, i) => {
+    const v = s.values[i], cx = cw * ((i % cols) + 0.5), cy = ch * Math.floor(i / cols) + 8 + R + sw, isF = cat === fe
+    const circle = Array.from({ length: 121 }, (_, k) => [cx + R * Math.sin((2 * Math.PI * k) / 120), cy - R * Math.cos((2 * Math.PI * k) / 120)] as [number, number])
+    out.push(path(`frr-ring ${i}`, [circle], (L as any).dark ? tint(L.color.paper, 0.3) : c.rest2, sw))
+    if (v == null) { out.push(axisText(g, `frr-gap ${i}`, { x: cx - R, y: cy - 8, w: 2 * R, h: 16 }, 'no value', 'ctr')); return }
+    const f = Math.max(0, Math.min(1, v / 100)), k = Math.max(2, Math.round(120 * f))
+    const arcPts = Array.from({ length: k + 1 }, (_, j) => [cx + R * Math.sin((2 * Math.PI * f * j) / k), cy - R * Math.cos((2 * Math.PI * f * j) / k)] as [number, number])
+    out.push(path(markName(0, i, v), [arcPts], isF ? c.accent : c.dark, sw, false, `${cat}: ${fmt(p, v, s.cells[i]!)}%`))
+    const t = `${fmt(p, v, s.cells[i]!)}%`, pt = Math.min(30, ((R - sw / 2) * 1.5 * 72) / 96 / Math.max(1.8, t.length * 0.55))
+    out.push(text(`frr-label 0 ${i}`, { x: cx - R, y: cy - PX(pt) * 0.66, w: 2 * R, h: PX(pt) * 1.25 }, t, pt, isF ? c.accent : c.dark, { align: 'ctr', bold: true, font: serif(L) }))
+    textLines(out, `frr-cat ${i}`, { x: cx - cw / 2 + 6, y: cy + R + sw + 8, w: cw - 12 }, cat, K.cat, L.color.ink, { align: 'ctr', bold: isF, font: L.type.body.font })
+  })
+  return out
+}
+
+/** Proportional squares (C3; u10): one square per entity, its area proportional to the value, bottom-aligned on a line; the
+ *  value in the square (or above it when it is small), the name under it; the focus square in the focus colour. */
+function squaresChart(g: G): Mark[] {
+  const { pr, p, W, H, L } = g, out: Mark[] = [], s = pr.series[0]!, n = pr.categories.length, c = chartPalette(L), fe = focusEntity(g)
+  const vals = s.values.map((v) => (v != null && v > 0 ? v : 0)), mx = Math.max(...vals, 1e-9)
+  const catL = linesNeeded(pr.categories, K.cat, W / n - 12), base = H - 10 - catL * PX(K.cat) * 1.25
+  const side0 = Math.min(W / n - 18, base - 30), sides = vals.map((v) => side0 * Math.sqrt(v / mx))
+  const gap = (W - sides.reduce((a, b) => a + b, 0)) / (n + 1)
+  let x = gap
+  pr.categories.forEach((cat, i) => {
+    const v = s.values[i], sd = sides[i]!, isF = cat === fe, col = isF ? c.focus : fe ? c.rest : [c.dark, c.accent, c.focus, c.accentSoft][i % 4]!
+    textLines(out, `frr-cat ${i}`, { x: x + sd / 2 - (W / n) / 2 + 6, y: base + 8, w: W / n - 12 }, cat, K.cat, L.color.ink, { align: 'ctr', bold: isF, font: L.type.body.font })
+    if (v == null || v <= 0) { out.push(axisText(g, `frr-gap ${i}`, { x: x - 30, y: base - 20, w: 60, h: 14 }, v == null ? 'no value' : 'not positive', 'ctr')); x += gap; return }
+    out.push(rect(markName(0, i, v), { x, y: base - sd, w: sd, h: sd }, col, `${cat}: ${fmt(p, v, s.cells[i]!)}${unitShort(pr.unit)}`))
+    const t = `${fmt(p, v, s.cells[i]!)}${unitShort(pr.unit)}`, fits = sd > lw(t, K.val + 2) + 14 && sd > 34
+    out.push(text(`frr-label 0 ${i}`, fits ? { x, y: base - sd / 2 - 10, w: sd, h: 20 } : { x: x + sd / 2 - 50, y: base - sd - 24, w: 100, h: 20 }, t, K.val + 2, fits ? onFill(col, L) : L.color.ink, { align: 'ctr', bold: isF, font: L.type.dataLabel.font }))
+    x += sd + gap
+  })
+  out.push(path('frr-baseline', [[[0, base], [W, base]]], L.color.ink, 1))
+  return out
+}
+
+/** Nested circles (C4; u12): per entity, the later value as a solid circle and the earlier one as a paper circle inside it,
+ *  both resting on the same bottom point, so the growth reads as the ring between them; the ratio later/earlier written
+ *  large in the serif above. Areas are proportional to the values across all panels. */
+function nestedChart(g: G): Mark[] {
+  const { pr, p, W, H, L } = g, out: Mark[] = [], [A, B] = pr.series as [Projected['series'][0], Projected['series'][0]], n = pr.categories.length, c = chartPalette(L)
+  const all = [...A.values, ...B.values].filter((v): v is number => v != null && v > 0), mx = Math.max(...all, 1e-9)
+  const cw = W / n, headH = PX(K.big) * 1.4 + 26, R0 = Math.min(cw * 0.42, (H - headH - 40) / 2)
+  const circle = (cx: number, cy: number, r: number) => Array.from({ length: 97 }, (_, k) => [cx + r * Math.cos((2 * Math.PI * k) / 96), cy + r * Math.sin((2 * Math.PI * k) / 96)] as [number, number])
+  pr.categories.forEach((cat, i) => {
+    const a = A.values[i], b = B.values[i], cx = cw * (i + 0.5), bottom = H - 34
+    out.push(text(`frr-cat ${i}`, { x: cx - cw / 2 + 6, y: H - 24, w: cw - 12, h: 20 }, cat, K.cat, L.color.ink, { align: 'ctr', bold: true, font: L.type.body.font }))
+    if (a == null || b == null || a <= 0 || b <= 0) { out.push(axisText(g, `frr-gap ${i}`, { x: cx - 50, y: bottom - 30, w: 100, h: 14 }, 'no value', 'ctr')); return }
+    const ro = R0 * Math.sqrt(Math.max(a, b) / mx), ri = R0 * Math.sqrt(Math.min(a, b) / mx), outerIsB = b >= a
+    const fo = outerIsB ? c.accent : (L as any).dark ? '#FFFFFF' : c.rest, fiC = outerIsB ? L.color.paper : c.accent
+    const mk = (si: number, v: number, r: number, fill: string) => ({ ...path(markName(si, i, v), [circle(cx, bottom - r, r)], fill, 0.01, false, `${cat}, ${pr.series[si]!.name}: ${fmt(p, v, pr.series[si]!.cells[i]!)}${unitShort(pr.unit)}`), fill, closed: true } as Mark)
+    out.push(mk(outerIsB ? 1 : 0, outerIsB ? b : a, ro, fo), mk(outerIsB ? 0 : 1, outerIsB ? a : b, ri, fiC))
+    const tO = `${fmt(p, outerIsB ? b : a, (outerIsB ? B : A).cells[i]!)}${unitShort(pr.unit)}`, tI = `${fmt(p, outerIsB ? a : b, (outerIsB ? A : B).cells[i]!)}${unitShort(pr.unit)}`
+    out.push(text(`frr-label ${outerIsB ? 1 : 0} ${i}`, { x: cx - ro, y: bottom - 2 * ro + Math.max(6, (ro - ri) * 0.55) - 10, w: 2 * ro, h: 20 }, tO, K.val, onFill(fo, L), { align: 'ctr', font: L.type.dataLabel.font }))
+    out.push(text(`frr-label ${outerIsB ? 0 : 1} ${i}`, { x: cx - ri, y: bottom - ri - 10, w: 2 * ri, h: 20 }, tI, K.val, onFill(fiC, L), { align: 'ctr', font: L.type.dataLabel.font }))
+    const ratio = `~${(b / a).toFixed(1).replace(/\.0$/, '')}x`
+    out.push(text(`frr-label ratio ${i}`, { x: cx - cw / 2, y: Math.max(0, bottom - 2 * ro - headH), w: cw, h: PX(K.big) * 1.3 }, ratio, K.big, c.accent, { align: 'ctr', bold: true, font: serif(L) }))
+  })
+  // a key in words: which circle is which period
+  out.push(rect('frr-key b', { x: W - 260, y: 2, w: 12, h: 12 }, c.accent), text('frr-key b text', { x: W - 242, y: 0, w: 110, h: 18 }, B.name, K.small, L.color.ink, { font: L.type.caption.font }))
+  out.push({ ...rect('frr-key a', { x: W - 120, y: 2, w: 12, h: 12 }, L.color.paper), stroke: L.color.muted, strokeW: 1 } as Mark, text('frr-key a text', { x: W - 102, y: 0, w: 100, h: 18 }, A.name, K.small, L.color.ink, { font: L.type.caption.font }))
+  return out
+}
+
+const DRAW: Record<string, (g: G) => Mark[]> = { line, bar: (g) => (g.spec.subtype === 'stacked' || g.spec.subtype === 'percent' ? stackedChart(g) : g.style.form === 'rings' ? ringsChart(g) : g.style.form === 'squares' ? squaresChart(g) : rankBar(g)), column: (g) => (g.spec.subtype === 'stacked' || g.spec.subtype === 'percent' ? stackedChart(g) : groupedChart(g)), multiples: multiplesChart, yield_curve: yieldChart, heatmap: heatmapChart, waterfall, doughnut: (g) => (g.style.form === 'treemap' ? treemapChart(g) : doughnut(g)), slope: slopeChart, dot: (g) => dotChart(g, false), lollipop: (g) => dotChart(g, true), range: rangeChart, rating_timeline: ratingChart, dumbbell: (g) => (g.style.form === 'nested' ? nestedChart(g) : g.style.form === 'rankTable' ? rankTable(g) : g.style.form === 'delta' ? deltaColumns(g) : g.style.form === 'benchList' ? benchList(g) : dumbbell(g)) }
 
 /** The designed drawing of a spec, or null when the design engine doesn't draw this family. */
 export function designedLayout(p: Project, spec: VizSpec, pr: Projected, size: Size, style: ElementStyle): Mark[] | null {

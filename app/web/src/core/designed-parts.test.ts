@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import fixture from './fixtures/france-project.json'
 import { layout, type Mark } from './composite'
 import { check, VIZ_SCHEMA, type VizSpec } from './viz'
-import { drawsDesigned } from './design/charts'
+import { chartPalette, drawsDesigned } from './design/charts'
 import { languageOf } from './design/language'
 import { Store } from './store'
 import { integrity } from './integrity'
@@ -40,7 +40,7 @@ describe('designed waterfall', () => {
     expect(m.some((x) => x.name === 'frr-title')).toBe(false)
     expect(marks(m).length).toBe(pr.series[0]!.values.filter((v) => v != null).length)
     const first = marks(m)[0] as any, last = marks(m).at(-1) as any
-    expect(first.fill).toBe(L.color.navy); expect(last.fill).toBe(L.color.navy)
+    expect(first.fill).toBe(chartPalette(L).dark); expect(last.fill).toBe(chartPalette(L).dark)
     const deltas = pr.kinds!.map((k, i) => (k === 'delta' ? i : -1)).filter((i) => i >= 0)
     for (const i of deltas) expect(label(m, `frr-label 0 ${i}`)).toMatch(/^[+−]?\d/)
     expect(label(m, 'frr-unit')).toMatch(/changes in pp; level bars shortened/)
@@ -54,7 +54,7 @@ describe('designed donut', () => {
     const m = draw(p, s, style({ emphasis: 'ds.fr.rmd_le1' }))
     const segs = marks(m) as any[]
     expect(segs.length).toBe(5)
-    expect(segs[0].fill).toBe(L.color.navy); expect(segs.slice(1).every((x) => x.fill !== L.color.navy)).toBe(true)
+    expect(segs[0].fill).toBe(chartPalette(L).dark); expect(segs.slice(1).every((x) => x.fill !== chartPalette(L).dark)).toBe(true)
     expect(segs.every((x) => x.closed && x.kind === 'path')).toBe(true)
     expect(label(m, 'frr-label centre')).toBe(`${Math.round((100 * 15) / 114)}%`)
     expect(label(m, 'frr-label centre note')).toBe('1 year or less')

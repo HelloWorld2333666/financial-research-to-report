@@ -26,6 +26,12 @@ refs: ["lib:13510ff880 (low resolution, composition types only)"]
 
 The action titles in sequence should read as the executive summary (H1).
 
+**Devices:** choose page and exhibit devices from `DV-devices.md` in the storyboard. A deck of eight or more pages should normally use:
+- a designed cover (white, with line fan and photograph);
+- at least one proportion device;
+- one panel or annotation device;
+- line work only on covers, dividers or closings.
+
 **Page roles and typical patterns:**
 
 | Role | Patterns |

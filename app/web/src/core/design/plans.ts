@@ -23,7 +23,9 @@ import { assetKeys, credits } from './assets'
 export interface VizRequest { intent: Intent; family: string; subtype?: 'stacked' | 'percent'; accept?: string[]; datasets: string[]; at?: string; between?: [string, string]; title?: string; from?: string; to?: string; evidence?: string[]; params?: { years?: number; rates?: number[]; growth?: number[] } }
 type PlanText = string | { text: string; lead?: string }
 export interface PlanObject { id: string; kind: 'text' | 'kpi' | 'viz' | 'shape' | 'image' | 'map'; text?: PlanText; items?: PlanText[]; value?: string; context?: PlanText; request?: VizRequest; [k: string]: unknown }
-export interface Plan { id: string; label?: string; objective: string; claim: string; language?: string; density?: 'low' | 'medium' | 'high'; composition: Composition; objects: PlanObject[]; rationale?: string[] }
+export interface Plan { id: string; label?: string; objective: string; claim: string; language?: string; tone?: 'light' | 'dark'; density?: 'low' | 'medium' | 'high'; composition: Composition; objects: PlanObject[]; rationale?: string[] }
+
+import { darkLanguage } from './language'
 
 const TOKEN = /\{\{\s*(num|change|gap|spread|ev|fact)\s+([^}]*?)\s*\}\}/g
 
@@ -75,7 +77,7 @@ export function resolvePlan(p: Project, plan: Plan): DesignCandidate {
     return rest as DesignObject
   })
   const d: SlideDesign = { schema: DESIGN_SCHEMA, id: newDesignId(), objective: plan.objective, claim: text(w, plan.claim), audience: 'executive', density: plan.density ?? 'high',
-    layout: { family: 'composed', params: {}, composition: plan.composition }, profile: 'institutional', language: plan.language ?? p.identity?.id ?? 'atlas', objects, rationale: plan.rationale ?? [],
+    layout: { family: 'composed', params: {}, composition: plan.composition }, profile: 'institutional', language: plan.tone === 'dark' ? darkLanguage(plan.language ?? p.identity?.id ?? 'atlas') : plan.language ?? p.identity?.id ?? 'atlas', objects, rationale: plan.rationale ?? [],
     ...(w.derivations.length ? { derivations: [...w.derivations] } : {}) }
   return { label: plan.label ?? plan.id, design: d, problems: validateDesign(p, d) }
 }

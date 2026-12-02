@@ -87,7 +87,9 @@ describe('deck identity and geography details', () => {
     const id = registerIdentity({ id: 'test-identity', primary: '#6E1F3B', type: 'sans' })
     const L = languageOf(id)
     expect(L.color.navy).toBe('#6E1F3B')
-    expect(L.type.hero.color).toBe('#6E1F3B') // was the base structure colour
+    const { vividAt, deepOf } = await import('./design/language')
+    expect(L.type.hero.color).toBe(vividAt('#6E1F3B', 0.1)) // big figures in the electric focus of the hue (calibrated)
+    expect(L.type.headline.color).toBe(deepOf('#6E1F3B')) // headlines near-black, never the brand colour
     expect(L.type.headline.font).toBe('Inter')
     expect(languageOf('atlas').color.navy).toBe('#0D4A64') // the base language is untouched
   })

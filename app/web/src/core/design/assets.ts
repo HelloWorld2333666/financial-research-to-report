@@ -51,16 +51,19 @@ export async function prepareAssets(keys: string[]): Promise<string[]> {
 }
 
 /** The assets a plan or design refers to (images, maps, flags and icons in cells, nodes and marks, flags in charts). */
+/** trend discs (DESIGN-DEVICES C1, D8): the Lucide arrow each direction uses */
+export const TREND_ICON: Record<string, string> = { up: 'arrow-up', down: 'arrow-down', flat: 'arrow-right' }
 export function assetKeys(objects: any[], geoOf: (ds: string) => string | undefined = () => undefined): string[] {
   const out = new Set<string>()
   for (const o of objects ?? []) {
     if (o.kind === 'image' && o.asset) out.add(o.asset)
     if (o.kind === 'map') { out.add('geo:countries-50m'); for (const p of o.map?.points ?? []) if (p.icon) out.add(`icon:${p.icon}`) }
-    if (o.mark) out.add(o.mark)
+    if (o.mark) out.add(String(o.mark).startsWith('trend:') ? `icon:${TREND_ICON[String(o.mark).slice(6)] ?? 'arrow-right'}` : o.mark)
     if (o.cell?.flag) out.add(`flag:${String(o.cell.flag).toLowerCase()}`)
     if (o.cell?.icon) out.add(`icon:${o.cell.icon}`)
     if (o.cell?.logo) out.add(o.cell.logo)
     if (o.node?.icon) out.add(`icon:${o.node.icon}`)
+    if (o.step?.icon) out.add(`icon:${o.step.icon}`)
     if (o.draw?.flags) for (const ds of [...(o.request?.datasets ?? []), ...vizDs(o.viz)]) { const g = geoOf(ds); if (g) out.add(`flag:${g.toLowerCase()}`) }
   }
   return [...out]
@@ -78,7 +81,7 @@ export function credits(keys: string[]): string {
 export const provenance = (key: string) => { const m = ASSETS.get(key)?.meta; return m ? `${key} · ${m.attribution} · licence: ${m.license} · ${m.source_url}` : key }
 
 // ------------------------------------------------------------------ pictures
-export type Treatment = 'duotone' | 'fade-left' | 'fade-right' | 'fade-bottom' | 'edge-left' | 'tint' | 'darken'
+export type Treatment = 'duotone' | 'fade-left' | 'fade-right' | 'fade-bottom' | 'fade-top' | 'edge-left' | 'tint' | 'darken' | 'to-paper'
 export interface PictureOpts { fit?: 'cover' | 'contain'; focus?: Pt; treatment?: Treatment[]; scale?: number; L?: Language }
 function mixHex(a: string, b: string, t: number) { const A = hexRgb(a), B = hexRgb(b); return '#' + A.map((v, i) => Math.round(v + (B[i]! - v) * t).toString(16).padStart(2, '0')).join('') }
 const hexRgb = (h: string): [number, number, number] => { const s = h.replace('#', ''); return [0, 2, 4].map((i) => parseInt(s.slice(i, i + 2), 16)) as [number, number, number] }
@@ -122,10 +125,11 @@ export function picture(key: string, w: number, h: number, o: PictureOpts = {}):
   }
   if (L && T.includes('tint')) { g.globalAlpha = 0.28; g.fillStyle = L.color.navy; g.fillRect(0, 0, cw, ch); g.globalAlpha = 1 }
   if (L && T.includes('darken')) { g.globalAlpha = 0.35; g.fillStyle = '#000000'; g.fillRect(0, 0, cw, ch); g.globalAlpha = 1 }
-  for (const side of ['left', 'right', 'bottom'] as const) if (L && T.includes(`fade-${side}`)) {
-    // the deep panel colour fading into the picture: text set over the faded side stays legible
-    const [r, gg, b] = hexRgb(L.color.navyDeep)
-    const gr = side === 'bottom' ? g.createLinearGradient(0, ch, 0, ch * 0.35) : side === 'left' ? g.createLinearGradient(0, 0, cw * 0.72, 0) : g.createLinearGradient(cw, 0, cw * 0.28, 0)
+  for (const side of ['left', 'right', 'bottom', 'top'] as const) if (L && T.includes(`fade-${side}`)) {
+    // the deep panel colour (or, with 'to-paper', the page colour) fading into the picture: text set over the faded side
+    // stays legible, and a corner photograph on a white cover melts into the page (u19)
+    const [r, gg, b] = hexRgb(T.includes('to-paper') ? L.color.paper : L.color.navyDeep)
+    const gr = side === 'bottom' ? g.createLinearGradient(0, ch, 0, ch * 0.35) : side === 'top' ? g.createLinearGradient(0, 0, 0, ch * 0.55) : side === 'left' ? g.createLinearGradient(0, 0, cw * 0.72, 0) : g.createLinearGradient(cw, 0, cw * 0.28, 0)
     gr.addColorStop(0, `rgba(${r},${gg},${b},0.97)`); gr.addColorStop(0.45, `rgba(${r},${gg},${b},0.82)`); gr.addColorStop(1, `rgba(${r},${gg},${b},0)`)
     g.fillStyle = gr; g.fillRect(0, 0, cw, ch)
   }

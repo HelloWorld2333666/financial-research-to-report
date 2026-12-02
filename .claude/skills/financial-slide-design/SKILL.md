@@ -86,6 +86,36 @@ integrity checks and export apply). Show the user the overview and the individua
 
 ## Visual weight (calibrated to the references)
 
+The detailed style specification is `frr-design-library/reports/style-study/STYLE-SPEC-*.md` (private). It was measured from
+the user's 20 reference slides, 50 library pages at full size, and the type and colour of 884 library pages read from their
+XML. Read it before designing a deck. In short:
+- headlines are a very bold serif in near-black (never the brand colour);
+- figures in text are bold in the text's colour;
+- body text 12.5–14 pt, value and axis labels 12 pt regular in black, exhibit headers bold 14 pt;
+- palette roles: deep shade, electric focus, vivid accent, pale accent, light grey for "other";
+- implication panels in neutral light grey;
+- big figures in the bold serif, in the focus colour.
+- dark pages: `"tone": "dark"` in a plan (deep paper with a gradient, white text, the accent for focus and figures).
+
+**Design devices, not only colours** (`frr-design-library/reports/style-study/DESIGN-DEVICES-*.md`): the references vary the
+*kind* of exhibit and page.
+- **Covers:** white pages with a large serif title, a line fan and a corner photograph (`cover` `paper`, `art: corner`, `pattern: fan`).
+- **Closings:** a split title and photograph.
+- **Proportion exhibits:**
+  - treemaps (`form: treemap`);
+  - ring gauges (`rings`);
+  - proportional squares (`squares`);
+  - nested circles (`nested`).
+- **Maps:** value bubbles (`anchor.bubble`).
+- **Decorative line work:** hexagons, a diagonal accent line.
+
+Plan each deck with several of these, chosen for the claim; the deck checks still count families. **Load
+`cards/DV-devices.md` at the storyboard step**: it lists every device with its plan syntax:
+- covers, dividers, closings and a process timeline;
+- dark figure panels, circled totals and trend discs;
+- treemaps, ring gauges, squares and nested circles;
+- map bubbles and line work.
+
 The designed charts draw with one shared rule set, measured against the user's references (`K` and `chartPalette` in
 `app/web/src/core/design/charts.ts`). Plan with it, and change the rules there, never per slide:
 - **Marks are solid.** Bars and columns about two thirds of their band; dots and lines heavy.
