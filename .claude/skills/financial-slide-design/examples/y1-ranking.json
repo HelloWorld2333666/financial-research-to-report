@@ -1,0 +1,131 @@
+{
+ "id": "y1-ranking",
+ "objective": "Rank interest costs",
+ "claim": "Italy still pays the most interest; France has moved above Portugal",
+ "composition": {
+  "kind": "columns",
+  "params": {
+   "columns": [
+    {
+     "span": 8,
+     "slots": [
+      "e",
+      "u",
+      "m"
+     ]
+    },
+    {
+     "span": 4,
+     "slots": [
+      "ki",
+      "l1",
+      "l2",
+      "l3"
+     ],
+     "tint": true
+    }
+   ]
+  }
+ },
+ "objects": [
+  {
+   "id": "headline",
+   "kind": "text",
+   "role": "headline",
+   "text": "Italy still pays the most interest; France has moved above Portugal"
+  },
+  {
+   "id": "e",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "Government interest bill",
+   "slot": "e"
+  },
+  {
+   "id": "u",
+   "kind": "text",
+   "role": "unit",
+   "text": "% of GDP, 2025",
+   "slot": "u"
+  },
+  {
+   "id": "m",
+   "kind": "viz",
+   "role": "primary",
+   "slot": "m",
+   "emphasis": "ds.fr.interest",
+   "draw": {
+    "flags": true,
+    "order": "desc"
+   },
+   "request": {
+    "intent": "ranking",
+    "family": "bar",
+    "at": "2025",
+    "datasets": [
+     "ds.it.interest",
+     "ds.el.interest",
+     "ds.es.interest",
+     "ds.be.interest",
+     "ds.fr.interest",
+     "ds.pt.interest",
+     "ds.at.interest",
+     "ds.fi.interest",
+     "ds.de.interest",
+     "ds.nl.interest",
+     "ds.ie.interest"
+    ]
+   }
+  },
+  {
+   "id": "ki",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "What it means for France",
+   "slot": "ki"
+  },
+  {
+   "id": "l1",
+   "kind": "text",
+   "role": "lead",
+   "text": {
+    "lead": "France is paying more.",
+    "text": "Its bill rose by {{change ds.fr.interest 2019 2025 abs}} from 2019 to {{num ds.fr.interest 2025 long}}."
+   },
+   "slot": "l1",
+   "mark": "trend:up"
+  },
+  {
+   "id": "l2",
+   "kind": "text",
+   "role": "lead",
+   "text": {
+    "lead": "Portugal is paying less.",
+    "text": "Its bill fell by {{change ds.pt.interest 2019 2025 abs}} and is now below France."
+   },
+   "slot": "l2",
+   "mark": "trend:down"
+  },
+  {
+   "id": "l3",
+   "kind": "text",
+   "role": "lead",
+   "text": {
+    "lead": "Italy remains highest.",
+    "text": "At {{num ds.it.interest 2025 long}}, it pays {{gap ds.it.interest ds.fr.interest 2025}} more than France."
+   },
+   "slot": "l3",
+   "mark": "flag:it"
+  },
+  {
+   "id": "source",
+   "kind": "text",
+   "role": "source",
+   "text": "Source: Eurostat (gov_10a_main; retrieved 2026-11-12). Values verified by independent re-fetch."
+  }
+ ],
+ "techniques": [
+  "T10"
+ ],
+ "choice": "One focus in a long ranking"
+}

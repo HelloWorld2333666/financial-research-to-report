@@ -1,0 +1,86 @@
+{
+ "id": "x12-phases",
+ "objective": "Show the interest share across three phases",
+ "claim": "Net interest took less revenue in the pandemic years; since the rate rises it has climbed back, most in the US",
+ "composition": {
+  "kind": "columns",
+  "params": {
+   "columns": [
+    {
+     "span": 12,
+     "slots": [
+      "ex",
+      "u",
+      "m"
+     ]
+    }
+   ]
+  }
+ },
+ "objects": [
+  {
+   "id": "headline",
+   "kind": "text",
+   "role": "headline",
+   "text": "Net interest took less revenue in the pandemic years; since the rate rises it has climbed back, most in the US"
+  },
+  {
+   "id": "ex",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "Net interest paid",
+   "slot": "ex"
+  },
+  {
+   "id": "u",
+   "kind": "text",
+   "role": "unit",
+   "text": "% of general government revenue",
+   "slot": "u"
+  },
+  {
+   "id": "m",
+   "kind": "viz",
+   "role": "primary",
+   "slot": "m",
+   "emphasis": "ds.us.interest_rev",
+   "draw": {
+    "phases": [
+     {
+      "from": "2015",
+      "to": "2019",
+      "label": "Low rates"
+     },
+     {
+      "from": "2020",
+      "to": "2021",
+      "label": "Pandemic"
+     },
+     {
+      "from": "2022",
+      "to": "2026",
+      "label": "Rate rises"
+     }
+    ]
+   },
+   "request": {
+    "intent": "trend",
+    "family": "line",
+    "from": "2015",
+    "to": "2026",
+    "datasets": [
+     "ds.us.interest_rev",
+     "ds.gb.interest_rev",
+     "ds.it.interest_rev",
+     "ds.fr.interest_rev"
+    ]
+   }
+  },
+  {
+   "id": "source",
+   "kind": "text",
+   "role": "source",
+   "text": "Source: IMF World Economic Outlook, October 2026 (SDMX API, retrieved 2026-12-01); 2026 is an IMF projection. Values verified by independent re-fetch."
+  }
+ ]
+}

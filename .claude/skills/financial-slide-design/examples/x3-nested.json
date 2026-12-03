@@ -1,0 +1,70 @@
+{
+ "id": "x3-nested",
+ "objective": "Show how the interest share has grown since 2019",
+ "claim": "Since 2019 the share of revenue spent on net interest has risen by more than half in the US, the UK and France",
+ "composition": {
+  "kind": "columns",
+  "params": {
+   "columns": [
+    {
+     "span": 12,
+     "slots": [
+      "ex",
+      "u",
+      "m"
+     ]
+    }
+   ]
+  }
+ },
+ "objects": [
+  {
+   "id": "headline",
+   "kind": "text",
+   "role": "headline",
+   "text": "Since 2019 the share of revenue spent on net interest has risen by more than half in the US, the UK and France"
+  },
+  {
+   "id": "ex",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "Net interest paid, 2019 and 2026",
+   "slot": "ex"
+  },
+  {
+   "id": "u",
+   "kind": "text",
+   "role": "unit",
+   "text": "% of general government revenue; circle areas are proportional to the values",
+   "slot": "u"
+  },
+  {
+   "id": "m",
+   "kind": "viz",
+   "role": "primary",
+   "slot": "m",
+   "draw": {
+    "form": "nested"
+   },
+   "request": {
+    "intent": "change",
+    "family": "dumbbell",
+    "between": [
+     "2019",
+     "2026"
+    ],
+    "datasets": [
+     "ds.us.interest_rev",
+     "ds.gb.interest_rev",
+     "ds.fr.interest_rev"
+    ]
+   }
+  },
+  {
+   "id": "source",
+   "kind": "text",
+   "role": "source",
+   "text": "Source: IMF World Economic Outlook, October 2026 (SDMX API, retrieved 2026-12-01); 2026 is an IMF projection. Values verified by independent re-fetch."
+  }
+ ]
+}

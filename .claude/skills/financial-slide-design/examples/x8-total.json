@@ -1,0 +1,120 @@
+{
+ "id": "x8-total",
+ "objective": "Rank the interest share and call out who is moving",
+ "claim": "Net interest takes the most revenue in the US; in Japan and Canada its share has fallen since 2019",
+ "composition": {
+  "kind": "columns",
+  "params": {
+   "columns": [
+    {
+     "span": 7,
+     "slots": [
+      "ex",
+      "u",
+      "m"
+     ]
+    },
+    {
+     "span": 5,
+     "slots": [
+      "k",
+      "l1",
+      "l2",
+      "l3"
+     ]
+    }
+   ],
+   "dividers": true
+  }
+ },
+ "objects": [
+  {
+   "id": "headline",
+   "kind": "text",
+   "role": "headline",
+   "text": "Net interest takes the most revenue in the US; in Japan and Canada its share has fallen since 2019"
+  },
+  {
+   "id": "ex",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "Net interest paid, 2026",
+   "slot": "ex"
+  },
+  {
+   "id": "u",
+   "kind": "text",
+   "role": "unit",
+   "text": "% of general government revenue (IMF projection)",
+   "slot": "u"
+  },
+  {
+   "id": "m",
+   "kind": "viz",
+   "role": "primary",
+   "slot": "m",
+   "emphasis": "ds.us.interest_rev",
+   "request": {
+    "intent": "ranking",
+    "family": "bar",
+    "at": "2026",
+    "datasets": [
+     "ds.us.interest_rev",
+     "ds.it.interest_rev",
+     "ds.gb.interest_rev",
+     "ds.fr.interest_rev",
+     "ds.de.interest_rev",
+     "ds.jp.interest_rev",
+     "ds.ca.interest_rev"
+    ]
+   }
+  },
+  {
+   "id": "k",
+   "kind": "kpi",
+   "variant": "circle",
+   "slot": "k",
+   "value": "{{num ds.us.interest_rev 2026}}",
+   "label": "United States, 2026"
+  },
+  {
+   "id": "l1",
+   "kind": "text",
+   "role": "lead",
+   "slot": "l1",
+   "mark": "trend:up",
+   "text": {
+    "lead": "United States.",
+    "text": "{{change ds.us.interest_rev 2019 2026}} since 2019."
+   }
+  },
+  {
+   "id": "l2",
+   "kind": "text",
+   "role": "lead",
+   "slot": "l2",
+   "mark": "trend:down",
+   "text": {
+    "lead": "Japan.",
+    "text": "{{change ds.jp.interest_rev 2019 2026}} since 2019."
+   }
+  },
+  {
+   "id": "l3",
+   "kind": "text",
+   "role": "lead",
+   "slot": "l3",
+   "mark": "trend:down",
+   "text": {
+    "lead": "Canada.",
+    "text": "{{change ds.ca.interest_rev 2019 2026}} since 2019."
+   }
+  },
+  {
+   "id": "source",
+   "kind": "text",
+   "role": "source",
+   "text": "Source: IMF World Economic Outlook, October 2026 (SDMX API, retrieved 2026-12-01); 2026 is an IMF projection. Values verified by independent re-fetch."
+  }
+ ]
+}

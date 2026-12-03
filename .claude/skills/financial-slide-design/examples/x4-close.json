@@ -1,0 +1,34 @@
+{
+ "id": "x4-close",
+ "objective": "Close",
+ "claim": "Thank you",
+ "composition": {
+  "kind": "cover",
+  "params": {
+   "paper": true,
+   "art": "right",
+   "artCols": 8
+  }
+ },
+ "objects": [
+  {
+   "id": "headline",
+   "kind": "text",
+   "role": "headline",
+   "text": "Thank you"
+  },
+  {
+   "id": "art",
+   "kind": "image",
+   "role": "photo",
+   "asset": "commons:Us-treasury-building.jpg",
+   "focus": [
+    0.6,
+    0.5
+   ],
+   "treatment": [
+    "duotone"
+   ]
+  }
+ ]
+}

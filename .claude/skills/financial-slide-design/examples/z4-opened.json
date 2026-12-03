@@ -1,0 +1,185 @@
+{
+ "id": "z4-opened",
+ "objective": "x",
+ "claim": "Of eight countries, only France has more debt due in one to five years than in 2020, relative to GDP",
+ "composition": {
+  "kind": "columns",
+  "params": {
+   "columns": [
+    {
+     "span": 3,
+     "slots": [
+      "e0",
+      "u0",
+      "m0"
+     ]
+    },
+    {
+     "span": 5,
+     "slots": [
+      "e1",
+      "u1",
+      "m1"
+     ]
+    },
+    {
+     "span": 4,
+     "slots": [
+      "e2",
+      "u2",
+      "m2"
+     ]
+    }
+   ]
+  }
+ },
+ "objects": [
+  {
+   "id": "headline",
+   "kind": "text",
+   "role": "headline",
+   "text": "Of eight countries, only France has more debt due in one to five years than in 2020, relative to GDP"
+  },
+  {
+   "id": "stand",
+   "kind": "text",
+   "role": "standfirst",
+   "text": "French debt due in one to five years rose by {{change ds.fr.rmd_1_5 2020 2025 abs}}, to {{num ds.fr.rmd_1_5 2025 long}}"
+  },
+  {
+   "id": "e0",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "France, 2025",
+   "slot": "e0"
+  },
+  {
+   "id": "u0",
+   "kind": "text",
+   "role": "unit",
+   "text": "% of GDP",
+   "slot": "u0"
+  },
+  {
+   "id": "m0",
+   "kind": "viz",
+   "role": "primary",
+   "slot": "m0",
+   "emphasis": "ds.fr.rmd_1_5",
+   "draw": {
+    "form": "opened",
+    "reference": "ds.fr.rmd_le1"
+   },
+   "request": {
+    "intent": "maturity",
+    "family": "doughnut",
+    "at": "2025",
+    "datasets": [
+     "ds.fr.rmd_le1",
+     "ds.fr.rmd_1_5",
+     "ds.fr.rmd_5_10",
+     "ds.fr.rmd_10_30",
+     "ds.fr.rmd_gt30"
+    ]
+   }
+  },
+  {
+   "id": "e1",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "Due in one to five years",
+   "slot": "e1"
+  },
+  {
+   "id": "u1",
+   "kind": "text",
+   "role": "unit",
+   "text": "% of GDP",
+   "slot": "u1"
+  },
+  {
+   "id": "m1",
+   "kind": "viz",
+   "role": "secondary",
+   "slot": "m1",
+   "emphasis": "ds.fr.rmd_1_5",
+   "draw": {
+    "form": "barTable",
+    "part": "accent",
+    "flags": true
+   },
+   "request": {
+    "intent": "change",
+    "family": "dumbbell",
+    "between": [
+     "2020",
+     "2025"
+    ],
+    "datasets": [
+     "ds.it.rmd_1_5",
+     "ds.fr.rmd_1_5",
+     "ds.es.rmd_1_5",
+     "ds.be.rmd_1_5",
+     "ds.pt.rmd_1_5",
+     "ds.el.rmd_1_5",
+     "ds.ie.rmd_1_5",
+     "ds.de.rmd_1_5"
+    ]
+   }
+  },
+  {
+   "id": "e2",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "Due within a year",
+   "slot": "e2"
+  },
+  {
+   "id": "u2",
+   "kind": "text",
+   "role": "unit",
+   "text": "% of GDP",
+   "slot": "u2"
+  },
+  {
+   "id": "m2",
+   "kind": "viz",
+   "role": "secondary",
+   "slot": "m2",
+   "emphasis": "ds.fr.rmd_le1",
+   "draw": {
+    "form": "barTable",
+    "part": "dark",
+    "flags": true
+   },
+   "request": {
+    "intent": "change",
+    "family": "dumbbell",
+    "between": [
+     "2020",
+     "2025"
+    ],
+    "datasets": [
+     "ds.it.rmd_le1",
+     "ds.fr.rmd_le1",
+     "ds.es.rmd_le1",
+     "ds.be.rmd_le1",
+     "ds.pt.rmd_le1",
+     "ds.el.rmd_le1",
+     "ds.ie.rmd_le1",
+     "ds.de.rmd_le1"
+    ]
+   }
+  },
+  {
+   "id": "source",
+   "kind": "text",
+   "role": "source",
+   "text": "Source: Eurostat (gov_10dd_rmd; retrieved 2026-11-12). Values verified by independent re-fetch."
+  }
+ ],
+ "techniques": [
+  "T06"
+ ],
+ "choice": "One whole opened into two tables"
+}

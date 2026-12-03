@@ -1,0 +1,117 @@
+{
+ "id": "v10-dark-profile",
+ "objective": "Show how the maturity profile has shifted since 2020",
+ "claim": "France has added long debt since 2020, while Italy's short-term share has fallen",
+ "density": "medium",
+ "composition": {
+  "kind": "columns",
+  "params": {
+   "columns": [
+    {
+     "span": 7,
+     "slots": [
+      "ex1",
+      "u1",
+      "m1"
+     ]
+    },
+    {
+     "span": 5,
+     "slots": [
+      "ex2",
+      "u2",
+      "m2"
+     ]
+    }
+   ],
+   "dividers": true
+  }
+ },
+ "objects": [
+  {
+   "id": "headline",
+   "kind": "text",
+   "role": "headline",
+   "text": "France has added {{change ds.fr.rmd_10_30 2020 2025}} of GDP in long-dated debt since 2020, while Italy's short-term share has fallen"
+  },
+  {
+   "id": "ex1",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "France: debt by remaining maturity",
+   "slot": "ex1",
+   "mark": "flag:fr"
+  },
+  {
+   "id": "u1",
+   "kind": "text",
+   "role": "unit",
+   "text": "% of GDP",
+   "slot": "u1"
+  },
+  {
+   "id": "m1",
+   "kind": "viz",
+   "role": "primary",
+   "slot": "m1",
+   "emphasis": "ds.fr.rmd_10_30",
+   "request": {
+    "intent": "composition",
+    "family": "column",
+    "subtype": "stacked",
+    "datasets": [
+     "ds.fr.rmd_le1",
+     "ds.fr.rmd_1_5",
+     "ds.fr.rmd_5_10",
+     "ds.fr.rmd_10_30",
+     "ds.fr.rmd_gt30"
+    ]
+   }
+  },
+  {
+   "id": "ex2",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "Italy: the same profile as shares",
+   "slot": "ex2",
+   "mark": "flag:it"
+  },
+  {
+   "id": "u2",
+   "kind": "text",
+   "role": "unit",
+   "text": "% of debt by remaining maturity",
+   "slot": "u2"
+  },
+  {
+   "id": "m2",
+   "kind": "viz",
+   "role": "secondary",
+   "slot": "m2",
+   "emphasis": "ds.it.rmd_le1",
+   "request": {
+    "intent": "composition",
+    "family": "column",
+    "subtype": "percent",
+    "datasets": [
+     "ds.it.rmd_le1",
+     "ds.it.rmd_1_5",
+     "ds.it.rmd_5_10",
+     "ds.it.rmd_10_30",
+     "ds.it.rmd_gt30"
+    ]
+   }
+  },
+  {
+   "id": "source",
+   "kind": "text",
+   "role": "source",
+   "text": "Source: Eurostat (gov_10dd_edpt1, gov_10dd_rmd; retrieved 2026-11-12). Values verified by independent re-fetch."
+  }
+ ],
+ "rationale": [
+  "V04 stacked columns (T06) for levels with totals; 100% stacked (T05 variant) for the shift in shares",
+  "Small multiples of five lines would hide that the parts add to the whole"
+ ],
+ "tone": "dark"
+}

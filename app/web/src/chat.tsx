@@ -284,7 +284,15 @@ function GuidanceTool(props: any) {
   if (!r) return <Running what="Retrieving design knowledge" />
   if (r.kind !== 'design_guidance') return <ErrorNote r={r} />
   return <details className="small" data-design-guidance><summary className="muted">Design Skill: {r.cards.map((c: any) => `${c.id} ${c.name}`).join(' · ')}</summary>
-    {r.cards.map((c: any) => <div key={c.id} className="muted"><b>{c.id}</b> {c.name}</div>)}</details>
+    {r.cards.map((c: any) => <div key={c.id} className="muted"><b>{c.id}</b> {c.name}</div>)}
+    {(r.layouts ?? []).map((l: any) => <div key={l.id} className="muted" data-layout={l.id}>Layout <b>{l.id}</b> {l.name}: {l.why}</div>)}</details>
+}
+
+function LayoutGuideTool(props: any) {
+  const r = parse(props.result)
+  if (!r) return <Running what="Reading the layout's guide" />
+  if (r.kind !== 'layout_guide') return <ErrorNote r={r} />
+  return <div className="muted small" data-layout-guide={r.layout}>{r.summary}</div>
 }
 
 /** A slide plan written by the AI from the Skill's cards: assets loaded, figures resolved from evidence and validated
@@ -325,7 +333,7 @@ function ProfileTool(props: any) {
 }
 
 const Fallback = (p: any) => <div className="muted small">tool {p.toolName}</div>
-const tools = { by_name: { compose_deck: DeckTool, add_comparison: SeriesTool, rewrite_text: RewriteTool, layout_suggestion: LayoutTool, start_research: ResearchTool, propose_visual: VisualTool, change_visual: ChangeVisualTool, design_slide: DesignTool, set_design_profile: ProfileTool, design_guidance: GuidanceTool, plan_slide: PlanTool }, Fallback }
+const tools = { by_name: { compose_deck: DeckTool, add_comparison: SeriesTool, rewrite_text: RewriteTool, layout_suggestion: LayoutTool, start_research: ResearchTool, propose_visual: VisualTool, change_visual: ChangeVisualTool, design_slide: DesignTool, set_design_profile: ProfileTool, design_guidance: GuidanceTool, layout_guide: LayoutGuideTool, plan_slide: PlanTool }, Fallback }
 
 const UserMessage = () => <MessagePrimitive.Root className="msg-user"><MessagePrimitive.Parts components={{ Text }} /></MessagePrimitive.Root>
 function AssistantMessage() {

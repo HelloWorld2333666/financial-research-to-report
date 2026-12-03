@@ -1,0 +1,119 @@
+{
+ "id": "v4-slope",
+ "objective": "Show which countries cut debt since 2019 and which added it",
+ "claim": "France's debt ratio rose {{change ds.fr.debt 2019 2025}} since 2019, while Portugal and Greece cut theirs by {{change ds.pt.debt 2019 2025 abs}} and {{change ds.el.debt 2019 2025 abs}}",
+ "density": "medium",
+ "composition": {
+  "kind": "columns",
+  "params": {
+   "columns": [
+    {
+     "span": 8,
+     "slots": [
+      "ex1",
+      "u1",
+      "m1"
+     ]
+    },
+    {
+     "span": 4,
+     "slots": [
+      "l1",
+      "l2",
+      "l3"
+     ]
+    }
+   ],
+   "dividers": true
+  }
+ },
+ "objects": [
+  {
+   "id": "headline",
+   "kind": "text",
+   "role": "headline",
+   "text": "France's debt ratio rose {{change ds.fr.debt 2019 2025}} since 2019, while Portugal and Greece cut theirs by {{change ds.pt.debt 2019 2025 abs}} and {{change ds.el.debt 2019 2025 abs}}"
+  },
+  {
+   "id": "ex1",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "Gross debt, 2019 and 2025",
+   "slot": "ex1"
+  },
+  {
+   "id": "u1",
+   "kind": "text",
+   "role": "unit",
+   "text": "% of GDP",
+   "slot": "u1"
+  },
+  {
+   "id": "m1",
+   "kind": "viz",
+   "role": "primary",
+   "slot": "m1",
+   "emphasis": "ds.fr.debt",
+   "draw": {
+    "annotate": "change",
+    "flags": true
+   },
+   "request": {
+    "intent": "change",
+    "family": "slope",
+    "datasets": [
+     "ds.el.debt",
+     "ds.it.debt",
+     "ds.fr.debt",
+     "ds.pt.debt",
+     "ds.be.debt",
+     "ds.es.debt",
+     "ds.de.debt"
+    ],
+    "between": [
+     "2019",
+     "2025"
+    ]
+   }
+  },
+  {
+   "id": "l1",
+   "kind": "text",
+   "role": "lead",
+   "slot": "l1",
+   "text": {
+    "lead": "France.",
+    "text": "From {{num ds.fr.debt 2019}} to {{num ds.fr.debt 2025}}: now above Portugal, which was well above it in 2019."
+   }
+  },
+  {
+   "id": "l2",
+   "kind": "text",
+   "role": "lead",
+   "slot": "l2",
+   "text": {
+    "lead": "Portugal and Greece.",
+    "text": "The two largest reductions, to {{num ds.pt.debt 2025}} and {{num ds.el.debt 2025}}."
+   }
+  },
+  {
+   "id": "l3",
+   "kind": "text",
+   "role": "lead",
+   "slot": "l3",
+   "text": {
+    "lead": "Italy.",
+    "text": "Roughly flat, at {{num ds.it.debt 2025}}."
+   }
+  },
+  {
+   "id": "source",
+   "kind": "text",
+   "role": "source",
+   "text": "Source: Eurostat (gov_10dd_edpt1, gov_10a_main, irt_lt_mcby_a; retrieved 2026-11-12). Values verified by independent re-fetch."
+  }
+ ],
+ "rationale": [
+  "V06 slope: the claim is about direction and crossing between two dates; a dumbbell would hide that France crossed Portugal"
+ ]
+}

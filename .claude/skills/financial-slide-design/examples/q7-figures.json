@@ -1,0 +1,78 @@
+{
+ "id": "q7-figures",
+ "objective": "x",
+ "claim": "France owes more than in 2019, and pays more for it",
+ "tone": "dark",
+ "composition": {
+  "kind": "figures",
+  "params": {}
+ },
+ "objects": [
+  {
+   "id": "headline",
+   "kind": "text",
+   "role": "headline",
+   "text": "France owes more than in 2019, and pays more for it"
+  },
+  {
+   "id": "q",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "Where do French public finances stand?"
+  },
+  {
+   "id": "u",
+   "kind": "text",
+   "role": "unit",
+   "text": "2025, with 2019 for comparison"
+  },
+  {
+   "id": "k1",
+   "kind": "kpi",
+   "variant": "stat",
+   "value": "{{num ds.fr.debt 2025}}",
+   "label": "Government debt, share of GDP",
+   "context": "It was {{num ds.fr.debt 2019}} in 2019."
+  },
+  {
+   "id": "k2",
+   "kind": "kpi",
+   "variant": "stat",
+   "value": "{{num ds.fr.interest 2025}}",
+   "label": "Interest bill, share of GDP",
+   "context": "It was {{num ds.fr.interest 2019}} in 2019."
+  },
+  {
+   "id": "k3",
+   "kind": "kpi",
+   "variant": "stat",
+   "value": "{{num ds.fr.deficit 2025}}",
+   "label": "Budget balance, share of GDP",
+   "context": "It was {{num ds.fr.deficit 2019}} in 2019."
+  },
+  {
+   "id": "k4",
+   "kind": "kpi",
+   "variant": "stat",
+   "value": "{{num ds.fr.rmd_le1 2025}}",
+   "label": "Debt due within a year, share of GDP",
+   "context": "It was {{num ds.fr.rmd_le1 2020}} in 2020."
+  },
+  {
+   "id": "art",
+   "kind": "image",
+   "role": "photo",
+   "asset": "commons:Frankfurt Skyline at night (Unsplash).jpg",
+   "focus": [
+    0.6,
+    0.5
+   ]
+  },
+  {
+   "id": "source",
+   "kind": "text",
+   "role": "source",
+   "text": "Source: Eurostat (gov_10dd_edpt1, gov_10a_main, gov_10dd_rmd; retrieved 2026-11-12). Values verified by independent re-fetch."
+  }
+ ]
+}

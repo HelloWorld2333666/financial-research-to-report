@@ -1,0 +1,215 @@
+{
+ "id": "x10-stages",
+ "objective": "Describe a debt cycle in stages",
+ "claim": "A debt cycle moves through four stages; markets react most at the peak",
+ "composition": {
+  "kind": "stages",
+  "params": {
+   "curve": "rise-fall"
+  }
+ },
+ "objects": [
+  {
+   "id": "headline",
+   "kind": "text",
+   "role": "headline",
+   "text": "A debt cycle moves through four stages; markets react most at the peak"
+  },
+  {
+   "id": "s1",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "Build-up",
+   "step": {
+    "k": 1,
+    "icon": "ph-trend-up"
+   }
+  },
+  {
+   "id": "s1r0",
+   "kind": "text",
+   "role": "lead",
+   "text": {
+    "lead": "Debt.",
+    "text": "Rising fast"
+   },
+   "step": {
+    "k": 1
+   }
+  },
+  {
+   "id": "s1r1",
+   "kind": "text",
+   "role": "lead",
+   "text": {
+    "lead": "Rates.",
+    "text": "Low"
+   },
+   "step": {
+    "k": 1
+   }
+  },
+  {
+   "id": "s1r2",
+   "kind": "text",
+   "role": "lead",
+   "text": {
+    "lead": "Market mood.",
+    "text": "Calm"
+   },
+   "step": {
+    "k": 1
+   }
+  },
+  {
+   "id": "s2",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "Peak",
+   "step": {
+    "k": 2,
+    "icon": "ph-chart-line-up"
+   }
+  },
+  {
+   "id": "s2r0",
+   "kind": "text",
+   "role": "lead",
+   "text": {
+    "lead": "Debt.",
+    "text": "Highest"
+   },
+   "step": {
+    "k": 2
+   }
+  },
+  {
+   "id": "s2r1",
+   "kind": "text",
+   "role": "lead",
+   "text": {
+    "lead": "Rates.",
+    "text": "Rising"
+   },
+   "step": {
+    "k": 2
+   }
+  },
+  {
+   "id": "s2r2",
+   "kind": "text",
+   "role": "lead",
+   "text": {
+    "lead": "Market mood.",
+    "text": "Nervous"
+   },
+   "step": {
+    "k": 2
+   }
+  },
+  {
+   "id": "s3",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "Consolidation",
+   "step": {
+    "k": 3,
+    "icon": "ph-wrench"
+   }
+  },
+  {
+   "id": "s3r0",
+   "kind": "text",
+   "role": "lead",
+   "text": {
+    "lead": "Debt.",
+    "text": "Stabilising"
+   },
+   "step": {
+    "k": 3
+   }
+  },
+  {
+   "id": "s3r1",
+   "kind": "text",
+   "role": "lead",
+   "text": {
+    "lead": "Rates.",
+    "text": "High"
+   },
+   "step": {
+    "k": 3
+   }
+  },
+  {
+   "id": "s3r2",
+   "kind": "text",
+   "role": "lead",
+   "text": {
+    "lead": "Market mood.",
+    "text": "Watchful"
+   },
+   "step": {
+    "k": 3
+   }
+  },
+  {
+   "id": "s4",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "Recovery",
+   "step": {
+    "k": 4,
+    "icon": "ph-plant"
+   }
+  },
+  {
+   "id": "s4r0",
+   "kind": "text",
+   "role": "lead",
+   "text": {
+    "lead": "Debt.",
+    "text": "Falling"
+   },
+   "step": {
+    "k": 4
+   }
+  },
+  {
+   "id": "s4r1",
+   "kind": "text",
+   "role": "lead",
+   "text": {
+    "lead": "Rates.",
+    "text": "Easing"
+   },
+   "step": {
+    "k": 4
+   }
+  },
+  {
+   "id": "s4r2",
+   "kind": "text",
+   "role": "lead",
+   "text": {
+    "lead": "Market mood.",
+    "text": "Confident"
+   },
+   "step": {
+    "k": 4
+   }
+  },
+  {
+   "id": "tl",
+   "kind": "text",
+   "role": "label",
+   "text": "Time"
+  },
+  {
+   "id": "source",
+   "kind": "text",
+   "role": "source",
+   "text": "Conceptual illustration; the curve is a shape, not data."
+  }
+ ]
+}

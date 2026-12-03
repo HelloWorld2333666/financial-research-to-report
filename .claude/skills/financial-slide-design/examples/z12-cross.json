@@ -1,0 +1,156 @@
+{
+ "id": "z12-cross",
+ "objective": "x",
+ "claim": "Five of these eleven governments owe more than a year of national output",
+ "tone": "dark",
+ "composition": {
+  "kind": "columns",
+  "params": {
+   "columns": [
+    {
+     "span": 7,
+     "slots": [
+      "e1",
+      "m1"
+     ]
+    },
+    {
+     "span": 5,
+     "slots": [
+      "e2",
+      "u2",
+      "m2"
+     ]
+    }
+   ]
+  }
+ },
+ "objects": [
+  {
+   "id": "headline",
+   "kind": "text",
+   "role": "headline",
+   "text": "Five of these eleven governments owe more than a year of national output"
+  },
+  {
+   "id": "e1",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "Government debt against GDP, 2025",
+   "slot": "e1"
+  },
+  {
+   "id": "map",
+   "kind": "map",
+   "role": "primary",
+   "slot": "m1",
+   "map": {
+    "theme": "dark",
+    "view": [
+     -38,
+     34,
+     48,
+     70.5
+    ],
+    "regions": [
+     {
+      "geo": "GR",
+      "tone": "focus"
+     },
+     {
+      "geo": "IT",
+      "tone": "focus"
+     },
+     {
+      "geo": "FR",
+      "tone": "focus"
+     },
+     {
+      "geo": "BE",
+      "tone": "focus"
+     },
+     {
+      "geo": "ES",
+      "tone": "focus"
+     },
+     {
+      "geo": "PT",
+      "tone": "mid"
+     },
+     {
+      "geo": "FI",
+      "tone": "mid"
+     },
+     {
+      "geo": "AT",
+      "tone": "mid"
+     },
+     {
+      "geo": "DE",
+      "tone": "mid"
+     },
+     {
+      "geo": "NL",
+      "tone": "mid"
+     },
+     {
+      "geo": "IE",
+      "tone": "mid"
+     }
+    ],
+    "legend": [
+     {
+      "tone": "focus",
+      "text": "Debt larger than GDP"
+     },
+     {
+      "tone": "mid",
+      "text": "Debt smaller than GDP"
+     }
+    ],
+    "legendAt": "top-left"
+   }
+  },
+  {
+   "id": "e2",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "Four examples, 2025",
+   "slot": "e2"
+  },
+  {
+   "id": "u2",
+   "kind": "text",
+   "role": "unit",
+   "text": "% of GDP",
+   "slot": "u2"
+  },
+  {
+   "id": "m2",
+   "kind": "viz",
+   "role": "secondary",
+   "slot": "m2",
+   "draw": {
+    "form": "cross",
+    "flags": false
+   },
+   "request": {
+    "intent": "ranking",
+    "family": "bar",
+    "at": "2025",
+    "datasets": [
+     "ds.el.debt",
+     "ds.it.debt",
+     "ds.ie.debt",
+     "ds.de.debt"
+    ]
+   }
+  },
+  {
+   "id": "source",
+   "kind": "text",
+   "role": "source",
+   "text": "Source: Eurostat (gov_10dd_edpt1; retrieved 2026-11-12). Values verified by independent re-fetch."
+  }
+ ]
+}

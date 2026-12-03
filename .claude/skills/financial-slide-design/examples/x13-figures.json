@@ -1,0 +1,168 @@
+{
+ "id": "x13-figures",
+ "objective": "List the headline figures",
+ "claim": "Three G7 governments now spend more than a twentieth of their revenue on net interest; France is close behind",
+ "tone": "dark",
+ "composition": {
+  "kind": "columns",
+  "params": {
+   "columns": [
+    {
+     "span": 8,
+     "slots": [
+      "mq",
+      "mx"
+     ]
+    },
+    {
+     "span": 4,
+     "slots": [
+      "ph"
+     ]
+    }
+   ],
+   "matrix": {
+    "widths": [
+     1,
+     3
+    ],
+    "header": false,
+    "figure": "large"
+   }
+  }
+ },
+ "objects": [
+  {
+   "id": "headline",
+   "kind": "text",
+   "role": "headline",
+   "text": "Three G7 governments now spend more than a twentieth of their revenue on net interest; France is close behind"
+  },
+  {
+   "id": "k0",
+   "kind": "kpi",
+   "variant": "stat",
+   "slot": "mx",
+   "value": "{{num ds.us.interest_rev 2026}}",
+   "label": "United States",
+   "cell": {
+    "r": 0,
+    "c": 0
+   }
+  },
+  {
+   "id": "t0",
+   "kind": "text",
+   "role": "cell",
+   "slot": "mx",
+   "text": "The largest share in the G7: more than a tenth of revenue.",
+   "cell": {
+    "r": 0,
+    "c": 1
+   }
+  },
+  {
+   "id": "k1",
+   "kind": "kpi",
+   "variant": "stat",
+   "slot": "mx",
+   "value": "{{num ds.it.interest_rev 2026}}",
+   "label": "Italy",
+   "cell": {
+    "r": 1,
+    "c": 0
+   }
+  },
+  {
+   "id": "t1",
+   "kind": "text",
+   "role": "cell",
+   "slot": "mx",
+   "text": "Up from {{num ds.it.interest_rev 2019}} in 2019.",
+   "cell": {
+    "r": 1,
+    "c": 1
+   }
+  },
+  {
+   "id": "k2",
+   "kind": "kpi",
+   "variant": "stat",
+   "slot": "mx",
+   "value": "{{num ds.gb.interest_rev 2026}}",
+   "label": "United Kingdom",
+   "cell": {
+    "r": 2,
+    "c": 0
+   }
+  },
+  {
+   "id": "t2",
+   "kind": "text",
+   "role": "cell",
+   "slot": "mx",
+   "text": "Up from {{num ds.gb.interest_rev 2019}} in 2019.",
+   "cell": {
+    "r": 2,
+    "c": 1
+   }
+  },
+  {
+   "id": "k3",
+   "kind": "kpi",
+   "variant": "stat",
+   "slot": "mx",
+   "value": "{{num ds.fr.interest_rev 2026}}",
+   "label": "France",
+   "cell": {
+    "r": 3,
+    "c": 0
+   }
+  },
+  {
+   "id": "t3",
+   "kind": "text",
+   "role": "cell",
+   "slot": "mx",
+   "text": "Up from {{num ds.fr.interest_rev 2019}} in 2019.",
+   "cell": {
+    "r": 3,
+    "c": 1
+   }
+  },
+  {
+   "id": "art",
+   "kind": "image",
+   "role": "photo",
+   "slot": "ph",
+   "asset": "commons:Us-treasury-building.jpg",
+   "focus": [
+    0.6,
+    0.5
+   ],
+   "treatment": [
+    "duotone"
+   ]
+  },
+  {
+   "id": "q",
+   "kind": "text",
+   "role": "exhibit",
+   "slot": "mq",
+   "text": "Net interest paid, 2026"
+  },
+  {
+   "id": "qu",
+   "kind": "text",
+   "role": "unit",
+   "slot": "mq",
+   "text": "% of general government revenue"
+  },
+  {
+   "id": "source",
+   "kind": "text",
+   "role": "source",
+   "text": "Source: IMF World Economic Outlook, October 2026 (SDMX API, retrieved 2026-12-01); 2026 is an IMF projection. Values verified by independent re-fetch."
+  }
+ ]
+}

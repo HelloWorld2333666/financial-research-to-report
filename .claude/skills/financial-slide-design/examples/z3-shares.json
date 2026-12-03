@@ -1,0 +1,183 @@
+{
+ "id": "z3-shares",
+ "objective": "x",
+ "claim": "A far smaller share of Greece's debt is due within a year",
+ "composition": {
+  "kind": "columns",
+  "params": {
+   "columns": [
+    {
+     "span": 8,
+     "slots": [
+      "e",
+      "u",
+      "m"
+     ]
+    },
+    {
+     "span": 4,
+     "slots": [
+      "ki",
+      "l1",
+      "l2",
+      "l3",
+      "l4",
+      "l5"
+     ],
+     "tint": true
+    }
+   ]
+  }
+ },
+ "objects": [
+  {
+   "id": "headline",
+   "kind": "text",
+   "role": "headline",
+   "text": "A far smaller share of Greece's debt is due within a year"
+  },
+  {
+   "id": "e",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "Government debt by years to maturity, 2025",
+   "slot": "e"
+  },
+  {
+   "id": "u",
+   "kind": "text",
+   "role": "unit",
+   "text": "% of total",
+   "slot": "u"
+  },
+  {
+   "id": "m",
+   "kind": "viz",
+   "role": "primary",
+   "slot": "m",
+   "draw": {
+    "flags": true
+   },
+   "request": {
+    "intent": "maturity",
+    "family": "bar",
+    "subtype": "percent",
+    "at": "2025",
+    "datasets": [
+     "ds.pt.rmd_le1",
+     "ds.pt.rmd_1_5",
+     "ds.pt.rmd_5_10",
+     "ds.pt.rmd_10_30",
+     "ds.pt.rmd_gt30",
+     "ds.ie.rmd_le1",
+     "ds.ie.rmd_1_5",
+     "ds.ie.rmd_5_10",
+     "ds.ie.rmd_10_30",
+     "ds.ie.rmd_gt30",
+     "ds.it.rmd_le1",
+     "ds.it.rmd_1_5",
+     "ds.it.rmd_5_10",
+     "ds.it.rmd_10_30",
+     "ds.it.rmd_gt30",
+     "ds.fr.rmd_le1",
+     "ds.fr.rmd_1_5",
+     "ds.fr.rmd_5_10",
+     "ds.fr.rmd_10_30",
+     "ds.fr.rmd_gt30",
+     "ds.at.rmd_le1",
+     "ds.at.rmd_1_5",
+     "ds.at.rmd_5_10",
+     "ds.at.rmd_10_30",
+     "ds.at.rmd_gt30",
+     "ds.es.rmd_le1",
+     "ds.es.rmd_1_5",
+     "ds.es.rmd_5_10",
+     "ds.es.rmd_10_30",
+     "ds.es.rmd_gt30",
+     "ds.be.rmd_le1",
+     "ds.be.rmd_1_5",
+     "ds.be.rmd_5_10",
+     "ds.be.rmd_10_30",
+     "ds.be.rmd_gt30",
+     "ds.el.rmd_le1",
+     "ds.el.rmd_1_5",
+     "ds.el.rmd_5_10",
+     "ds.el.rmd_10_30",
+     "ds.el.rmd_gt30"
+    ]
+   }
+  },
+  {
+   "id": "ki",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "What each group means",
+   "slot": "ki"
+  },
+  {
+   "id": "l1",
+   "kind": "text",
+   "role": "lead",
+   "text": {
+    "lead": "Due within a year",
+    "text": "Must be repaid or replaced first."
+   },
+   "slot": "l1",
+   "card": 0
+  },
+  {
+   "id": "l2",
+   "kind": "text",
+   "role": "lead",
+   "text": {
+    "lead": "One to five years",
+    "text": "The next debt to fall due."
+   },
+   "slot": "l2",
+   "card": 1
+  },
+  {
+   "id": "l3",
+   "kind": "text",
+   "role": "lead",
+   "text": {
+    "lead": "Five to ten years",
+    "text": "Not due for at least five years."
+   },
+   "slot": "l3",
+   "card": 2
+  },
+  {
+   "id": "l4",
+   "kind": "text",
+   "role": "lead",
+   "text": {
+    "lead": "Ten to thirty years",
+    "text": "Not due for at least ten years."
+   },
+   "slot": "l4",
+   "card": 3
+  },
+  {
+   "id": "l5",
+   "kind": "text",
+   "role": "lead",
+   "text": {
+    "lead": "Over thirty years",
+    "text": "Greece has by far the largest share."
+   },
+   "slot": "l5",
+   "card": 4
+  },
+  {
+   "id": "source",
+   "kind": "text",
+   "role": "source",
+   "text": "Source: Eurostat (gov_10dd_rmd; retrieved 2026-11-12). Values verified by independent re-fetch."
+  }
+ ],
+ "techniques": [
+  "T05"
+ ],
+ "choice": "Shares of a whole by country"
+}

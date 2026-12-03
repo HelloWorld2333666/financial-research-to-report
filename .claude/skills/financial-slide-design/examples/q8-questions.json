@@ -1,0 +1,120 @@
+{
+ "id": "q8-questions",
+ "objective": "x",
+ "claim": "How ready is a country to refinance its debt?",
+ "composition": {
+  "kind": "questions",
+  "params": {
+   "tag": "Not exhaustive"
+  }
+ },
+ "objects": [
+  {
+   "id": "headline",
+   "kind": "text",
+   "role": "headline",
+   "text": "How ready is a country to refinance its debt?"
+  },
+  {
+   "id": "core",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "Weak answers raise the cost of new debt"
+  },
+  {
+   "id": "t1",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "Timing",
+   "step": {
+    "k": 1,
+    "icon": "ph-calendar"
+   }
+  },
+  {
+   "id": "b1",
+   "kind": "text",
+   "role": "body",
+   "text": "How much debt falls due soon?",
+   "step": {
+    "k": 1
+   }
+  },
+  {
+   "id": "t2",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "Buyers",
+   "step": {
+    "k": 2,
+    "icon": "ph-users"
+   }
+  },
+  {
+   "id": "b2",
+   "kind": "text",
+   "role": "body",
+   "text": "Who buys the new bonds?",
+   "step": {
+    "k": 2
+   }
+  },
+  {
+   "id": "t3",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "Price",
+   "step": {
+    "k": 3,
+    "icon": "ph-percent"
+   }
+  },
+  {
+   "id": "b3",
+   "kind": "text",
+   "role": "body",
+   "text": "How much would new debt cost?",
+   "step": {
+    "k": 3
+   }
+  },
+  {
+   "id": "t4",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "Budget",
+   "step": {
+    "k": 4,
+    "icon": "ph-scales"
+   }
+  },
+  {
+   "id": "b4",
+   "kind": "text",
+   "role": "body",
+   "text": "Can the budget absorb it?",
+   "step": {
+    "k": 4
+   }
+  },
+  {
+   "id": "t5",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "Trust",
+   "step": {
+    "k": 5,
+    "icon": "ph-handshake"
+   }
+  },
+  {
+   "id": "b5",
+   "kind": "text",
+   "role": "body",
+   "text": "Do lenders believe the plan?",
+   "step": {
+    "k": 5
+   }
+  }
+ ]
+}

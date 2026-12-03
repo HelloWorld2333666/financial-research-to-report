@@ -1,0 +1,116 @@
+{
+ "id": "v2-short-debt",
+ "objective": "Compare how much of each country's debt falls due within a year",
+ "claim": "Italy refinances a larger share of its debt within a year than France",
+ "density": "low",
+ "composition": {
+  "kind": "columns",
+  "params": {
+   "columns": [
+    {
+     "span": 6,
+     "slots": [
+      "ex1",
+      "u1",
+      "m1"
+     ]
+    },
+    {
+     "span": 6,
+     "slots": [
+      "ex2",
+      "u2",
+      "m2"
+     ]
+    }
+   ],
+   "dividers": true
+  }
+ },
+ "objects": [
+  {
+   "id": "headline",
+   "kind": "text",
+   "role": "headline",
+   "text": "Italy refinances a larger share of its debt within a year than France"
+  },
+  {
+   "id": "ex1",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "France",
+   "slot": "ex1",
+   "mark": "flag:fr"
+  },
+  {
+   "id": "u1",
+   "kind": "text",
+   "role": "unit",
+   "text": "Debt by remaining maturity, 2025, % of GDP and share",
+   "slot": "u1"
+  },
+  {
+   "id": "m1",
+   "kind": "viz",
+   "role": "primary",
+   "slot": "m1",
+   "emphasis": "ds.fr.rmd_le1",
+   "request": {
+    "intent": "maturity",
+    "family": "doughnut",
+    "at": "2025",
+    "datasets": [
+     "ds.fr.rmd_le1",
+     "ds.fr.rmd_1_5",
+     "ds.fr.rmd_5_10",
+     "ds.fr.rmd_10_30",
+     "ds.fr.rmd_gt30"
+    ]
+   }
+  },
+  {
+   "id": "ex2",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "Italy",
+   "slot": "ex2",
+   "mark": "flag:it"
+  },
+  {
+   "id": "u2",
+   "kind": "text",
+   "role": "unit",
+   "text": "Same measure, 2025",
+   "slot": "u2"
+  },
+  {
+   "id": "m2",
+   "kind": "viz",
+   "role": "secondary",
+   "slot": "m2",
+   "emphasis": "ds.it.rmd_le1",
+   "request": {
+    "intent": "maturity",
+    "family": "doughnut",
+    "at": "2025",
+    "datasets": [
+     "ds.it.rmd_le1",
+     "ds.it.rmd_1_5",
+     "ds.it.rmd_5_10",
+     "ds.it.rmd_10_30",
+     "ds.it.rmd_gt30"
+    ]
+   }
+  },
+  {
+   "id": "source",
+   "kind": "text",
+   "role": "source",
+   "text": "Source: Eurostat (gov_10dd_edpt1, gov_10dd_rmd; retrieved 2026-11-12). Values verified by independent re-fetch."
+  }
+ ],
+ "rationale": [
+  "V01 donut pair (T02): the claim is a share of a whole compared across two countries; the central figure carries it",
+  "A ranked bar of the share would lose the rest of the ladder"
+ ]
+}

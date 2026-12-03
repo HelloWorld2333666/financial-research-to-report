@@ -26,6 +26,12 @@ should normally use:
 | **Radial hub** | `composition: {kind: hub}`; centre `spoke: {k: 0, icon}`; satellites `spoke: {k, icon}` with title and text | levers, drivers, pillars around one subject |
 | **Stage columns with a curve** | `composition: {kind: stages, params: {curve: rise-fall}}`; per stage `step: {k, icon}` header + `lead` rows | cycles and life cycles described in words |
 | **Roadmap** | `composition: {kind: roadmap, params: {periods}}`; phases `step`; tasks `task: {row, from, to}` | reform plans, issuance calendars, programmes |
+| **Driver tree** | `kind: tree`; texts or kpis with `branch: {id, parent?}` | what a figure is made of |
+| **Building-block pyramid** | `composition: {kind: pyramid}`; `exhibit` texts with `step: {k}` as the row, apex first | foundations that support a goal |
+| **Contents page** | `kind: contents, params: {current}`; one `exhibit` per `step` | openers; repeat with the current section lit |
+| **Numbered columns** | `kind: numbered`; `exhibit` + `body` per `step`; `params: {rows: true}` gives full-width rows that fill the page (prefer it for short texts) | three to five parallel points |
+| **Winding path, actor network, dark numbered list** | `kind: path`, `network`, `levers` (see `PG-pages.md`) | a four-step story; who does what to whom; three to six questions or levers |
+| **Caveat tag** | any composition with a title: `params: {tag: "Illustrative"}` (words only) | concepts and partial lists |
 | **Process timeline** | `composition: {kind: process}`; per step an `exhibit` text and a `body` text with `step: {k, icon}` (icon on one of them) | method, workflow, roadmap with three to six steps |
 
 ## Panels and annotation
@@ -46,6 +52,8 @@ should normally use:
 | **Ring gauges** | `bar` request of percentages + `draw: {form: rings}` | one share per entity, two to ten entities |
 | **Proportional squares** | `bar` + `draw: {form: squares}` | a few magnitudes compared by area |
 | **Nested circles** | two-period `dumbbell` + `draw: {form: nested}` | growth between two dates, with the ratio |
+| **Stacked area** | stacked or 100% `column` over time + `draw: {form: area}` | how the parts of a whole shift over time |
+| **Then-and-now scatter** | two-period `dumbbell` + `draw: {form: quadrant}` | who rose and who fell, against the line of no change |
 | **Donut with centre figure** | `doughnut` + `emphasis` | one focus share of a whole |
 
 ## Maps and icons
@@ -63,12 +71,10 @@ should normally use:
 
 `place`: right, left, corner, corner-tl, top or full. Decoration carries no data. Keep it to covers, dividers and closings, or one quiet corner of an analytical page.
 
-**Status:** all devices above are built and tested, and validated on G7 and euro-area data (2 December 2026).
+**Status:** all devices above are built and rendered on G7 and euro-area data (2 December 2026). Built does not mean finished:
+`LM-learning.md` lists the faults still open on the scatter, numbered columns, contents, pyramid and tree pages.
 
 **Not yet built:**
-- radial quarter framework;
-- hexagon label grid;
-- S-curve with stage columns;
 - down-arrow survey shares;
 - mini-sketch scenario grid;
 - chevron header banners;

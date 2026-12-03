@@ -1,0 +1,126 @@
+{
+ "id": "q3-half",
+ "objective": "x",
+ "claim": "About a quarter of Portuguese and Irish debt is due within a year",
+ "composition": {
+  "kind": "columns",
+  "params": {
+   "columns": [
+    {
+     "span": 8,
+     "slots": [
+      "e",
+      "u",
+      "m"
+     ]
+    },
+    {
+     "span": 4,
+     "slots": [
+      "ki",
+      "l0",
+      "l1"
+     ],
+     "tint": true
+    }
+   ]
+  }
+ },
+ "objects": [
+  {
+   "id": "headline",
+   "kind": "text",
+   "role": "headline",
+   "text": "About a quarter of Portuguese and Irish debt is due within a year"
+  },
+  {
+   "id": "e",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "Share of debt due within a year, 2025",
+   "slot": "e"
+  },
+  {
+   "id": "u",
+   "kind": "text",
+   "role": "unit",
+   "text": "% of total",
+   "slot": "u"
+  },
+  {
+   "id": "m",
+   "kind": "viz",
+   "role": "primary",
+   "slot": "m",
+   "emphasis": "ds.fr.rmd_le1",
+   "draw": {
+    "form": "halfgauge"
+   },
+   "request": {
+    "intent": "maturity",
+    "family": "bar",
+    "subtype": "percent",
+    "at": "2025",
+    "datasets": [
+     "ds.pt.rmd_le1",
+     "ds.pt.rmd_1_5",
+     "ds.pt.rmd_5_10",
+     "ds.pt.rmd_10_30",
+     "ds.pt.rmd_gt30",
+     "ds.ie.rmd_le1",
+     "ds.ie.rmd_1_5",
+     "ds.ie.rmd_5_10",
+     "ds.ie.rmd_10_30",
+     "ds.ie.rmd_gt30",
+     "ds.it.rmd_le1",
+     "ds.it.rmd_1_5",
+     "ds.it.rmd_5_10",
+     "ds.it.rmd_10_30",
+     "ds.it.rmd_gt30",
+     "ds.fr.rmd_le1",
+     "ds.fr.rmd_1_5",
+     "ds.fr.rmd_5_10",
+     "ds.fr.rmd_10_30",
+     "ds.fr.rmd_gt30"
+    ]
+   }
+  },
+  {
+   "id": "ki",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "What stands out",
+   "slot": "ki"
+  },
+  {
+   "id": "l0",
+   "kind": "text",
+   "role": "lead",
+   "text": {
+    "lead": "Portugal and Ireland have the most.",
+    "text": "About a quarter of their debt is due within a year."
+   },
+   "slot": "l0"
+  },
+  {
+   "id": "l1",
+   "kind": "text",
+   "role": "lead",
+   "text": {
+    "lead": "France has the smallest share of the four.",
+    "text": "About a sixth of its debt is due within a year."
+   },
+   "slot": "l1"
+  },
+  {
+   "id": "source",
+   "kind": "text",
+   "role": "source",
+   "text": "Source: Eurostat (gov_10dd_rmd; retrieved 2026-11-12). Values verified by independent re-fetch."
+  }
+ ],
+ "techniques": [
+  "T05"
+ ],
+ "choice": "shares"
+}

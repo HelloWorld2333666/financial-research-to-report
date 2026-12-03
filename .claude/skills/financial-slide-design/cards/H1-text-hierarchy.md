@@ -10,7 +10,7 @@ refs: [u01, u02, u06, u16, u20, u05]
 **Purpose:** make the reading order show what matters.
 
 **Levels:**
-1. **Action title (T79):** one conclusion sentence that states a direction or comparison. *Target:* about 30–36 pt; shorten the sentence before shrinking the type.
+1. **Action title (T79):** one conclusion sentence that states a direction or comparison. *Target:* 24–25 pt on a 7.5-inch page (cover titles about 40 pt); shorten the sentence before shrinking the type.
 2. **Exhibit header (T80):** the sub-finding in bold, with the unit and period on the next line in regular weight at the same size, then a rule or space.
 3. **Commentary:** short blocks opening with a bold lead-in of a few words (words only, no figures in the lead-in).
 4. **Conclusions (T34):** one primary insight in the strongest treatment; supporting observations quieter, smaller or lower. Avoid identical boxes of identical weight.

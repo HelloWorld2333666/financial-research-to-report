@@ -1,0 +1,28 @@
+{
+ "id": "a1-illustrated-cover",
+ "layout": "illustrated-cover",
+ "objective": "Open",
+ "claim": "Who carries the risk when rates rise?",
+ "composition": {
+  "kind": "cover",
+  "params": {
+   "paper": true,
+   "art": "right",
+   "artCols": 6
+  }
+ },
+ "objects": [
+  {
+   "id": "headline",
+   "kind": "text",
+   "role": "headline",
+   "text": "Who carries the risk when rates rise?"
+  },
+  {
+   "id": "art",
+   "kind": "image",
+   "role": "photo",
+   "asset": "art:finance-leaders-rafiki"
+  }
+ ]
+}

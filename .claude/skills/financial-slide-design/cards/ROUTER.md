@@ -16,7 +16,7 @@ Load this card first. It answers **what to consider**; the other cards answer **
 **Each slide:**
 1. **Analyse.** State the claim and its sub-findings. Name the analytical objective or objectives. Read the data profile (shapes, periods, entities, signs, whether values are parts of a whole).
 2. **Shortlist.** Take two or three candidate families per objective from the table below. Drop any candidate that breaks a hard constraint.
-3. **Decide.** Load the candidate family cards (`V…`), pick one per objective, and decide whether combining several adds value.
+3. **Decide.** Run `deck.py layouts "<claim>"` and `deck.py guide <pid> <layout>` (recipe, limits, family card, example). Load the candidate family cards (`V…`), pick one per objective, and decide whether combining several adds value.
 4. **Compose.** Load:
    - the pattern card (`P…`);
    - the modifier, device and anchor cards the design uses;
@@ -26,7 +26,7 @@ Load this card first. It answers **what to consider**; the other cards answer **
    - each region with a role;
    - modifiers and devices anchored to named marks.
 
-   **Until the Stage 4 format extensions exist,** write a frr-design/1 `SlideDesign` and record pattern, roles and card ids in `rationale`.
+   Write it as in `PLANS.md`, with its `layout`, and record pattern, roles and card ids in `rationale`.
 6. **Assets.** List the visual assets the design needs (not optional for covers, dividers, closings, geography and entity comparisons):
    - **imagery** for covers, dividers and closings (S2): a photograph or map of the subject, never a blank field;
    - **a map** when geography is part of the mechanism (V10): routes, chokepoints, exposure by place;
@@ -120,6 +120,11 @@ Every other rule in the cards is practice (P) or judgement (J). Numbers in the c
 | S2 | Imagery and linework | Photos, cutouts, patterns, motifs |
 | C1 | Conventions and mechanical QA | Sources, page numbers, footnotes, caveats |
 | R | Refinement principles R1–R14 | Execution and critique |
+| ST | House style | Every deck (`deck.py start`) |
+| GN | Generalise | Every deck: method from the claim, tested limits |
+| DV | Devices | Every deck: page and exhibit methods with syntax |
+| PG | Page recipes | One recipe per layout (`deck.py guide`) |
+| LM | Learning and finishing | Richness test; past mistakes |
 | DK | Deck | Storyboard, page roles, rhythm |
 
 ## Status vocabulary (used in every card)
@@ -146,6 +151,7 @@ Every other rule in the cards is practice (P) or judgement (J). Numbers in the c
 | Asset | S |
 | Convention | C1 |
 | Principle | R |
+| Style, method, devices, recipes, learning | ST, GN, DV, PG, LM |
 
 Grouping (G1) and text hierarchy (H1) are refinement cards.
 

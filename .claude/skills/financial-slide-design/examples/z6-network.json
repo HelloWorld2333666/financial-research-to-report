@@ -1,0 +1,183 @@
+{
+ "id": "z6-network",
+ "objective": "x",
+ "claim": "Who lends to a government, and who shapes the price",
+ "composition": {
+  "kind": "network",
+  "params": {
+   "tag": "Illustrative",
+   "links": [
+    {
+     "from": "tr",
+     "to": "dl",
+     "label": "Sells new bonds"
+    },
+    {
+     "from": "dl",
+     "to": "iv",
+     "label": "Resell bonds"
+    },
+    {
+     "from": "cb",
+     "to": "iv",
+     "label": "Guides interest rates"
+    },
+    {
+     "from": "cb",
+     "to": "tr",
+     "label": "Keeps its account"
+    }
+   ]
+  }
+ },
+ "objects": [
+  {
+   "id": "headline",
+   "kind": "text",
+   "role": "headline",
+   "text": "Who lends to a government, and who shapes the price"
+  },
+  {
+   "id": "e1",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "The market for government bonds"
+  },
+  {
+   "id": "e2",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "What holds it together"
+  },
+  {
+   "id": "tr",
+   "kind": "text",
+   "role": "body",
+   "text": "Treasury",
+   "step": {
+    "k": 0,
+    "icon": "ph-building"
+   },
+   "spot": {
+    "id": "tr",
+    "x": 0,
+    "y": 0
+   }
+  },
+  {
+   "id": "dl",
+   "kind": "text",
+   "role": "body",
+   "text": "Dealer banks",
+   "step": {
+    "k": 0,
+    "icon": "ph-bank"
+   },
+   "spot": {
+    "id": "dl",
+    "x": 1,
+    "y": 0
+   }
+  },
+  {
+   "id": "cb",
+   "kind": "text",
+   "role": "body",
+   "text": "Central bank",
+   "step": {
+    "k": 0,
+    "icon": "ph-scales"
+   },
+   "spot": {
+    "id": "cb",
+    "x": 0,
+    "y": 1,
+    "outline": true
+   }
+  },
+  {
+   "id": "iv",
+   "kind": "text",
+   "role": "body",
+   "text": "Investors",
+   "step": {
+    "k": 0,
+    "icon": "ph-users"
+   },
+   "spot": {
+    "id": "iv",
+    "x": 1,
+    "y": 1
+   }
+  },
+  {
+   "id": "rt",
+   "kind": "text",
+   "role": "body",
+   "text": "Rating agencies",
+   "step": {
+    "k": 0,
+    "icon": "ph-star-half"
+   },
+   "spot": {
+    "id": "rt",
+    "x": 0.5,
+    "y": 0.47,
+    "outline": true
+   }
+  },
+  {
+   "id": "ts",
+   "kind": "text",
+   "role": "body",
+   "text": "Trust",
+   "step": {
+    "k": 0,
+    "icon": "ph-handshake"
+   },
+   "spot": {
+    "id": "ts",
+    "x": 0,
+    "y": 0,
+    "big": true
+   }
+  },
+  {
+   "id": "pt",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "Key implications",
+   "group": "panel"
+  },
+  {
+   "id": "p1",
+   "kind": "text",
+   "role": "lead",
+   "text": {
+    "lead": "Demand matters.",
+    "text": "A government depends on dealers and investors turning up at each sale."
+   },
+   "group": "panel"
+  },
+  {
+   "id": "p2",
+   "kind": "text",
+   "role": "lead",
+   "text": {
+    "lead": "Price has many causes.",
+    "text": "Rates, ratings and trust all affect what it pays."
+   },
+   "group": "panel"
+  },
+  {
+   "id": "p3",
+   "kind": "text",
+   "role": "lead",
+   "text": {
+    "lead": "Trust links them.",
+    "text": "If it weakens, lenders ask for more."
+   },
+   "group": "panel"
+  }
+ ]
+}

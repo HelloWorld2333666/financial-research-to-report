@@ -1,0 +1,98 @@
+{
+ "id": "x7-process",
+ "objective": "Explain how the figures were produced",
+ "claim": "How the figures in this deck were produced",
+ "composition": {
+  "kind": "process"
+ },
+ "objects": [
+  {
+   "id": "headline",
+   "kind": "text",
+   "role": "headline",
+   "text": "How the figures in this deck were produced"
+  },
+  {
+   "id": "s1t",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "Retrieve",
+   "step": {
+    "k": 1,
+    "icon": "ph-database--duotone"
+   }
+  },
+  {
+   "id": "s1b",
+   "kind": "text",
+   "role": "body",
+   "text": "Datasets come from the IMF World Economic Outlook through its public SDMX interface, by edition.",
+   "step": {
+    "k": 1
+   }
+  },
+  {
+   "id": "s2t",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "Verify",
+   "step": {
+    "k": 2,
+    "icon": "ph-seal-check--duotone"
+   }
+  },
+  {
+   "id": "s2b",
+   "kind": "text",
+   "role": "body",
+   "text": "Every value is fetched a second time and compared before it can appear on a slide.",
+   "step": {
+    "k": 2
+   }
+  },
+  {
+   "id": "s3t",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "Derive",
+   "step": {
+    "k": 3,
+    "icon": "ph-calculator--duotone"
+   }
+  },
+  {
+   "id": "s3b",
+   "kind": "text",
+   "role": "body",
+   "text": "Changes, gaps and shares are computed from the verified values, never typed by hand.",
+   "step": {
+    "k": 3
+   }
+  },
+  {
+   "id": "s4t",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "Check",
+   "step": {
+    "k": 4,
+    "icon": "ph-file-magnifying-glass--duotone"
+   }
+  },
+  {
+   "id": "s4b",
+   "kind": "text",
+   "role": "body",
+   "text": "On export, every figure on every slide is matched against its evidence.",
+   "step": {
+    "k": 4
+   }
+  },
+  {
+   "id": "source",
+   "kind": "text",
+   "role": "source",
+   "text": "Method: the application's evidence core and export checks."
+  }
+ ]
+}

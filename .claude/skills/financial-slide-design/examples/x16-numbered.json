@@ -1,0 +1,102 @@
+{
+ "id": "x16-numbered",
+ "objective": "Four questions to ask about any debt plan",
+ "claim": "Four questions to ask about any debt plan",
+ "composition": {
+  "kind": "numbered",
+  "params": {
+   "tag": "Not exhaustive",
+   "rows": true
+  }
+ },
+ "objects": [
+  {
+   "id": "headline",
+   "kind": "text",
+   "role": "headline",
+   "text": "Four questions to ask about any debt plan"
+  },
+  {
+   "id": "t0",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "Is it clear?",
+   "step": {
+    "k": 1,
+    "icon": "ph-target"
+   }
+  },
+  {
+   "id": "b0",
+   "kind": "text",
+   "role": "body",
+   "text": "Does it name a debt goal, a date and the steps between?",
+   "step": {
+    "k": 1
+   }
+  },
+  {
+   "id": "t1",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "Is it realistic?",
+   "step": {
+    "k": 2,
+    "icon": "ph-chart-line"
+   }
+  },
+  {
+   "id": "b1",
+   "kind": "text",
+   "role": "body",
+   "text": "Do its growth and rate assumptions look cautious next to outside forecasts?",
+   "step": {
+    "k": 2
+   }
+  },
+  {
+   "id": "t2",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "Is it lawful?",
+   "step": {
+    "k": 3,
+    "icon": "ph-gavel"
+   }
+  },
+  {
+   "id": "b2",
+   "kind": "text",
+   "role": "body",
+   "text": "Have the tax and spending measures been passed, or only announced?",
+   "step": {
+    "k": 3
+   }
+  },
+  {
+   "id": "t3",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "Is it checked?",
+   "step": {
+    "k": 4,
+    "icon": "ph-magnifying-glass"
+   }
+  },
+  {
+   "id": "b3",
+   "kind": "text",
+   "role": "body",
+   "text": "Does an independent body review progress and publish what it finds?",
+   "step": {
+    "k": 4
+   }
+  },
+  {
+   "id": "con",
+   "kind": "text",
+   "role": "conclusion",
+   "text": "A plan that fails any one of these four deserves a closer look"
+  }
+ ]
+}

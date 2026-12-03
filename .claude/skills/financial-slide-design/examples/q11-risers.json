@@ -1,0 +1,149 @@
+{
+ "id": "q11-risers",
+ "objective": "x",
+ "claim": "Reforms take longer as they reach further",
+ "composition": {
+  "kind": "risers",
+  "params": {
+   "tag": "Illustrative",
+   "axes": [
+    "Time needed",
+    "Size of the effect"
+   ]
+  }
+ },
+ "objects": [
+  {
+   "id": "headline",
+   "kind": "text",
+   "role": "headline",
+   "text": "Reforms take longer as they reach further"
+  },
+  {
+   "id": "t1",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "Quick fixes",
+   "step": {
+    "k": 1
+   }
+  },
+  {
+   "id": "p1",
+   "kind": "text",
+   "role": "label",
+   "text": "Within one budget",
+   "step": {
+    "k": 1
+   }
+  },
+  {
+   "id": "l10",
+   "kind": "text",
+   "role": "lead",
+   "text": {
+    "lead": "Good:",
+    "text": "starts at once, and voters see it soon."
+   },
+   "step": {
+    "k": 1
+   }
+  },
+  {
+   "id": "l11",
+   "kind": "text",
+   "role": "lead",
+   "text": {
+    "lead": "Limit:",
+    "text": "small, and the next budget can undo it."
+   },
+   "step": {
+    "k": 1
+   }
+  },
+  {
+   "id": "t2",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "New rules",
+   "step": {
+    "k": 2
+   }
+  },
+  {
+   "id": "p2",
+   "kind": "text",
+   "role": "label",
+   "text": "Over a few budgets",
+   "step": {
+    "k": 2
+   }
+  },
+  {
+   "id": "l20",
+   "kind": "text",
+   "role": "lead",
+   "text": {
+    "lead": "Good:",
+    "text": "changes habits across government."
+   },
+   "step": {
+    "k": 2
+   }
+  },
+  {
+   "id": "l21",
+   "kind": "text",
+   "role": "lead",
+   "text": {
+    "lead": "Limit:",
+    "text": "needs new laws and time to settle."
+   },
+   "step": {
+    "k": 2
+   }
+  },
+  {
+   "id": "t3",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "Deep reform",
+   "step": {
+    "k": 3
+   }
+  },
+  {
+   "id": "p3",
+   "kind": "text",
+   "role": "label",
+   "text": "Over many years",
+   "step": {
+    "k": 3
+   }
+  },
+  {
+   "id": "l30",
+   "kind": "text",
+   "role": "lead",
+   "text": {
+    "lead": "Good:",
+    "text": "lasts, and can lift growth."
+   },
+   "step": {
+    "k": 3
+   }
+  },
+  {
+   "id": "l31",
+   "kind": "text",
+   "role": "lead",
+   "text": {
+    "lead": "Limit:",
+    "text": "slow, and hard to agree on."
+   },
+   "step": {
+    "k": 3
+   }
+  }
+ ]
+}

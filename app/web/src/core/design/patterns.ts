@@ -18,7 +18,7 @@ export function patternBox(place: PatternPlace | undefined, W: number, H: number
     case 'corner-tl': return { x: 0, y: 0, w: W * 0.42, h: H * 0.5 }
     case 'top': return { x: 0, y: 0, w: W, h: H * 0.45 }
     case 'full': return { x: 0, y: 0, w: W, h: H }
-    default: return { x: W * 0.55, y: 0, w: W * 0.45, h: H } // clear of a cover title (7 of 12 columns)
+    default: return { x: W * 0.36, y: 0, w: W * 0.64, h: H }
   }
 }
 
@@ -41,10 +41,8 @@ export function patternMarks(kind: PatternKind, b: Box, L: Language, opts: { den
       for (let i = 0; i < count; i++) { const t = i / (count - 1), a0 = A(t), z = Z(t); runs[Math.min(buckets - 1, Math.floor(t * buckets))]!.push([[fx(a0[0]), a0[1]], [fx(z[0]), z[1]]]) }
       return runs.map((r, k) => path(`frr-pattern fan ${name} ${k}`, r, blend(pale, focus, Math.min(1, k0 + (k / (buckets - 1)) * (1 - k0))), 0.6)).filter((m) => (m as any).paths.length)
     }
-    return [
-      ...fam('a', 0, (t) => [b.x + b.w * (0.02 + 0.6 * t), b.y], (t) => [b.x + b.w * (0.34 - 0.3 * t), b.y + b.h], n),
-      ...fam('b', 0.3, (t) => [b.x + b.w * (0.3 + 0.68 * t), b.y], (t) => [b.x + b.w * (0.3 + 0.7 * t * t), b.y + b.h * (1 - 0.45 * t)], Math.round(n * 0.9)),
-    ]
+    // one family of straight lines, its ends reversed between the top and the bottom edge, so the crossings draw one curve
+    return fam('a', 0, (t) => [b.x + b.w * (0.19 + 0.77 * t), b.y], (t) => [b.x + b.w * (0.4 - 0.385 * t ** 2.1), b.y + b.h], Math.round(n * 1.1))
   }
   if (kind === 'hexagons') {
     // a loose honeycomb (pointy-top hexagons) anchored to the box's bottom-right corner, thinning out away from it

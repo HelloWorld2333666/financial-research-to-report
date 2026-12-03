@@ -237,12 +237,28 @@ function projectCurve(p: Project, view: View, unit: string): Projected {
 /** Maturity ladder: one entity's debt by remaining-maturity bucket at one period, shortest first. */
 function projectBuckets(p: Project, view: View, unit: string): Projected {
   const ids = view.datasets, b = (id: string) => measureOf(ds(p, id)).bucket
-  if (ids.some((id) => !b(id))) throw new VizError('a maturity ladder needs debt by maturity bucket')
-  if (new Set(ids.map((id) => ds(p, id).geo)).size > 1) throw new VizError('a maturity ladder shows one country; compare countries with small multiples or a table')
+  if (ids.some((id) => !b(id))) throw new VizError('this view needs datasets that are ordered parts of a whole (debt by maturity bucket, or a file with part_of)')
   const period = view.at ?? commonPeriods(p, ids).at(-1)
+  const geos = [...new Set(ids.map((id) => ds(p, id).geo))]
+  // any whole in ordered parts, not only debt by maturity (a user's file names its own parts)
+  const whole = (ds(p, ids[0]!) as any).measure?.kind === 'part' ? 'Parts of the total' : 'Debt by remaining maturity'
+  if (geos.length > 1) {
+    // several countries: one category per country, one series per bucket; every country must bring the same buckets once
+    const orders = [...new Set(ids.map((id) => b(id)!.order))].sort((x, y) => x - y)
+    const find = (g: any, o: number) => ids.filter((id) => ds(p, id).geo === g && b(id)!.order === o)
+    if (geos.some((g) => orders.some((o) => find(g, o).length !== 1))) throw new VizError('a maturity ladder shows one country, or several that each have every bucket once')
+    if (view.between) { // two periods: one category per country and period
+      const cats = geos.flatMap((g) => view.between!.map((t) => ({ g, t })))
+      return { shape: 'cross', unit, label: `${whole}, ${view.between.join(' and ')}`, periods: [...view.between], categories: cats.map((q) => `${ds(p, find(q.g, orders[0]!)[0]!).entity}, ${q.t}`),
+        series: orders.map((o) => { const vc = cats.map((q) => valueCell(find(q.g, o)[0]!, ds(p, find(q.g, o)[0]!), q.t)); return { name: b(find(geos[0], o)[0]!)!.label, values: vc.map((x) => x.value), cells: vc.map((x) => x.cell) } }) }
+    }
+    if (!period) throw new VizError('the buckets share no period with data; pick one (at)')
+    return { shape: 'cross', unit, label: `${whole}, ${period}`, periods: [period], categories: geos.map((g) => ds(p, find(g, orders[0]!)[0]!).entity),
+      series: orders.map((o) => { const vc = geos.map((g) => valueCell(find(g, o)[0]!, ds(p, find(g, o)[0]!), period)); return { name: b(find(geos[0], o)[0]!)!.label, values: vc.map((x) => x.value), cells: vc.map((x) => x.cell) } }) }
+  }
   if (!period) throw new VizError('the buckets share no period with data; pick one (at)')
   const order = [...ids].sort((x, y) => b(x)!.order - b(y)!.order), vc = order.map((id) => valueCell(id, ds(p, id), period))
-  return { shape: 'cross', unit, label: `Debt by remaining maturity, ${ds(p, ids[0]!).entity}, ${period}`, periods: [period], categories: order.map((id) => b(id)!.label),
+  return { shape: 'cross', unit, label: `${whole}, ${ds(p, ids[0]!).entity}, ${period}`, periods: [period], categories: order.map((id) => b(id)!.label),
     series: [{ name: period, values: vc.map((x) => x.value), cells: vc.map((x) => x.cell) }] }
 }
 

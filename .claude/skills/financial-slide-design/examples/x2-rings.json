@@ -1,0 +1,70 @@
+{
+ "id": "x2-rings",
+ "objective": "Show how much revenue the net interest bill takes",
+ "claim": "Net interest takes {{num ds.us.interest_rev 2026 long}} in the US in 2026, the most in the G7",
+ "composition": {
+  "kind": "columns",
+  "params": {
+   "columns": [
+    {
+     "span": 12,
+     "slots": [
+      "ex",
+      "u",
+      "m"
+     ]
+    }
+   ]
+  }
+ },
+ "objects": [
+  {
+   "id": "headline",
+   "kind": "text",
+   "role": "headline",
+   "text": "Net interest takes {{num ds.us.interest_rev 2026 long}} in the US in 2026, the most in the G7"
+  },
+  {
+   "id": "ex",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "Net interest paid, 2026",
+   "slot": "ex"
+  },
+  {
+   "id": "u",
+   "kind": "text",
+   "role": "unit",
+   "text": "% of general government revenue (IMF projection)",
+   "slot": "u"
+  },
+  {
+   "id": "m",
+   "kind": "viz",
+   "role": "primary",
+   "slot": "m",
+   "emphasis": "ds.us.interest_rev",
+   "draw": {
+    "form": "rings"
+   },
+   "request": {
+    "intent": "ranking",
+    "family": "bar",
+    "at": "2026",
+    "datasets": [
+     "ds.us.interest_rev",
+     "ds.gb.interest_rev",
+     "ds.it.interest_rev",
+     "ds.fr.interest_rev",
+     "ds.de.interest_rev"
+    ]
+   }
+  },
+  {
+   "id": "source",
+   "kind": "text",
+   "role": "source",
+   "text": "Source: IMF World Economic Outlook, October 2026 (SDMX API, retrieved 2026-12-01); 2026 is an IMF projection. Values verified by independent re-fetch."
+  }
+ ]
+}

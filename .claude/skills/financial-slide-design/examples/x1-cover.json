@@ -1,0 +1,55 @@
+{
+ "id": "x1-cover",
+ "objective": "Open the deck",
+ "claim": "G7 fiscal space as interest costs rise",
+ "composition": {
+  "kind": "cover",
+  "params": {
+   "paper": true,
+   "art": "corner"
+  }
+ },
+ "objects": [
+  {
+   "id": "kicker",
+   "kind": "text",
+   "role": "label",
+   "text": "Sovereign credit · December 2026"
+  },
+  {
+   "id": "headline",
+   "kind": "text",
+   "role": "headline",
+   "text": "G7 fiscal space as interest costs rise"
+  },
+  {
+   "id": "standfirst",
+   "kind": "text",
+   "role": "standfirst",
+   "text": "Debt, the interest bill and the room left to act"
+  },
+  {
+   "id": "art",
+   "kind": "image",
+   "role": "photo",
+   "asset": "commons:Us-treasury-building.jpg",
+   "focus": [
+    0.6,
+    0.5
+   ]
+  },
+  {
+   "id": "fan",
+   "kind": "shape",
+   "role": "pattern",
+   "pattern": "fan",
+   "place": "right"
+  },
+  {
+   "id": "source",
+   "kind": "text",
+   "role": "source",
+   "text": "Evidence: IMF World Economic Outlook, October 2026. Photograph credited in the source line."
+  }
+ ]
+}

@@ -1,0 +1,118 @@
+{
+ "id": "q12-radar",
+ "objective": "x",
+ "claim": "Greek debt is due much later than Italian debt",
+ "composition": {
+  "kind": "columns",
+  "params": {
+   "columns": [
+    {
+     "span": 8,
+     "slots": [
+      "e",
+      "u",
+      "m"
+     ]
+    },
+    {
+     "span": 4,
+     "slots": [
+      "ki",
+      "l0",
+      "l1"
+     ],
+     "tint": true
+    }
+   ]
+  }
+ },
+ "objects": [
+  {
+   "id": "headline",
+   "kind": "text",
+   "role": "headline",
+   "text": "Greek debt is due much later than Italian debt"
+  },
+  {
+   "id": "e",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "Government debt by time left, 2025",
+   "slot": "e"
+  },
+  {
+   "id": "u",
+   "kind": "text",
+   "role": "unit",
+   "text": "% of total debt",
+   "slot": "u"
+  },
+  {
+   "id": "m",
+   "kind": "viz",
+   "role": "primary",
+   "slot": "m",
+   "emphasis": "ds.el.rmd_le1",
+   "draw": {
+    "form": "radar"
+   },
+   "request": {
+    "intent": "maturity",
+    "family": "bar",
+    "subtype": "percent",
+    "at": "2025",
+    "datasets": [
+     "ds.el.rmd_le1",
+     "ds.el.rmd_1_5",
+     "ds.el.rmd_5_10",
+     "ds.el.rmd_10_30",
+     "ds.el.rmd_gt30",
+     "ds.it.rmd_le1",
+     "ds.it.rmd_1_5",
+     "ds.it.rmd_5_10",
+     "ds.it.rmd_10_30",
+     "ds.it.rmd_gt30"
+    ]
+   }
+  },
+  {
+   "id": "ki",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "What stands out",
+   "slot": "ki"
+  },
+  {
+   "id": "l0",
+   "kind": "text",
+   "role": "lead",
+   "text": {
+    "lead": "Greece has time.",
+    "text": "Most of its debt is due after ten years."
+   },
+   "slot": "l0",
+   "mark": "flag:gr"
+  },
+  {
+   "id": "l1",
+   "kind": "text",
+   "role": "lead",
+   "text": {
+    "lead": "Italy must repay sooner.",
+    "text": "Just over half is due within five years."
+   },
+   "slot": "l1",
+   "mark": "flag:it"
+  },
+  {
+   "id": "source",
+   "kind": "text",
+   "role": "source",
+   "text": "Source: Eurostat (gov_10dd_rmd; retrieved 2026-11-12). Values verified by independent re-fetch."
+  }
+ ],
+ "techniques": [
+  "T05"
+ ],
+ "choice": "profiles of two countries"
+}

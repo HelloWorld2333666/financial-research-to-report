@@ -1,0 +1,129 @@
+{
+ "id": "w5-area",
+ "objective": "France has added {{change ds.fr.rmd_10_30 2020 2025}} of GDP in long-dated debt since 2020",
+ "claim": "More than half of France's debt falls due within five years, though ten-to-thirty-year debt has grown most",
+ "composition": {
+  "kind": "columns",
+  "params": {
+   "columns": [
+    {
+     "span": 8,
+     "slots": [
+      "e",
+      "u",
+      "m"
+     ]
+    },
+    {
+     "span": 4,
+     "slots": [
+      "ki",
+      "k",
+      "l1",
+      "l2",
+      "l3"
+     ],
+     "tint": true
+    }
+   ]
+  }
+ },
+ "objects": [
+  {
+   "id": "headline",
+   "kind": "text",
+   "role": "headline",
+   "text": "More than half of France's debt falls due within five years, though ten-to-thirty-year debt has grown most"
+  },
+  {
+   "id": "e",
+   "kind": "text",
+   "role": "exhibit",
+   "slot": "e",
+   "text": "French debt by remaining maturity"
+  },
+  {
+   "id": "u",
+   "kind": "text",
+   "role": "unit",
+   "slot": "u",
+   "text": "% of GDP"
+  },
+  {
+   "id": "m",
+   "kind": "viz",
+   "role": "primary",
+   "slot": "m",
+   "draw": {
+    "form": "area"
+   },
+   "request": {
+    "intent": "composition",
+    "family": "column",
+    "subtype": "stacked",
+    "datasets": [
+     "ds.fr.rmd_le1",
+     "ds.fr.rmd_1_5",
+     "ds.fr.rmd_5_10",
+     "ds.fr.rmd_10_30",
+     "ds.fr.rmd_gt30"
+    ]
+   },
+   "emphasis": "ds.fr.rmd_10_30"
+  },
+  {
+   "id": "ki",
+   "kind": "text",
+   "role": "exhibit",
+   "slot": "ki",
+   "text": "What it shows"
+  },
+  {
+   "id": "k",
+   "kind": "kpi",
+   "variant": "hero",
+   "slot": "k",
+   "value": "{{num ds.fr.rmd_le1 2025}}",
+   "label": "of GDP falls due within a year, 2025"
+  },
+  {
+   "id": "l1",
+   "kind": "text",
+   "role": "lead",
+   "slot": "l1",
+   "text": {
+    "lead": "Long end up.",
+    "text": "Ten-to-thirty-year debt grew by {{change ds.fr.rmd_10_30 2020 2025 abs}} from 2020 to 2025."
+   },
+   "mark": "trend:up"
+  },
+  {
+   "id": "l2",
+   "kind": "text",
+   "role": "lead",
+   "slot": "l2",
+   "text": {
+    "lead": "Shortest debt down.",
+    "text": "Debt due within a year fell by {{change ds.fr.rmd_le1 2020 2025 abs}}."
+   },
+   "mark": "trend:down"
+  },
+  {
+   "id": "l3",
+   "kind": "text",
+   "role": "lead",
+   "slot": "l3",
+   "text": {
+    "lead": "Still the largest block.",
+    "text": "Debt due in one to five years stands at {{num ds.fr.rmd_1_5 2025 long}}."
+   },
+   "mark": "icon:ph-hourglass"
+  },
+  {
+   "id": "source",
+   "kind": "text",
+   "role": "source",
+   "text": "Source: Eurostat (gov_10dd_edpt1, gov_10dd_rmd; retrieved 2026-11-12). Values verified by independent re-fetch."
+  }
+ ]
+}

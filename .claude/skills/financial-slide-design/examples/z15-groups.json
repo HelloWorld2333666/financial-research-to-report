@@ -1,0 +1,157 @@
+{
+ "id": "z15-groups",
+ "objective": "x",
+ "claim": "France's largest block of debt falls due in one to five years",
+ "composition": {
+  "kind": "columns",
+  "params": {
+   "columns": [
+    {
+     "span": 9,
+     "slots": [
+      "e",
+      "u",
+      "m"
+     ]
+    },
+    {
+     "span": 3,
+     "slots": [
+      "ki",
+      "l1",
+      "l2",
+      "l3"
+     ],
+     "tint": true
+    }
+   ]
+  }
+ },
+ "objects": [
+  {
+   "id": "headline",
+   "kind": "text",
+   "role": "headline",
+   "text": "France's largest block of debt falls due in one to five years"
+  },
+  {
+   "id": "e",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "Government debt by years to maturity, 2025",
+   "slot": "e"
+  },
+  {
+   "id": "u",
+   "kind": "text",
+   "role": "unit",
+   "text": "% of GDP",
+   "slot": "u"
+  },
+  {
+   "id": "m",
+   "kind": "viz",
+   "role": "primary",
+   "slot": "m",
+   "emphasis": "ds.fr.rmd_le1",
+   "draw": {
+    "form": "panels",
+    "reference": "ds.fr.rmd_le1",
+    "flags": true,
+    "titles": [
+     "Southern Europe",
+     "Elsewhere in the euro area"
+    ]
+   },
+   "request": {
+    "intent": "maturity",
+    "family": "column",
+    "at": "2025",
+    "datasets": [
+     "ds.fr.rmd_le1",
+     "ds.fr.rmd_1_5",
+     "ds.fr.rmd_5_10",
+     "ds.fr.rmd_10_30",
+     "ds.fr.rmd_gt30",
+     "ds.it.rmd_le1",
+     "ds.it.rmd_1_5",
+     "ds.it.rmd_5_10",
+     "ds.it.rmd_10_30",
+     "ds.it.rmd_gt30",
+     "ds.es.rmd_le1",
+     "ds.es.rmd_1_5",
+     "ds.es.rmd_5_10",
+     "ds.es.rmd_10_30",
+     "ds.es.rmd_gt30",
+     "ds.el.rmd_le1",
+     "ds.el.rmd_1_5",
+     "ds.el.rmd_5_10",
+     "ds.el.rmd_10_30",
+     "ds.el.rmd_gt30",
+     "ds.be.rmd_le1",
+     "ds.be.rmd_1_5",
+     "ds.be.rmd_5_10",
+     "ds.be.rmd_10_30",
+     "ds.be.rmd_gt30",
+     "ds.at.rmd_le1",
+     "ds.at.rmd_1_5",
+     "ds.at.rmd_5_10",
+     "ds.at.rmd_10_30",
+     "ds.at.rmd_gt30",
+     "ds.ie.rmd_le1",
+     "ds.ie.rmd_1_5",
+     "ds.ie.rmd_5_10",
+     "ds.ie.rmd_10_30",
+     "ds.ie.rmd_gt30"
+    ]
+   }
+  },
+  {
+   "id": "ki",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "Key implications for France",
+   "slot": "ki"
+  },
+  {
+   "id": "l1",
+   "kind": "text",
+   "role": "lead",
+   "text": {
+    "lead": "The main load is close.",
+    "text": "Debt due in one to five years is {{num ds.fr.rmd_1_5 2025 long}}, the largest block."
+   },
+   "slot": "l1"
+  },
+  {
+   "id": "l2",
+   "kind": "text",
+   "role": "lead",
+   "text": {
+    "lead": "Much is due soon.",
+    "text": "A further {{num ds.fr.rmd_le1 2025 long}} falls due within a year."
+   },
+   "slot": "l2"
+  },
+  {
+   "id": "l3",
+   "kind": "text",
+   "role": "lead",
+   "text": {
+    "lead": "Greece is different.",
+    "text": "It owes {{num ds.el.rmd_gt30 2025 long}} in debt due after thirty years."
+   },
+   "slot": "l3"
+  },
+  {
+   "id": "source",
+   "kind": "text",
+   "role": "source",
+   "text": "Source: Eurostat (gov_10dd_rmd; retrieved 2026-11-12). Values verified by independent re-fetch."
+  }
+ ],
+ "techniques": [
+  "T16"
+ ],
+ "choice": "One panel per country"
+}

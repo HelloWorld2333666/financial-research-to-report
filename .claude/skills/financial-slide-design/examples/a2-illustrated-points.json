@@ -1,0 +1,84 @@
+{
+ "id": "a2-illustrated-points",
+ "layout": "illustrated-points",
+ "objective": "Explain",
+ "claim": "Refinancing risk stays below the surface until rates rise",
+ "composition": {
+  "kind": "columns",
+  "params": {
+   "columns": [
+    {
+     "span": 5,
+     "slots": [
+      "art"
+     ]
+    },
+    {
+     "span": 7,
+     "slots": [
+      "t",
+      "a",
+      "b",
+      "c"
+     ]
+    }
+   ]
+  }
+ },
+ "objects": [
+  {
+   "id": "headline",
+   "kind": "text",
+   "role": "headline",
+   "text": "Refinancing risk stays below the surface until rates rise"
+  },
+  {
+   "id": "art",
+   "kind": "image",
+   "role": "photo",
+   "asset": "art:iceberg-rafiki",
+   "slot": "art",
+   "fit": "contain"
+  },
+  {
+   "id": "t",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "What is hidden, and why it matters",
+   "slot": "t"
+  },
+  {
+   "id": "a",
+   "kind": "text",
+   "role": "lead",
+   "text": {
+    "lead": "The average looks calm.",
+    "text": "Old debt still pays old rates, so the bill moves slowly at first."
+   },
+   "slot": "a",
+   "mark": "icon:ph-waves"
+  },
+  {
+   "id": "b",
+   "kind": "text",
+   "role": "lead",
+   "text": {
+    "lead": "The calendar decides.",
+    "text": "Debt that falls due soon is replaced at the new rate."
+   },
+   "slot": "b",
+   "mark": "icon:ph-calendar"
+  },
+  {
+   "id": "c",
+   "kind": "text",
+   "role": "lead",
+   "text": {
+    "lead": "Size adds up.",
+    "text": "A large stock turns a small change in rates into a large cost."
+   },
+   "slot": "c",
+   "mark": "icon:ph-stack"
+  }
+ ]
+}

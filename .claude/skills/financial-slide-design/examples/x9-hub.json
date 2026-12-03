@@ -1,0 +1,127 @@
+{
+ "id": "x9-hub",
+ "objective": "Name the levers that restore fiscal space",
+ "claim": "Five levers decide how much fiscal space a government can rebuild",
+ "composition": {
+  "kind": "hub"
+ },
+ "objects": [
+  {
+   "id": "headline",
+   "kind": "text",
+   "role": "headline",
+   "text": "Five levers decide how much fiscal space a government can rebuild"
+  },
+  {
+   "id": "c0",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "Fiscal space",
+   "spoke": {
+    "k": 0,
+    "icon": "ph-scales"
+   }
+  },
+  {
+   "id": "t1",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "Primary balance",
+   "spoke": {
+    "k": 1,
+    "icon": "ph-wallet"
+   }
+  },
+  {
+   "id": "b1",
+   "kind": "text",
+   "role": "body",
+   "text": "Spending and revenue choices set the balance before interest.",
+   "spoke": {
+    "k": 1
+   }
+  },
+  {
+   "id": "t2",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "Growth",
+   "spoke": {
+    "k": 2,
+    "icon": "ph-chart-line-up"
+   }
+  },
+  {
+   "id": "b2",
+   "kind": "text",
+   "role": "body",
+   "text": "Faster nominal growth shrinks the debt ratio without new cuts.",
+   "spoke": {
+    "k": 2
+   }
+  },
+  {
+   "id": "t3",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "Interest rates",
+   "spoke": {
+    "k": 3,
+    "icon": "ph-percent"
+   }
+  },
+  {
+   "id": "b3",
+   "kind": "text",
+   "role": "body",
+   "text": "The average rate on debt rises slowly as old bonds are refinanced.",
+   "spoke": {
+    "k": 3
+   }
+  },
+  {
+   "id": "t4",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "Debt maturity",
+   "spoke": {
+    "k": 4,
+    "icon": "ph-hourglass"
+   }
+  },
+  {
+   "id": "b4",
+   "kind": "text",
+   "role": "body",
+   "text": "Longer maturities delay the pass-through of higher rates.",
+   "spoke": {
+    "k": 4
+   }
+  },
+  {
+   "id": "t5",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "Institutions",
+   "spoke": {
+    "k": 5,
+    "icon": "ph-bank"
+   }
+  },
+  {
+   "id": "b5",
+   "kind": "text",
+   "role": "body",
+   "text": "Credible fiscal rules and councils lower the risk premium.",
+   "spoke": {
+    "k": 5
+   }
+  },
+  {
+   "id": "source",
+   "kind": "text",
+   "role": "source",
+   "text": "Framework: standard debt-dynamics drivers; illustrative, not a ranking."
+  }
+ ]
+}
