@@ -1,109 +1,114 @@
-# financial-research-to-report
+<div align="center">
 
-The foundation for an AI research-to-report system. The goal is short (3–5 slide), evidence-grounded, information-dense financial research presentations for:
+# Research to Report
 
-- company and credit analysis
-- sovereign credit risk
-- industry research
+**Turn checked financial data into clear, editable slides.**
 
-The workflow is Research Engine → Slide Planning → High-Density Editable Preview → Final PNG Rendering → QA → Revision Management.
+[See examples](#examples) · [How it works](#how-it-works) · [Get started](#get-started) · [Make a deck](#make-a-deck) · [Limits](#limits)
 
-**Status (2026-12-01):** a working prototype of the full loop, not yet accepted on a real end-to-end task. See [docs/status.md](docs/status.md) for what works, what is limited and what is unverified.
+<img src="docs/images/maturity.png" alt="Slide comparing government debt by years to maturity in eight countries" width="900">
 
-| Part | Where | What it does |
-|---|---|---|
-| Research engine | `src/frr/`, [`research/china_re/`](research/china_re/README.md) | Deterministic research records (scope → questions → evidence → claims → gaps) and a hand-built China Re evidence bundle checked against its PDFs |
-| Workspace app | [`app/`](app/README.md) | Evidence Core (datasets and evidence, derivations), project and slide chat, preview-before-apply, manual edits, undo, versions, a data panel, background research tasks, integrity checks and PPTX export |
-| Data fetchers | `app/server/agent.py`, `imf.py`, `deck.py` | Eurostat and IMF WEO series (each value confirmed by a second request), sourced web facts, values and text facts from a user's file |
-| Design system | `app/web/src/core/design/` | Compositions, designed charts, maps, icons, pictures, deck identities, layout QA; every figure on a slide is bound to evidence |
-| Design Skill | [`.claude/skills/financial-slide-design/`](.claude/skills/financial-slide-design/SKILL.md) | Design knowledge (router and cards) and the deck workflow: storyboard, plans, build, inspect, revise, apply; the in-app AI retrieves its cards (`design_guidance`, `plan_slide`) |
-| Editor spike | [`editor/`](editor/README.md) | The earlier single-slide preview editor (superseded by the workspace app) |
+</div>
 
-Run the app: build `app/web` (`npx vite build`), start `app/server/service.py`, open the printed address. Build a deck from plans with `python app/server/deck.py build <project>` (see the Skill for the full loop).
+## What it does
 
-**Research engine (Phase 1, unchanged):** no LLM calls. There are two examples:
-
-- `frr demo` runs a **synthetic** fixture (`fixtures/`), which is not real research.
-- [`research/china_re/`](research/china_re/README.md) holds a **real**, hand-built FY2025 evidence bundle for China Re. It is drawn from two HKEX filings, with page numbers, verbatim excerpts and a review checklist.
-
-## Quick start (macOS, Python ≥ 3.11)
-
-```bash
-python3 -m venv .venv            # or: uv venv --python 3.12 .venv
-source .venv/bin/activate
-pip install -e ".[dev,pdf]"      # or: uv pip install -e ".[dev,pdf]"
-
-frr demo                         # China Re offline fixture -> output/china_re_demo/
-pytest                           # run the test suite
-```
-
-`frr demo` writes the following files:
-
-| File | Contents |
+| | |
 |---|---|
-| `output/china_re_demo/research_record.json` | The full structured record (input to future slide planning) |
-| `output/china_re_demo/validation_report.json` | Errors and warnings from integrity checks |
-| `output/china_re_demo/summary.md` | Human-readable view, with an "OFFLINE FIXTURE" banner when applicable |
+| **Numbers you can trace** | Each data value links to its source, and the app checks slide figures against the data |
+| **Slides you can edit** | Text, charts, maps and icons stay editable; photos and illustrations are inserted as pictures |
+| **Layouts that fit the message** | Type what a slide should say and get matching layouts from a set of 56 |
+| **Checks before delivery** | Pages with errors, missing parts or too little content are stopped |
 
-`output/` is git-ignored.
+It is made for country credit risk, company credit and industry research. It is a working prototype; see [its status](docs/status.md).
 
-## Commands
+## Examples
+
+Every slide below was drawn by this project. Data slides use Eurostat or IMF figures; concept slides are marked as illustrations where needed.
+
+| | |
+|:---:|:---:|
+| <img src="docs/images/change.png" alt="Paired columns of government debt in 2019 and 2025" width="440"><br>**What changed** | <img src="docs/images/waterfall.png" alt="Waterfall of the French debt ratio by year" width="440"><br>**Why it changed** |
+| <img src="docs/images/map.png" alt="Dark world map of interest costs" width="440"><br>**Where it matters** | <img src="docs/images/table.png" alt="Table of debt by time left in eight countries" width="440"><br>**How countries compare** |
+| <img src="docs/images/delta.png" alt="French debt and interest bill in 2019 and 2025" width="440"><br>**The key figures** | <img src="docs/images/factors.png" alt="Six factors around the cost of debt" width="440"><br>**What drives it** |
+| <img src="docs/images/stages.png" alt="Four stages of a debt cycle" width="440"><br>**How a cycle moves** | <img src="docs/images/roadmap.png" alt="Five-year roadmap with six tasks" width="440"><br>**What happens next** |
+
+## How it works
+
+```mermaid
+flowchart LR
+  A["Get data<br/>and facts"] --> B["Check<br/>sources"] --> C["Plan<br/>the story"] --> D["Pick layouts<br/>and draw"] --> E["Check<br/>every page"] --> F["Edit and<br/>export"]
+  E -. "fix" .-> C
+```
+
+Data comes from Eurostat, the IMF, web sources or your own file. The app marks each item as checked (`verified`) or only `reported`.
+
+## Get started
+
+You need **Python 3.11+**, **Node 22**, **uv** and **Chrome**. Run these from the repository folder.
+
+Get the slide engine:
 
 ```bash
-frr run --company "Acme Corp" --objective "Assess leverage and refinancing risk." \
-        --evidence path/to/bundle.json --sector general --out output/acme
-frr demo [--out DIR]
-frr validate output/acme/research_record.json
-frr schema > research_record.schema.json
-frr check-sources --evidence BUNDLE.json --file SOURCE_ID=path/to/source.pdf   # needs .[pdf]
+python3 -I vendor/genoffice/tools/sync.py
 ```
 
-Exit codes:
+Install Python packages:
 
-- `0`: OK (warnings allowed)
-- `1`: the record has validation errors, or a source check failed
-- `2`: invalid or unsupported input
-
-Phase 0 supports use case `company_credit` with sector `general` or `insurance`. Any other use case or sector is rejected with a clear message.
-
-## Data model (one paragraph)
-
-A `ResearchRecord` contains:
-
-- the **scope** (company, objective, use case, sector)
-- deterministic **research questions** (each with the evidence it needs)
-- **metric definitions**
-- **sources** (with URL and document SHA-256), and **evidence** items pointing to a source, PDF page and verbatim excerpt, with `verified`/`unverified` status and who verified it
-- **findings** (fact or interpretation) built on evidence
-- **claims** linked to evidence directly or through findings
-- **gaps** (missing information, each with a reason such as `not_disclosed`)
-- **slide modules**: candidate proof blocks referencing claims
-
-Each evidence bundle declares the `company` it is about (plus optional `company_aliases`). A run for any other company is rejected (exit 2). Claim support and question status are always *computed*, never taken from input. Questions or metrics without evidence become explicit gaps rather than answers. Details: [docs/architecture.md](docs/architecture.md).
-
-## Configuration
-
-Copy `.env.example` to `.env` (never commit it). `FRR_LLM_PROVIDER` / `FRR_LLM_MODEL` are recorded in output and reserved for the first LLM-backed step. `FRR_ALLOW_PAID_CALLS` must be set to `true` before any future paid call is allowed. It defaults to off.
-
-## Repository layout
-
-```
-src/frr/schema.py       Pydantic data model (Source → Evidence → Finding → Claim → SlideModule)
-src/frr/questions.py    Question templates and metric definitions for company/credit research
-src/frr/pipeline.py     Scope → questions → bundle → computed support, status, gaps → outputs
-src/frr/validation.py   Cross-reference, support and fixture/live separation checks
-src/frr/config.py       Environment settings (provider, model, paid-call guard)
-src/frr/sourcecheck.py  Check evidence excerpts and values against local source PDFs
-src/frr/cli.py          `frr` command
-fixtures/               Synthetic offline fixtures only, never verified research
-research/               Real evidence bundles built from public sources (with verification notes)
-editor/                 Slide editor spike (independent of src/frr; stdlib server + vendored MIT JS)
-app/                    Workspace app: server (Python) and web client (TypeScript, vendored GenOffice engine)
-.claude/skills/         The financial-slide-design Skill (design knowledge and deck workflow)
-tests/                  pytest suite
-docs/                   Architecture and status notes
+```bash
+uv venv --python 3.12 .venv && uv pip install --python .venv/bin/python -e ".[dev,pdf,app]"
 ```
 
-## Data handling
+Build the web app:
 
-Don't commit API keys, private company documents, or confidential financial information. `.gitignore` excludes `.env`, `output/`, `private/`, `*.docx` and `*.pdf`. The project proposal document is intentionally kept outside the repository.
+```bash
+cd app/web && npm install && npm run build && cd ../..
+```
+
+Start it, then open <http://127.0.0.1:8791>:
+
+```bash
+.venv/bin/python app/server/service.py
+```
+
+The chat also needs a local model through Ollama. More detail: [app guide](app/README.md).
+
+## Make a deck
+
+Keep the app running. Replace `<id>` with the project id that the first command prints.
+
+```bash
+.venv/bin/python app/server/deck.py new --title "Euro-area debt"
+.venv/bin/python app/server/deck.py eurostat <id> --geos FR,IT,DE --metrics fiscal,maturity
+.venv/bin/python app/server/deck.py layouts "Debt rose since 2019" --items 5 --data "two dates"
+.venv/bin/python app/server/deck.py guide <id> pairs
+.venv/bin/python app/server/deck.py build <id>
+.venv/bin/python app/server/deck.py apply <id>
+```
+
+Before `build`, write the slide plans and read the design rules (`deck.py start <id> --part 1`, then 2 and 3). The [design Skill](.claude/skills/financial-slide-design/SKILL.md) explains every step, and its [examples folder](.claude/skills/financial-slide-design/examples) has ready plans to learn from.
+
+## What is inside
+
+| Folder | What it holds |
+|---|---|
+| [`app/`](app/README.md) | The web app and its server |
+| [`app/web/src/core/design/`](app/web/src/core/design) | Page layouts, charts, maps and colours |
+| [`.claude/skills/financial-slide-design/`](.claude/skills/financial-slide-design/SKILL.md) | Design rules, layout list and example plans |
+| [`src/frr/`](docs/research-engine.md) | The research record engine and its `frr` command |
+| [`research/`](research/china_re/README.md) | A real evidence set for China Re |
+| [`editor/`](editor/README.md) | An earlier editor, kept for reference |
+| [`docs/`](docs) | Status, design notes and the [research engine guide](docs/research-engine.md) |
+
+## Limits
+
+- It runs on your own computer. It is not ready to be a public website.
+- Automatic checks find errors, not weak design. A person should look at every page.
+- Planning a whole deck uses Claude Code; the local model plans one page at a time and is slow.
+- It cannot read every kind of company report or PDF.
+
+## Data and pictures
+
+- Never commit keys, private company files or confidential data.
+- Copy `.env.example` to `.env` for settings. Paid calls are off by default.
+- Illustrations from Storyset are **not** in this repository. Use your own copy, follow [its terms](https://storyset.com/terms) and keep the credit.
+- Photos must have an open licence, and the source line names them.
