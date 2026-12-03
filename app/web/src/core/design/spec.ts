@@ -313,10 +313,10 @@ export function validateDesign(project: Project, d: SlideDesign): string[] {
   for (const e of d.layout?.composition?.params?.links ?? []) if (e.label && figures(e.label).length) errs.push(`link ${e.from}→${e.to}: a link label carries words only`)
   for (const e of d.layout?.composition?.params?.diagram?.edges ?? []) if (e.label && figures(e.label).length) errs.push(`edge ${e.from}→${e.to}: an edge label carries words only`)
   // pictures and maps are decoration or identification: asset keys only, and every word on a map is a name, never a figure
-  const ASSET = /^(flag:[a-z]{2}|icon:[a-z0-9-]+|art:[a-z0-9-]+|commons:.+|geo:[a-z0-9-]+)$/
+  const ASSET = /^(flag:[a-z]{2}|icon:[a-z0-9-]+|art:[a-z0-9-]+|logo:[a-z0-9-]+|commons:.+|geo:[a-z0-9-]+)$/
   for (const o of d.objects ?? []) {
     const x = o as any
-    if (o.kind === 'image' && !ASSET.test(o.asset)) errs.push(`${o.id}: "${o.asset}" is not an asset key (flag:, icon:, art:, commons:)`)
+    if (o.kind === 'image' && !ASSET.test(o.asset)) errs.push(`${o.id}: "${o.asset}" is not an asset key (flag:, icon:, art:, logo:, commons:)`)
     if (x.mark && !/^(flag:[a-z]{2}|icon:[a-z0-9-]+|trend:(up|down|flat))$/.test(x.mark)) errs.push(`${o.id}: a mark is a flag, an icon or a trend disc ("flag:bh", "icon:ship", "trend:up")`)
     if (x.anchor && !(d.objects ?? []).some((m) => m.id === x.anchor.map && m.kind === 'map')) errs.push(`${o.id}: anchored to "${x.anchor.map}", which is not a map on this slide`)
     if (o.kind === 'map') {

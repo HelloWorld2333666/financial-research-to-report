@@ -605,6 +605,9 @@ def main(argv: list[str]):
     ly.add_argument("-k", type=int, default=4)
     ar = sub.add_parser("art", help="find an illustration (private local library; see illustrations.py)")
     ar.add_argument("query"); ar.add_argument("-k", type=int, default=5); ar.add_argument("--used", default=""); ar.add_argument("--all", action="store_true")
+    lg = sub.add_parser("logo", help="company logos (see logos.py)").add_subparsers(dest="what", required=True)
+    lf = lg.add_parser("find"); lf.add_argument("company"); lf.add_argument("-k", type=int, default=3)
+    la = lg.add_parser("add"); la.add_argument("company"); la.add_argument("file"); la.add_argument("--source", required=True); la.add_argument("--holes", action="store_true")
     ic = sub.add_parser("icons", help="find icons for a concept (local index; see icons.py)")
     ic.add_argument("query")
     ic.add_argument("-k", type=int, default=6)
@@ -646,6 +649,9 @@ def main(argv: list[str]):
     elif a.cmd == "art":
         import illustrations  # noqa: PLC0415
         r = illustrations.search(a.query, a.k, [x for x in a.used.split(",") if x], a.all) or {"none": "no picture fits: use no picture rather than a wrong one"}
+    elif a.cmd == "logo":
+        import logos  # noqa: PLC0415
+        r = (logos.find(a.company, a.k) or {"none": "no recorded logo: use the company's press kit with `deck.py logo add`"}) if a.what == "find" else logos.add(a.company, a.file, a.source, a.holes)
     elif a.cmd == "icons":
         import icons  # noqa: PLC0415
         r = icons.search(a.query, a.k, a.icon_set, a.weight)

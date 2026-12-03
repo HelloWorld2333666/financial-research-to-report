@@ -28,6 +28,7 @@ from pydantic_ai.ui import StateDeps  # noqa: E402
 from pydantic_ai.ui.ag_ui import AGUIAdapter  # noqa: E402
 from starlette.applications import Starlette  # noqa: E402
 from starlette.requests import Request  # noqa: E402
+from starlette.concurrency import run_in_threadpool  # noqa: E402
 from starlette.responses import FileResponse, JSONResponse, Response  # noqa: E402
 from urllib.parse import quote as urlquote  # noqa: E402
 import assets as asset_library  # noqa: E402
@@ -40,6 +41,7 @@ import export  # noqa: E402
 import tasks as task_center  # noqa: E402
 from contextlib import asynccontextmanager  # noqa: E402
 import integrity  # noqa: E402
+import logos  # noqa: E402
 from composer import compose  # noqa: E402
 from frr.schema import SCHEMA_VERSION  # noqa: E402
 from projects import BundleError, ProjectStore  # noqa: E402
@@ -146,6 +148,40 @@ def create_app(web_dist: Path = WEB_DIST, projects_root: Path = PROJECTS, model=
         body = await request.body()
         return JSONResponse(store.save_upload(request.path_params["pid"], request.query_params.get("name", "upload.pdf"), body), status_code=201)
 
+    def project_folder(request: Request) -> Path:
+        pid = request.path_params["pid"]
+        store.load(pid)
+        return store.root / pid
+
+    async def find_logo(request: Request):
+        project_folder(request)
+        q = request.query_params.get("company", "").strip()[:80]
+        if not q:
+            raise BundleError("Write the company name.")
+        try:
+            return JSONResponse({"company": q, "found": await run_in_threadpool(logos.find, q)})
+        except Exception:  # noqa: BLE001 (the search site may be busy: uploading still works)
+            return JSONResponse({"company": q, "found": [], "note": "The search is busy. Try again soon, or upload the logo."})
+
+    async def get_logos(request: Request):
+        return JSONResponse(logos.chosen(project_folder(request)))
+
+    async def upload_logo(request: Request):
+        project_folder(request)
+        if int(request.headers.get("content-length") or 0) > logos.MAX_UPLOAD:
+            raise BundleError("The picture is over 5 MB. Use a smaller one.")
+        try:
+            return JSONResponse(await run_in_threadpool(logos.upload, request.query_params.get("company", ""), await request.body(), request.query_params.get("holes") == "1"), status_code=201)
+        except ValueError as e:
+            raise BundleError(str(e)) from None
+
+    async def choose_logo(request: Request):
+        body, folder = await request.json(), project_folder(request)
+        try:
+            return JSONResponse(await run_in_threadpool(logos.choose, folder, str(body.get("company", "")), str(body.get("key", ""))))
+        except ValueError as e:
+            raise BundleError(str(e)) from None
+
     async def list_tasks(request: Request):
         return JSONResponse(center.list(request.path_params["pid"]))
 
@@ -203,6 +239,10 @@ def create_app(web_dist: Path = WEB_DIST, projects_root: Path = PROJECTS, model=
         Route("/api/projects/{pid}/exports/{name}", guarded(get_export), methods=["GET"]),
         Route("/api/compose", guarded(post_compose), methods=["POST"]),
         Route("/api/projects/{pid}/uploads", guarded(post_upload), methods=["POST"]),
+        Route("/api/projects/{pid}/logos", guarded(get_logos), methods=["GET"]),
+        Route("/api/projects/{pid}/logos", guarded(choose_logo), methods=["PUT"]),
+        Route("/api/projects/{pid}/logos/find", guarded(find_logo), methods=["GET"]),
+        Route("/api/projects/{pid}/logos/upload", guarded(upload_logo), methods=["POST"]),
         Route("/api/projects/{pid}/tasks", guarded(list_tasks), methods=["GET"]),
         Route("/api/projects/{pid}/tasks", guarded(post_task), methods=["POST"]),
         Route("/api/projects/{pid}/tasks/{tid}/cancel", guarded(cancel_task), methods=["POST"]),

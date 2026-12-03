@@ -17,7 +17,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 ALLOWED = {"MIT", "ISC", "BSD-2-Clause", "BSD-3-Clause", "0BSD", "Apache-2.0", "Zlib", "CC-BY-4.0", "PSF-2.0",
-           "Python-2.0", "Unlicense", "BlueOak-1.0.0", "MPL-2.0", "OFL-1.1"}
+           "Python-2.0", "MIT-CMU", "Unlicense", "BlueOak-1.0.0", "MPL-2.0", "OFL-1.1"}
 # Dual/compound expressions we accept, with the licence we take
 CHOICES = {"(MIT OR GPL-3.0-or-later)": "MIT (chosen)", "(MIT AND Zlib)": "MIT AND Zlib",
            "(Apache-2.0 AND BSD-3-Clause)": "Apache-2.0 AND BSD-3-Clause", "Apache-2.0 OR BSD-3-Clause": "Apache-2.0 (chosen)",
