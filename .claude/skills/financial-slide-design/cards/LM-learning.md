@@ -92,6 +92,25 @@ seeing these pages, so only a new deck on another topic can show that they carry
 page 5 compares 2022 with 2027 only, which hides Italy's low in 2024-25; page 2 weights five measures equally and its
 budget figures are unchecked.
 
+## Approved by the user (4 December 2026): what good looks like now
+
+Three pages were approved. Each is a drawing made for its sentence:
+- **Arrows sorted by change** (`arrows`) beside the focus country's path (waterfall): "who grew most".
+- **What falls due first, summed and sorted** (`dueBars`) with three large figures on a dark panel: "more due soon than all but one".
+- **A disputed figure by area** (`squares`), three settled figures and a duotone photograph on a dark page.
+Rejected beside them: a question ring with icons in an empty field; four-country columns with a side panel; a crowded bubble map.
+How they were made is in `docs/PROCESS.md`. Copy the method, not the pages.
+
+## The user's choice against mine (4 December 2026, emerging-market deck)
+
+The user picked, from fifteen first versions: two exhibits with arrows; a dark full-page map with circles; arrows with a dark figures panel;
+a grid of rings with short cards; a path with pictures. I had redrawn toward exact proof and ended with four pages of the same outline.
+- **They chose for the whole deck:** five different shapes, light and dark in turn.
+- **They chose forms understood at a glance:** a map says where, rings say how much of a whole, a path says what comes next.
+- **I chose for precision on each page:** bars beat rings and maps for comparing, but a deck of them is one page repeated.
+Rule: a form that is slightly less exact but says its point at once, with the figures written, beats the exact one that looks like its neighbour.
+Accuracy stays fixed: wrong order, contradictions and missing countries are corrected inside the chosen form.
+
 ## Honesty
 
 - Say which pages were seen only as thumbnails, what was not tested and which page is weakest, before the user finds it.

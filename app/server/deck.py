@@ -53,8 +53,11 @@ import httpx
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from projects import ProjectStore  # noqa: E402
+import floor  # noqa: E402
+import pick  # noqa: E402
 import process  # noqa: E402
 import reading  # noqa: E402
+import review  # noqa: E402
 import render_slides  # noqa: E402
 
 STORE = ProjectStore(HERE / "projects")
@@ -563,6 +566,43 @@ def build(pid: str, out: Path, base: str, only: list[str] | None = None) -> dict
     return report
 
 
+def choices(pid: str) -> dict:
+    """All drawn versions on one sheet, a row per page, so the person can choose the set."""
+    folder, out = STORE.root / pid, STORE.root / pid / "variants"
+    rows = []
+    for page, vs in sorted(process.read(folder / "variants.json").items()):
+        ok = [v["plan"] for v in vs if not v["error"] and not v["qa_errors"] and (out / f"{v['plan']}.png").exists()]
+        if ok:
+            rows.append((page, ok))
+    if not rows:
+        raise SystemExit("nothing drawn yet: deck.py variants <pid> <page>")
+    w, most = 560, max(len(v) for _, v in rows)
+    cell = lambda v: f'<div style="display:inline-block;margin:6px;vertical-align:top"><div style="color:#fff;font:bold 26px sans-serif;padding:4px 0">{html.escape(v.split(".")[0])} {v.split(".")[-1].upper()}</div><img src="{v}.png" width="{w}"></div>'  # noqa: E731
+    (out / "choices.html").write_text(f'<html><body style="margin:0;background:#2b2b2b;width:{most * (w + 12) + 12}px">' + "".join(f'<div style="white-space:nowrap">{"".join(map(cell, v))}</div>' for _, v in rows) + "</body></html>")
+    with tempfile.TemporaryDirectory() as prof:
+        subprocess.run([render_slides.CHROME, "--headless=new", "--disable-gpu", "--hide-scrollbars", "--allow-file-access-from-files", f"--user-data-dir={prof}",
+                        f"--window-size={most * (w + 12) + 12},{len(rows) * (round(w * 9 / 16) + 56) + 20}", f"--screenshot={out / 'choices.png'}", f"file://{out / 'choices.html'}"], capture_output=True, timeout=120)
+    return {"show_the_user": str(out / "choices.png"), "pages": {p: [x.split(".")[-1].upper() for x in v] for p, v in rows}, "then": "deck.py pick <pid> p1=a p2=b --by \"name\" (their answer, never yours)"}
+
+
+def variants(pid: str, page: str, base: str) -> dict:
+    """Draw every plans/<page>.<letter>.json and put them side by side: look, then copy the best to plans/<page>.json."""
+    folder, out = STORE.root / pid, STORE.root / pid / "variants"
+    out.mkdir(exist_ok=True)
+    rows = []
+    for f in sorted((folder / "plans").glob(f"{page}.?.json")):
+        p = json.loads(f.read_text())
+        r = render_slides.render(base, pid, f"plan:{f.stem}:1", out)
+        rows.append({"plan": f.stem, "layout": p.get("layout"), "error": r.get("error"), "qa_errors": [q for q in r.get("qa", []) if q.startswith("error")]})
+    ok = [x["plan"] for x in rows if not x["error"]]
+    if ok:
+        sheet(out, ok, 2, 760)
+        (out / "overview.png").replace(out / f"compare-{page}.png")
+    f = folder / "variants.json"
+    f.write_text(json.dumps({**process.read(f), page: rows}, indent=1))
+    return {"look_at": str(out / f"compare-{page}.png"), "versions": rows}
+
+
 def plan_digest(plan: dict, project: dict) -> str:
     """A page and the data behind it: either one changing means it must be drawn again."""
     return reading.digest(json.dumps([plan, process.values(project, plan)], sort_keys=True))
@@ -577,13 +617,15 @@ def blockers(pid: str, plans: list[dict], whole: bool = True) -> list[str]:
 
 def page_blockers(pid: str, plans: list[dict]) -> list[str]:
     f = STORE.root / pid / "built.json"
-    built, out = (json.loads(f.read_text()) if f.exists() else {}), reading.unread(STORE.root / pid, plans)
+    built, out = (json.loads(f.read_text()) if f.exists() else {}), reading.unread(STORE.root / pid, plans) + [f"design floor: {x}" for x in floor.check(plans, STORE.root / pid) + pick.missing(STORE.root / pid, plans)]
     project = _load(pid)["project"]
     for p in plans:
         b = built.get(p["id"])
         if not b or b["plan"] != plan_digest(p, project):
             out.append(f"{p['id']}: not rendered since the plan or its data changed: deck.py build")
             continue
+        if not floor.is_open(p):
+            out += review.missing(STORE.root / pid, p["id"], b["plan"])
         out += [f"{p['id']}: {x}" for x in [b["error"], *b["qa_errors"], *[f"NOT FINISHED: {x}" for x in b["not_finished"]], *[f"asset missing: {x}" for x in b["assets_missing"]]] if x]
     return out
 
@@ -650,6 +692,10 @@ def main(argv: list[str]):
     sub.add_parser("status", help="the step a report is at and what is missing").add_argument("pid")
     av = sub.add_parser("approve"); av.add_argument("pid"); av.add_argument("what", choices=["brief", "story", "pages"]); av.add_argument("--by", required=True)
     im = sub.add_parser("impact", help="which pages a change touches"); im.add_argument("pid"); im.add_argument("what")
+    sub.add_parser("choices", help="every version of every page on one sheet, for the person to choose").add_argument("pid")
+    pk = sub.add_parser("pick", help="record the person's choice"); pk.add_argument("pid"); pk.add_argument("choice", nargs="+"); pk.add_argument("--by", required=True)
+    rv = sub.add_parser("review", help="record a fresh look at a drawn page"); rv.add_argument("pid"); rv.add_argument("page"); rv.add_argument("--by", required=True); rv.add_argument("--score", type=float, required=True); rv.add_argument("--first", required=True); rv.add_argument("--proves", choices=["yes", "no"], required=True); rv.add_argument("--faults", default="")
+    va = sub.add_parser("variants", help="draw the versions of a page side by side"); va.add_argument("pid"); va.add_argument("page")
     ap_ = sub.add_parser("apply"); ap_.add_argument("pid"); ap_.add_argument("--accept", default="", help="why open findings are acceptable (the user agreed)")
     st = sub.add_parser("start", help="the rules every deck needs, in three parts"); st.add_argument("pid"); st.add_argument("--part", type=int, choices=[1, 2, 3], required=True)
     gu = sub.add_parser("guide", help="everything about one layout"); gu.add_argument("pid"); gu.add_argument("layout")
@@ -692,6 +738,17 @@ def main(argv: list[str]):
     elif a.cmd == "art":
         import illustrations  # noqa: PLC0415
         r = illustrations.search(a.query, a.k, [x for x in a.used.split(",") if x], a.all) or {"none": "no picture fits: use no picture rather than a wrong one"}
+    elif a.cmd == "choices":
+        r = choices(a.pid)
+    elif a.cmd == "pick":
+        r = pick.pick(STORE.root / a.pid, a.choice, a.by)
+    elif a.cmd == "review":
+        b = process.read(STORE.root / a.pid / "built.json").get(a.page)
+        if not b:
+            raise SystemExit(f"{a.page} has not been built: deck.py build first")
+        r = review.add(STORE.root / a.pid, a.page, b["plan"], a.by, a.score, a.first, a.proves == "yes", [x.strip() for x in a.faults.split(";") if x.strip()])
+    elif a.cmd == "variants":
+        r = variants(a.pid, a.page, a.base)
     elif a.cmd == "logo":
         import logos  # noqa: PLC0415
         r = (logos.find(a.company, a.k) or {"none": "no recorded logo: use the company's press kit with `deck.py logo add`"}) if a.what == "find" else logos.add(a.company, a.file, a.source, a.holes)

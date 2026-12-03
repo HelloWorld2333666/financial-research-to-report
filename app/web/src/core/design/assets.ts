@@ -30,11 +30,11 @@ function sizedSvg(svg: string, scale = 4): string {
 }
 const decode = (src: string) => new Promise<HTMLImageElement>((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => rej(new Error('image could not be decoded')); im.src = src })
 
-/** An illustration without its grey room behind and floor shadow: on a slide only the subject is wanted. */
+/** An illustration without its grey room behind, floor shadow and stray animals and clouds: on a slide only the subject is wanted. */
 export function withoutScene(svg: string): string {
   if (typeof DOMParser === 'undefined') return svg
   const doc = new DOMParser().parseFromString(svg, 'image/svg+xml')
-  doc.querySelectorAll('g[id]').forEach((g) => { if (/^freepik--(background|shadow)/i.test(g.id)) g.remove() })
+  doc.querySelectorAll('g[id]').forEach((g) => { if (/^freepik--(background|shadow|fishes|killer-whale|sky)\b/i.test(g.id)) g.remove() })
   return new XMLSerializer().serializeToString(doc)
 }
 /** The colour an illustration takes: the deck's hue made clear; amber and brown turn muddy, so ink blue stands in. */
@@ -89,6 +89,7 @@ export function assetKeys(objects: any[], geoOf: (ds: string) => string | undefi
     if (o.cell?.logo) out.add(o.cell.logo)
     if (o.node?.icon) out.add(`icon:${o.node.icon}`)
     if (o.step?.icon) out.add(`icon:${o.step.icon}`)
+    if (o.step?.art) out.add(o.step.art)
     if (o.spoke?.icon) out.add(`icon:${o.spoke.icon}`)
     if (o.draw?.flags) for (const ds of [...(o.request?.datasets ?? []), ...vizDs(o.viz)]) { const g = geoOf(ds); if (g) out.add(`flag:${g.toLowerCase()}`) }
   }

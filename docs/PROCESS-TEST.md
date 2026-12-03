@@ -1,5 +1,9 @@
 # Test of the six-step process (3 December 2026)
 
+> **Correction (4 December 2026).** In the first report the design rules were printed but not read (their output was thrown away), and the
+> layout search was not used. The design step of this test therefore proves nothing. The user found the pages ugly: four of five were one
+> chart with a side column. `PROCESS.md` now has the steps that replaced it, and a person chooses the look.
+
 Topic: French government risk and BNP Paribas, five pages. All approvals were test approvals; no user approved a page.
 A second AI that had not seen the first report got the same brief and `PROCESS.md`.
 

@@ -6,7 +6,7 @@ import process as pr
 
 PROJECT = {"datasets": {"ds.fr.debt": {}, "ds.de.debt": {}}, "evidence": {"ev.a": {}}}
 BRIEF = {"reader": "r", "decision": "d", "scope": "s", "pages": 2, "questions": [{"id": "q1", "question": "a"}, {"id": "q2", "question": "b"}]}
-DECK = {"slides": ["c", "p"], "storyboard": [{"slide": "c", "role": "cover", "picture": {"none": "title only"}}, {"slide": "p", "role": "evidence", "message": "Debt rose.", "answers": ["q1"], "evidence": ["ds.*.debt"], "picture": {"none": "the chart fills the page"}}],
+DECK = {"slides": ["c", "p"], "storyboard": [{"slide": "c", "role": "cover", "picture": {"none": "title only"}}, {"slide": "p", "role": "evidence", "message": "Debt rose.", "answers": ["q1"], "evidence": ["ds.*.debt"], "picture": {"none": "the chart fills the page"}, "fit": {"see": "debt rose in both countries", "data": "two countries, two dates, close", "why": "pairs show the rise directly"}}],
         "gaps": [{"question": "q2", "reason": "not_found", "note": "no public figure"}]}
 PLAN = {"id": "p", "claim": "Debt rose", "objects": [{"request": {"datasets": ["ds.fr.debt"]}}, {"text": "{{num ds.de.debt 2025}}"}]}
 
@@ -113,3 +113,9 @@ def test_an_excerpt_must_prove_its_value():
     assert deck.excerpt_problem("the ratio stood at 12.9% in September", "12.9") is None
     assert deck.excerpt_problem("total assets were 3,136,867 million euros", "3136867") is None
     assert deck.excerpt_problem("der Abstand betrug 85,8 Punkte im Mittel", "85.8") is None
+
+
+def test_a_page_explains_why_its_form_fits_this_message_and_data():
+    d = json.loads(json.dumps(DECK))
+    d["storyboard"][1]["fit"] = {"see": "debt rose in both countries"}
+    assert any("`fit` needs data, why" in x for x in pr.check_story(d, BRIEF, PROJECT))

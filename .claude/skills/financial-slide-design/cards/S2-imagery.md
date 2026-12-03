@@ -50,6 +50,13 @@ refs: [u19, u20, u18, u05]
   page's point; the mood fits (no smiling people beside a loss).
 - Consider first: covers, section pages, closings. May use: pages of ideas, causes or advice, and a summary with space. Not on data or dark
   pages. A company page takes its logo first; a page about places takes a map first.
+- **The picture must do a job.** Test: take it away. If the page still says the same, it was decoration: leave it out. Three jobs:
+  1. **It is the argument:** its parts are the page's points, and texts point at them (`scene`: an iceberg's tip and body).
+  2. **It stands in the structure:** a small scene inside each step of a path, showing that very step (`path` with `step.art`).
+  3. **It carries an opener:** one large object, off-centre, on a cover or section page.
+- Choose pictures of the **thing itself** (an iceberg, an hourglass, a ship). A person standing beside a symbol says nothing.
+- Approved by the user (4 December 2026): the labelled iceberg (`scene`) and the path with a small scene in each loop.
+- Rejected by the user (4 December 2026): three standing people in a row of cards. Same size, same pose, no job.
 - About one or two in a five-page report. Open the file named in `look` before choosing: the search matches words, not meaning.
 - Watch what is drawn in: dollars on a euro page, a phone on a page about banks.
 - At most one per page, and at most a third of the pages. Light pages only: dark clothes vanish on dark ones.

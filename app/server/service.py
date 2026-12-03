@@ -42,6 +42,7 @@ import tasks as task_center  # noqa: E402
 from contextlib import asynccontextmanager  # noqa: E402
 import integrity  # noqa: E402
 import logos  # noqa: E402
+import pick  # noqa: E402
 from composer import compose  # noqa: E402
 from frr.schema import SCHEMA_VERSION  # noqa: E402
 from projects import BundleError, ProjectStore  # noqa: E402
@@ -182,6 +183,28 @@ def create_app(web_dist: Path = WEB_DIST, projects_root: Path = PROJECTS, model=
         except ValueError as e:
             raise BundleError(str(e)) from None
 
+    async def get_choices(request: Request):
+        return JSONResponse(pick.options(project_folder(request)))
+
+    async def get_choice_picture(request: Request):
+        name, folder = request.path_params["name"], project_folder(request)
+        f = folder / "variants" / f"{name}.png"
+        if not re.fullmatch(r"[A-Za-z0-9-]+\.[a-z]", name) or not f.is_file():
+            raise BundleError("not found")
+        return FileResponse(f, media_type="image/png", headers={"Cache-Control": "no-cache"})
+
+    async def put_choices(request: Request):
+        folder, body = project_folder(request), await request.json()
+        ch = body.get("choices") if isinstance(body.get("choices"), dict) else {}
+        shown = {(o["page"], v["letter"]) for o in pick.options(folder) for v in o["versions"]}
+        if not ch or not all((p, l) in shown for p, l in ch.items()):
+            raise BundleError("Choose one of the versions shown for each page.")
+        try:
+            pick.pick(folder, [f"{p}={l}" for p, l in ch.items()], str(body.get("by", ""))[:80])
+        except ValueError:
+            raise BundleError("Write your name, then save.") from None
+        return JSONResponse(pick.options(folder))
+
     async def list_tasks(request: Request):
         return JSONResponse(center.list(request.path_params["pid"]))
 
@@ -243,6 +266,9 @@ def create_app(web_dist: Path = WEB_DIST, projects_root: Path = PROJECTS, model=
         Route("/api/projects/{pid}/logos", guarded(choose_logo), methods=["PUT"]),
         Route("/api/projects/{pid}/logos/find", guarded(find_logo), methods=["GET"]),
         Route("/api/projects/{pid}/logos/upload", guarded(upload_logo), methods=["POST"]),
+        Route("/api/projects/{pid}/choices", guarded(get_choices), methods=["GET"]),
+        Route("/api/projects/{pid}/choices", guarded(put_choices), methods=["PUT"]),
+        Route("/api/projects/{pid}/choices/{name}.png", guarded(get_choice_picture), methods=["GET"]),
         Route("/api/projects/{pid}/tasks", guarded(list_tasks), methods=["GET"]),
         Route("/api/projects/{pid}/tasks", guarded(post_task), methods=["POST"]),
         Route("/api/projects/{pid}/tasks/{tid}/cancel", guarded(cancel_task), methods=["POST"]),

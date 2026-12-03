@@ -1,0 +1,73 @@
+{
+ "id": "a3-scene",
+ "layout": "scene",
+ "objective": "Explain",
+ "claim": "The yearly interest bill is only the visible part of refinancing pressure",
+ "composition": {
+  "kind": "scene",
+  "params": {
+   "tag": "Illustrative: the drawing is not to scale"
+  }
+ },
+ "objects": [
+  {
+   "id": "headline",
+   "kind": "text",
+   "role": "headline",
+   "text": "The yearly interest bill is only the visible part of refinancing pressure"
+  },
+  {
+   "id": "art",
+   "kind": "image",
+   "role": "photo",
+   "asset": "art:iceberg-rafiki",
+   "fit": "contain"
+  },
+  {
+   "id": "t1",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "Seen: the interest bill",
+   "step": {
+    "k": 1,
+    "pin": [
+     0.55,
+     0.2
+    ],
+    "side": "r"
+   }
+  },
+  {
+   "id": "b1",
+   "kind": "text",
+   "role": "body",
+   "text": "What the budget pays this year.",
+   "step": {
+    "k": 1
+   }
+  },
+  {
+   "id": "t2",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "Below: debt due soon",
+   "step": {
+    "k": 2,
+    "pin": [
+     0.45,
+     0.6
+    ],
+    "side": "l"
+   }
+  },
+  {
+   "id": "b2",
+   "kind": "text",
+   "role": "body",
+   "text": "It must be repaid or replaced at the new rate.",
+   "step": {
+    "k": 2
+   }
+  }
+ ]
+}

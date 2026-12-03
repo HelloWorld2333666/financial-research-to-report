@@ -99,6 +99,10 @@ def check_story(deck: dict, b: dict, project: dict) -> list[str]:
         answered |= set(a)
         if s.get("role") == "synthesis" and len(str(s.get("against", "")).split()) < 4:
             out.append(f"{sid}: say in `against` what evidence speaks against this conclusion (search for it), or that none was found and where you looked")
+        fit = s.get("fit") or {}
+        short = [k for k in ("see", "data", "why") if len(str(fit.get(k, "")).split()) < 4]
+        if short:
+            out.append(f"{sid}: `fit` needs {', '.join(short)}: what the reader must see first (see), what the data is like: how many, how far apart, which parts (data), why the form suits both better than the other versions (why)")
         ev = s.get("evidence") or []
         if not ev and not s.get("conceptual"):
             out.append(f"{sid}: no evidence (or `conceptual`: why none is needed)")
@@ -118,17 +122,31 @@ def check_pictures(board: list[dict], slides: list[str]) -> list[str]:
     rows = {r["key"]: r for r in illustrations.index()}
     for s in board:
         sid, p = s.get("slide"), s.get("picture") or {}
-        key = p.get("use")
+        keys = p.get("use") if isinstance(p.get("use"), list) else [p.get("use")] if p.get("use") else []
+        if len(keys) > 4:
+            out.append(f"{sid}: at most four small illustrations on a page")
+        key = keys[0] if keys else None
         if not key and not str(p.get("none", "")).strip():
             out.append(f"{sid}: decide on a picture: {{\"use\": \"art:…\", \"shows\": \"…\"}} or {{\"none\": \"why not\"}} (cards/S2-imagery.md)")
         if not key:
             continue
-        used.append(key)
+        used.append(keys)
         if not str(p.get("shows", "")).strip():
             out.append(f"{sid}: say what the picture shows and how that is the page's point (`shows`)")
-        r = rows.get(key)
-        if not key.startswith("art:"):
-            continue  # a photograph, map or logo: its own rules apply
+        for key in keys:
+            out += check_art(sid, key, p, rows)
+    art = [k for ks in used for k in ks if k.startswith("art:")]
+    pages = sum(any(k.startswith("art:") for k in ks) for ks in used)
+    if len(set(art)) < len(art):
+        out.append("the same illustration is used twice")
+    if pages > max(2, len(slides) // 3):
+        out.append(f"illustrations on {pages} of {len(slides)} pages: at most {max(2, len(slides) // 3)}")
+    return out
+
+
+def check_art(sid: str, key: str, p: dict, rows: dict) -> list[str]:
+    out, r = [], rows.get(key)
+    if key.startswith("art:"):  # a photograph, map or logo has its own rules
         if not rows:
             out.append(f"{sid}: {key}: no illustration library on this computer")
         elif not r or r["use"] != "core":
@@ -139,11 +157,6 @@ def check_pictures(board: list[dict], slides: list[str]) -> list[str]:
             out.append(f"{sid}: {key} looks {r['mood']}: say the page's `mood` (positive, neutral, negative)")
         elif r.get("currency") and not p.get("currency_ok"):
             out.append(f"{sid}: {key} shows dollars: choose another, or set `currency_ok` when the page is about dollars")
-    art = [k for k in used if k.startswith("art:")]
-    if len(set(art)) < len(art):
-        out.append("the same illustration is used twice")
-    if len(art) > max(2, len(slides) // 3):
-        out.append(f"{len(art)} illustrations on {len(slides)} pages: at most {max(2, len(slides) // 3)}")
     return out
 
 
@@ -154,9 +167,10 @@ def check_pages(deck: dict, plans: list[dict]) -> list[str]:
         if not p:
             out.append(f"{s.get('slide')}: no page plan")
             continue
-        art = [o.get("asset") for o in p.get("objects", []) if o.get("kind") == "image" and str(o.get("asset", "")).startswith("art:")]
-        want = [k for k in [(s.get("picture") or {}).get("use")] if str(k).startswith("art:")]
-        if art != want:
+        art = [o.get("asset") for o in p.get("objects", []) if o.get("kind") == "image" and str(o.get("asset", "")).startswith("art:")] + [o["step"]["art"] for o in p.get("objects", []) if (o.get("step") or {}).get("art")]
+        u = (s.get("picture") or {}).get("use")
+        want = [k for k in (u if isinstance(u, list) else [u]) if str(k).startswith("art:")]
+        if sorted(art) != sorted(want):
             out.append(f"{p['id']}: the story says {want or 'no illustration'}, the page has {art or 'none'}")
         if art and any(o.get("kind") in ("viz", "map") or (o.get("kind") == "kpi" and o.get("cell")) for o in p["objects"]):
             out.append(f"{p['id']}: an illustration beside a chart, map or table takes space from the data")

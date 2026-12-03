@@ -693,7 +693,9 @@ export function composeLayout(d: SlideDesign, m: FontMetricsProvider): ComposedL
       const c0 = C[i]!, left = i % 2 === 1, objs = d.objects.filter((o) => (o as any).step?.k === sk), si = (objs.find((o) => (o as any).step?.icon) as any)?.step.icon
       const rr = R - th / 2 - 10
       decor.push({ id: `path-disc-${sk}`, kind: 'badge', box: { x: c0[0] - rr, y: c0[1] - rr, w: 2 * rr, h: 2 * rr }, fill: (L as any).dark ? L.color.surface : tintHex(cols4[i]!, 0.9), text: '' })
-      if (si) icon(`path-${sk}`, `icon:${si}`, { x: c0[0] - rr * 0.6, y: c0[1] - rr * 0.6, w: rr * 1.2, h: rr * 1.2 }, i === 3 ? cp.dark : cols4[i]!)
+      const pa = (objs.find((o) => (o as any).step?.art) as any)?.step.art as string | undefined
+      if (pa) pic(`path-art-${sk}`, pa, { x: c0[0] - rr * 0.9, y: c0[1] - rr * 0.82, w: rr * 1.8, h: rr * 1.64 })
+      else if (si) icon(`path-${sk}`, `icon:${si}`, { x: c0[0] - rr * 0.6, y: c0[1] - rr * 0.6, w: rr * 1.2, h: rr * 1.2 }, i === 3 ? cp.dark : cols4[i]!)
       const nx = left ? c0[0] - R - th / 2 - 74 : c0[0] + R + th / 2 + 18, nt = L.type.heroMid
       const tx = left ? M : nx + 62, tw = left ? nx - 12 - M : W - M - tx
       const bodyH = (pt: number) => objs.reduce((a, o) => a + height(textOf(o as any), o.kind === 'text' && o.role === 'exhibit' ? L.type.exhibit : { ...L.type.body, pt }, tw) + 4, 0), pathPt = [15, 14, 13].find((q) => bodyH(q) <= R * 1.75) ?? 12.5, hs = bodyH(pathPt)
@@ -914,12 +916,38 @@ export function composeLayout(d: SlideDesign, m: FontMetricsProvider): ComposedL
       decor.push({ id: `q-box-${sk}`, kind: 'rule', box: { x: bx, y: by, w: bw, h: boxH }, fill: (L as any).dark ? L.color.surface : '#F3F4F5' }, { id: `q-foot-${sk}`, kind: 'rule', box: { x: bx, y: by + boxH - 3, w: bw, h: 3 }, fill: col })
       const dotA: [number, number] = [cx + (R + 10) * Math.cos(a), cy + (R + 10) * Math.sin(a)]
       decor.push({ id: `q-dot-${sk}`, kind: 'badge', box: { x: dotA[0] - 6, y: dotA[1] - 6, w: 12, h: 12 }, fill: col, text: '' })
-      if (ic) disc(`q-disc-${sk}`, `icon:${ic}`, { x: sx - Rd, y: sy - Rd, w: 2 * Rd, h: 2 * Rd }, col, onDarkFill(col) ? '#FFFFFF' : L.color.ink)
+      const qa = (objs.find((o) => (o as any).step?.art) as any)?.step.art as string | undefined
+      if (qa) pic(`q-art-${sk}`, qa, { x: sx - Rd * 1.5, y: sy - Rd * 1.5, w: 3 * Rd, h: 3 * Rd })
+      else if (ic) disc(`q-disc-${sk}`, `icon:${ic}`, { x: sx - Rd, y: sy - Rd, w: 2 * Rd, h: 2 * Rd }, col, onDarkFill(col) ? '#FFFFFF' : L.color.ink)
       let ty = by + 12
       for (const o of objs) { const head = o.kind === 'text' && o.role === 'exhibit'; (o as any).__center = true; (o as any).__pt = head ? Math.max(15, qPt) : qPt; if (head) (o as any).__color = (L as any).dark ? '#FFFFFF' : col === cp.accent || col === cp.peer || !onDarkFill(col) ? cp.focus : col; ty = setText(o, head ? 'exhibit' : 'lead', bx + 14, ty, bw - 28) + 4 }
     })
     const qb = decor.filter((z) => z.id.startsWith('q-box-')).map((z) => z.box), qd = decor.filter((z) => z.id.startsWith('disc-q-disc')).map((z) => z.box), meet = (a: Box, b: Box) => a.x < b.x + b.w - 1 && a.x + a.w > b.x + 1 && a.y < b.y + b.h - 1 && a.y + a.h > b.y + 1
     if (qb.some((z, i) => z.y + z.h > footTop || qd.some((v) => meet(z, v)) || qb.some((v, j) => i < j && meet(z, v)))) notes.push('the question boxes overlap: use fewer words or fewer items')
+  } else if (k === 'scene') {
+    // a picture that IS the argument: one large illustration in the middle, each text joined by a leader to the part of the picture it
+    // names (`pin: [x, y]`, shares of the picture); `conclusion` is the large figure, `exhibit` the name, `body` the sentence
+    const y0 = header(M, top0, W - 2 * M, 2) + 8, cp = chartPalette(L), art = one((o) => o.kind === 'image') as any, steps = [...new Set(d.objects.map((o) => (o as any).step?.k).filter((x): x is number => typeof x === 'number'))].sort((a, b) => a - b)
+    const sideW = (W - 2 * M) * 0.31, area = { x: M + sideW + 20, y: y0, w: W - 2 * M - 2 * sideW - 40, h: footTop - 14 - y0 }, pb = art ? pic(art.id, art.asset, area, { fit: 'contain' }) : null
+    if (art) boxes[art.id] = pb ?? area
+    if (!pb) notes.push('a scene needs its illustration')
+    const P0 = pb ?? area, pinOf = (sk: number) => (d.objects.find((o) => (o as any).step?.k === sk && (o as any).step.pin) as any)?.step.pin as [number, number] | undefined
+    if (steps.some((sk) => !pinOf(sk))) notes.push('each text of a scene names its place in the picture (step.pin)')
+    const sideOf = new Map<number, 'l' | 'r'>(); steps.forEach((sk, n) => sideOf.set(sk, ((d.objects.find((o) => (o as any).step?.k === sk && (o as any).step.side) as any)?.step.side as 'l' | 'r') ?? (n % 2 ? 'l' : 'r')))
+    const sz = (o: any) => (o.role === 'conclusion' ? { ...L.type.heroSmall, pt: 30 } : o.role === 'exhibit' ? { ...L.type.exhibit, pt: 16 } : { ...L.type.lead, pt: 15 })
+    for (const sd of ['l', 'r'] as const) {
+      const q = steps.filter((z) => sideOf.get(z) === sd).sort((a, b) => (pinOf(a)?.[1] ?? 0) - (pinOf(b)?.[1] ?? 0)), x = sd === 'l' ? M : W - M - sideW, hOf = (sk: number) => d.objects.filter((o) => (o as any).step?.k === sk && o.kind === 'text').reduce((a, o) => a + height(textOf(o as any), sz(o), sideW - 8) + 4, 10)
+      let from = y0 + 6
+      q.forEach((sk, n) => {
+        const [px0, py0] = pinOf(sk) ?? [0.5, 0.5], tx = P0.x + px0 * P0.w, tyP = P0.y + py0 * P0.h, h = hOf(sk), rest = q.slice(n + 1).reduce((a, z) => a + hOf(z) + 16, 0), ty = Math.max(from, Math.min(tyP - 20, footTop - 14 - h - rest))
+        from = ty + h + 16
+        const ex = sd === 'l' ? x + sideW : x, pts: [number, number][] = [[sd === 'l' ? x : x + sideW, ty], [ex, ty], [tx, tyP]], lb = { x: Math.min(...pts.map((p) => p[0])), y: Math.min(...pts.map((p) => p[1])), w: Math.max(...pts.map((p) => p[0])) - Math.min(...pts.map((p) => p[0])), h: Math.max(1, Math.max(...pts.map((p) => p[1])) - Math.min(...pts.map((p) => p[1]))) }
+        decor.push({ id: `scene-lead-${sk}`, kind: 'graphic', box: lb, name: `frr-leader ${sk}`, marks: [{ kind: 'path', name: `frr-leader ${sk}`, paths: [pts], box: lb, stroke: cp.accent, width: 1.5 } as any] }, { id: `scene-pin-${sk}`, kind: 'badge', box: { x: tx - 6, y: tyP - 6, w: 12, h: 12 }, fill: cp.accent, text: '' })
+        let yy = ty + 10
+        for (const o of d.objects.filter((z) => (z as any).step?.k === sk && z.kind === 'text') as any[]) { const t = sz(o); o.__pt = t.pt; if (o.role === 'conclusion') o.__color = cp.focus; yy = setText(o, o.role === 'conclusion' ? 'heroSmall' : o.role === 'exhibit' ? 'exhibit' : 'lead', x, yy, sideW - 8) + 4 }
+        if (yy > footTop) notes.push('the texts of the scene do not fit: use fewer words')
+      })
+    }
   } else if (k === 'hexes') {
     // a honeycomb: a coloured centre cell with the subject, up to six cells around it with an icon in a white disc, each text
     // beside the comb under a thin rule joined to its cell by a bent leader

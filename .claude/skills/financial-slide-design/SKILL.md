@@ -16,7 +16,8 @@ match its finish, not its layouts, palette, image choices or slide count.
 ## The whole process: six steps
 
 Brief, evidence, story, pages, check, deliver: [docs/PROCESS.md](../../../docs/PROCESS.md). Read it first. `deck.py status <pid>` says which step is
-next. **Never approve for the user:** write the brief or the story, show it, and wait for their answer. In a test, say so in `--by`.
+next. **Never choose the look for the user:** draw at least three clearly different versions of each page, remove those with errors, show `deck.py choices`, say in
+one line what each is good for, and wait for `pick`. **Never approve for the user:** write the brief or the story, show it, and wait for their answer. In a test, say so in `--by`.
 
 ## Reading path: five commands, in this order
 

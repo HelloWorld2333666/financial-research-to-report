@@ -71,6 +71,9 @@ def test_apply_refuses_until_clear_or_accepted(tmp_path, monkeypatch):
         root = tmp_path
         load = staticmethod(lambda pid: {"project": {"datasets": {}, "evidence": {}}})
     monkeypatch.setattr(deck, "STORE", S)
+    monkeypatch.setattr(deck.pick, "missing", lambda *a: [])
+    monkeypatch.setattr(deck.review, "missing", lambda *a: [])
+    monkeypatch.setattr(deck.floor, "check", lambda *a: [])  # has its own tests
     monkeypatch.setattr(deck, "blockers", deck.page_blockers)  # the steps before the pages have their own tests
     folder, p = tmp_path / "x", plan()
     (folder / "plans").mkdir(parents=True)
