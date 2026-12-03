@@ -1,0 +1,123 @@
+{
+ "id": "w4-regions",
+ "objective": "Show a regional map",
+ "claim": "Italy's three largest metropolitan provinces are Rome, Milan and Naples",
+ "composition": {
+  "kind": "columns",
+  "params": {
+   "columns": [
+    {
+     "span": 7,
+     "slots": [
+      "m"
+     ]
+    },
+    {
+     "span": 5,
+     "slots": [
+      "l1",
+      "l2",
+      "l3"
+     ]
+    }
+   ],
+   "dividers": true
+  }
+ },
+ "objects": [
+  {
+   "id": "headline",
+   "kind": "text",
+   "role": "headline",
+   "text": "Italy's three largest metropolitan provinces are Rome, Milan and Naples"
+  },
+  {
+   "id": "m",
+   "kind": "map",
+   "role": "primary",
+   "slot": "m",
+   "map": {
+    "view": [
+     6,
+     36,
+     19,
+     47.5
+    ],
+    "country": "IT",
+    "regions": [
+     {
+      "geo": "IT-RM",
+      "tone": "focus"
+     },
+     {
+      "geo": "IT-MI",
+      "tone": "strong"
+     },
+     {
+      "geo": "IT-NA",
+      "tone": "strong"
+     }
+    ],
+    "labels": [
+     {
+      "lon": 0,
+      "lat": 0,
+      "geo": "IT-RM",
+      "text": "Rome"
+     },
+     {
+      "lon": 0,
+      "lat": 0,
+      "geo": "IT-MI",
+      "text": "Milan"
+     },
+     {
+      "lon": 0,
+      "lat": 0,
+      "geo": "IT-NA",
+      "text": "Naples"
+     }
+    ]
+   }
+  },
+  {
+   "id": "l1",
+   "kind": "text",
+   "role": "lead",
+   "slot": "l1",
+   "mark": "icon:ph-bank--duotone",
+   "text": {
+    "lead": "Rome.",
+    "text": "The capital and the seat of government."
+   }
+  },
+  {
+   "id": "l2",
+   "kind": "text",
+   "role": "lead",
+   "slot": "l2",
+   "mark": "icon:ph-buildings--duotone",
+   "text": {
+    "lead": "Milan.",
+    "text": "The financial centre and the stock exchange."
+   }
+  },
+  {
+   "id": "l3",
+   "kind": "text",
+   "role": "lead",
+   "slot": "l3",
+   "mark": "icon:ph-anchor--duotone",
+   "text": {
+    "lead": "Naples.",
+    "text": "The largest city of the south and a major port."
+   }
+  },
+  {
+   "id": "source",
+   "kind": "text",
+   "role": "source",
+   "text": "Regional boundaries: Natural Earth via interactive-svg-maps (MIT). Icons: Phosphor (MIT)."
+  }
+ ]
+}

@@ -1,0 +1,35 @@
+{
+ "id": "q5-section",
+ "objective": "x",
+ "claim": "When the debt falls due",
+ "composition": {
+  "kind": "section",
+  "params": {
+   "number": 2
+  }
+ },
+ "objects": [
+  {
+   "id": "headline",
+   "kind": "text",
+   "role": "headline",
+   "text": "When the debt falls due"
+  },
+  {
+   "id": "stand",
+   "kind": "text",
+   "role": "standfirst",
+   "text": "Who must repay soon, and who has time"
+  },
+  {
+   "id": "art",
+   "kind": "image",
+   "role": "photo",
+   "asset": "commons:Frankfurt Skyline at night (Unsplash).jpg",
+   "focus": [
+    0.5,
+    0.5
+   ]
+  }
+ ]
+}

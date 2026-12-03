@@ -183,12 +183,15 @@ LANGUAGES.atlas = {
  *  in the brand colour; big figures serif in the focus colour; implication panels neutral light grey. A floor applied to
  *  every base language (and so every identity, which starts from one): a language may be larger, never smaller. */
 export const CALIBRATION = {
-  type: { axis: 12, dataLabel: 12, cell: 12, cellHead: 11.5, unit: 12, caption: 10.5, bodySmall: 11, body: 12.5, lead: 13, conclusion: 14, exhibit: 14, standfirst: 14 } as Partial<Record<keyof Language['type'], number>>,
+  type: { axis: 12, dataLabel: 12, cell: 12, cellHead: 11.5, unit: 12, caption: 10.5, bodySmall: 11, body: 12.5, lead: 13, conclusion: 14, exhibit: 14, standfirst: 14, navItem: 18 } as Partial<Record<keyof Language['type'], number>>,
   chart: { focusWidth: 3.5, peerWidth: 2.5, focusDot: 6, peerDot: 4.5, barHeight: 0.7 },
   panel: '#E8E8E8',
 }
 /** The near-black of a structure colour (headlines, body ink): its hue, almost no light (the references' deep navy). */
-export const deepOf = (hex: string) => mixHex(hex, '#000000', 0.62)
+export const hueOf = (hex: string) => { const n = parseInt(hex.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255, mx = Math.max(r, g, b), d = mx - Math.min(r, g, b); if (d < 12) return -1; const h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; return (h * 60 + 360) % 360 }
+/** Browns and ambers turn muddy when darkened or tinted: they are paired with an ink blue for structure and kept clear. */
+export const isAmber = (hex: string) => { const h = hueOf(hex); return h >= 20 && h <= 75 }
+export const deepOf = (hex: string) => (isAmber(hex) ? '#14233A' : mixHex(hex, '#000000', 0.62))
 function mixHex(a: string, b: string, t: number) {
   const p = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16))
   const A = p(a), B = p(b)
@@ -202,15 +205,18 @@ export function vividAt(hex: string, target: number): string {
   let h = 0
   if (d) h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4
   h = (h * 60 + 360) % 360
-  const s = h >= 290 || h < 40 ? 0.55 : 0.85
+  const s = h >= 20 && h <= 75 ? 0.94 : h >= 290 || h < 40 ? 0.55 : 0.85
   const rgb = (l: number) => { const c = (1 - Math.abs(2 * l - 1)) * s, x = c * (1 - Math.abs(((h / 60) % 2) - 1)), m = l - c / 2
     const [R, G, B] = h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x] : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x]
     return [R + m, G + m, B + m] }
   const lum = (l: number) => rgb(l).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((a2, v, i) => a2 + v * [0.2126, 0.7152, 0.0722][i]!, 0)
-  let lo = 0.12, hi = 0.62
+  let lo = 0.12, hi = 0.92
   for (let k = 0; k < 30; k++) { const mid = (lo + hi) / 2; if (lum(mid) < target) lo = mid; else hi = mid }
   return '#' + rgb((lo + hi) / 2).map((v) => Math.round(Math.min(1, Math.max(0, v)) * 255).toString(16).padStart(2, '0')).join('').toUpperCase()
 }
+/** The accent for figures and emphasis on dark backgrounds: the primary's hue, light enough to read on deep navy
+ *  (relative luminance about 0.45, the references' light blue / cyan on dark pages). Rule: never the mid accent on dark. */
+export const lightAccentOf = (primary: string) => vividAt(primary, 0.45)
 /** Apply the calibration to a language (also re-applied after an identity recolours it). */
 export function calibrate(L: Language) {
   for (const [k, pt] of Object.entries(CALIBRATION.type)) { const r = L.type[k as keyof Language['type']]; if (r && r.pt < pt!) r.pt = pt! }
@@ -265,7 +271,8 @@ export function registerIdentity(idn: Identity): string {
     const P = idn.primary, was = base.color.navy.toUpperCase()
     Object.assign(L.color, { navy: P, navyDeep: mix(P, '#000000', 0.38), gold: mix(P, '#FFFFFF', 0.3), goldSoft: mix(P, '#FFFFFF', 0.62),
       surface: mix(P, '#FFFFFF', 0.93), surfaceDeep: mix(P, '#FFFFFF', 0.84), onDarkMuted: mix(P, '#FFFFFF', 0.75) })
-    for (const r of Object.values(L.type)) if (r.color && r.color.toUpperCase() === was) r.color = P
+    if (isAmber(P)) Object.assign(L.color, { navy: '#1D3557', navyDeep: '#14233A', gold: vividAt(P, 0.42), goldSoft: vividAt(P, 0.6), surface: '#F3F5F8', surfaceDeep: '#E3E9F0' })
+    for (const r of Object.values(L.type)) if (r.color && r.color.toUpperCase() === was) r.color = isAmber(P) ? vividAt(P, 0.2) : P
   }
   if (idn.paper) L.color.paper = idn.paper
   if (idn.type === 'sans') {
@@ -275,6 +282,7 @@ export function registerIdentity(idn: Identity): string {
   if (idn.secondary) L.color.accent = idn.secondary
   ;(L as any).primary = idn.primary ?? base.color.navy
   calibrate(L)
+  if (idn.primary && isAmber(idn.primary)) for (const k of ['hero', 'heroMid', 'heroSmall', 'cellFigure'] as const) if (L.type[k]) L.type[k].color = vividAt(idn.primary, 0.2)
   delete LANGUAGES[idn.id + DARK] // a changed identity re-derives its dark tone
   Object.assign(L.color, idn.color ?? {})
   ;(L as any).alert = idn.alert ?? '#B4232F'
@@ -298,7 +306,7 @@ export function darkLanguage(id: string): string {
   const base = LANGUAGES[id] ?? LANGUAGES[DEFAULT_LANGUAGE]!
   const L: Language = structuredClone(base)
   L.id = did; L.name = `${base.name} (dark)`
-  const P = (base as any).primary ?? base.color.navy, deep = deepOf(P), focus = (base.color as any).focus ?? vividAt(P, 0.1), accent = (base.color as any).accent ?? vividAt(P, 0.28)
+  const P = (base as any).primary ?? base.color.navy, deep = deepOf(P), focus = (base.color as any).focus ?? vividAt(P, 0.1), accent = lightAccentOf(P) // light on dark (rule)
   const up = (t: number) => mixHex(deep, '#FFFFFF', t)
   ;(L as any).primary = P; (L as any).dark = true
   Object.assign(L.color, { paper: deep, ink: '#FFFFFF', navy: accent, navyDeep: up(0.06), gold: accent, goldSoft: mixHex(accent, deep, 0.35), muted: '#B7C3CF', hair: up(0.26), grid: up(0.14),

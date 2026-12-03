@@ -96,7 +96,7 @@ export function RenderView() {
         const jsons = await Promise.all(names.map(async (n) => { const r = await fetch(`/api/projects/${params.get('project')}/plans/${n}`); if (!r.ok) throw new Error(`plan ${n}: HTTP ${r.status}`); return r.json() }))
         const missing = await prepareAssets(jsons.flatMap((j) => planAssets(live.project, j)))
         for (const [k, j] of jsons.entries()) {
-          const c = resolvePlan(live.project, j)
+          const c = resolvePlan(live.project, { ...j, page: k + 1 })
           if (c.problems.length) { out.push({ plan: names[k], problems: c.problems }); continue }
           const r = live.exec({ kind: 'design.apply', design: c.design }, { actor: 'ai' })
           out.push({ plan: names[k], ok: r.ok, ...(r.ok ? {} : { error: r.error }) })
@@ -114,6 +114,7 @@ export function RenderView() {
         const planJson = await r0.json()
         // visual assets first (pictures, maps, flags, icons): layout uses them synchronously
         const missing = await prepareAssets(planAssets(s.project, planJson))
+        if (params.get('page')) planJson.page = Number(params.get('page'))
         const c = resolvePlan(s.project, planJson)
         if (c.problems.length) throw new Error(`plan ${plan} is not valid: ${c.problems.join('; ')}`)
         const r = s.exec({ kind: 'design.apply', design: c.design }, { actor: 'ai' })

@@ -1,0 +1,191 @@
+{
+ "id": "z14-mapcover",
+ "objective": "x",
+ "claim": "Government debt in the G7, as of 2026",
+ "composition": {
+  "kind": "mapcover",
+  "params": {}
+ },
+ "objects": [
+  {
+   "id": "headline",
+   "kind": "text",
+   "role": "headline",
+   "text": "Government debt in the G7, as of 2026"
+  },
+  {
+   "id": "e",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "Government debt, share of GDP"
+  },
+  {
+   "id": "u",
+   "kind": "text",
+   "role": "unit",
+   "text": "Arrow: change since 2019; 2026 is a projection"
+  },
+  {
+   "id": "map",
+   "kind": "map",
+   "role": "primary",
+   "map": {
+    "theme": "paper",
+    "view": [
+     -168,
+     -30,
+     172,
+     74
+    ],
+    "regions": [
+     {
+      "geo": "JP",
+      "tone": "focus"
+     },
+     {
+      "geo": "IT",
+      "tone": "mid"
+     },
+     {
+      "geo": "US",
+      "tone": "mid"
+     },
+     {
+      "geo": "GB",
+      "tone": "mid"
+     },
+     {
+      "geo": "FR",
+      "tone": "mid"
+     },
+     {
+      "geo": "CA",
+      "tone": "mid"
+     },
+     {
+      "geo": "DE",
+      "tone": "soft"
+     }
+    ],
+    "legend": [
+     {
+      "tone": "focus",
+      "text": "Far above GDP"
+     },
+     {
+      "tone": "mid",
+      "text": "Above GDP"
+     },
+     {
+      "tone": "soft",
+      "text": "Below GDP"
+     }
+    ]
+   }
+  },
+  {
+   "id": "k-us",
+   "kind": "kpi",
+   "variant": "stat",
+   "value": "{{num ds.us.debt 2026}}",
+   "label": "United States",
+   "context": "{{change ds.us.debt 2019 2026}} since 2019",
+   "mark": "trend:up",
+   "anchor": {
+    "map": "map",
+    "lon": -98,
+    "lat": 40
+   }
+  },
+  {
+   "id": "k-ca",
+   "kind": "kpi",
+   "variant": "stat",
+   "value": "{{num ds.ca.debt 2026}}",
+   "label": "Canada",
+   "context": "{{change ds.ca.debt 2019 2026}} since 2019",
+   "mark": "trend:up",
+   "anchor": {
+    "map": "map",
+    "lon": -100,
+    "lat": 57
+   }
+  },
+  {
+   "id": "k-gb",
+   "kind": "kpi",
+   "variant": "stat",
+   "value": "{{num ds.gb.debt 2026}}",
+   "label": "United Kingdom",
+   "context": "{{change ds.gb.debt 2019 2026}} since 2019",
+   "mark": "trend:up",
+   "anchor": {
+    "map": "map",
+    "lon": -1.5,
+    "lat": 53
+   }
+  },
+  {
+   "id": "k-fr",
+   "kind": "kpi",
+   "variant": "stat",
+   "value": "{{num ds.fr.debt 2026}}",
+   "label": "France",
+   "context": "{{change ds.fr.debt 2019 2026}} since 2019",
+   "mark": "trend:up",
+   "anchor": {
+    "map": "map",
+    "lon": 2.5,
+    "lat": 47
+   }
+  },
+  {
+   "id": "k-de",
+   "kind": "kpi",
+   "variant": "stat",
+   "value": "{{num ds.de.debt 2026}}",
+   "label": "Germany",
+   "context": "{{change ds.de.debt 2019 2026}} since 2019",
+   "mark": "trend:up",
+   "anchor": {
+    "map": "map",
+    "lon": 10.5,
+    "lat": 51
+   }
+  },
+  {
+   "id": "k-it",
+   "kind": "kpi",
+   "variant": "stat",
+   "value": "{{num ds.it.debt 2026}}",
+   "label": "Italy",
+   "context": "{{change ds.it.debt 2019 2026}} since 2019",
+   "mark": "trend:up",
+   "anchor": {
+    "map": "map",
+    "lon": 13,
+    "lat": 42
+   }
+  },
+  {
+   "id": "k-jp",
+   "kind": "kpi",
+   "variant": "stat",
+   "value": "{{num ds.jp.debt 2026}}",
+   "label": "Japan",
+   "context": "{{change ds.jp.debt 2019 2026}} since 2019",
+   "mark": "trend:down",
+   "anchor": {
+    "map": "map",
+    "lon": 138,
+    "lat": 36
+   }
+  },
+  {
+   "id": "source",
+   "kind": "text",
+   "role": "source",
+   "text": "Source: IMF World Economic Outlook, October 2026; 2026 is a projection (SDMX API, retrieved 2026-12-01). Values verified by independent re-fetch."
+  }
+ ]
+}

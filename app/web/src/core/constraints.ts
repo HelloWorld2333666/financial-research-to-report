@@ -31,6 +31,13 @@ export interface Profile {
   units: string[]
 }
 
+/** Several countries' buckets: the parts add up within each country (each country names one total of its own). */
+const perCountry = (p: Project, ids: string[]) => {
+  const tot = new Map<string, Set<string>>()
+  for (const id of ids) { const d = p.datasets[id], t = measureOf(d).additive_parts_of; if (!d || !t) return false; const g = d.geo ?? d.entity; tot.set(g, (tot.get(g) ?? new Set()).add(t)) }
+  return [...tot.values()].every((s) => s.size === 1) && new Set([...tot.values()].map((s) => [...s][0])).size === tot.size
+}
+
 export function profile(p: Project, spec: Pick<VizSpec, 'view'>, pr: Projected): Profile {
   const ms = spec.view.datasets.map((id) => measureOf(p.datasets[id]))
   const vals = pr.series.flatMap((s) => s.values)
@@ -38,7 +45,7 @@ export function profile(p: Project, spec: Pick<VizSpec, 'view'>, pr: Projected):
   return {
     shape: pr.shape, series: pr.series.length, categories: pr.categories.length, periods: pr.shape === 'time' ? pr.categories.length : 1,
     negatives: vals.filter((v) => v != null && v < 0).length, missing: vals.filter((v) => v == null).length,
-    additive: !!total && ms.every((m) => m.additive_parts_of === total), ordinal: ms.some((m) => m.scale === 'ordinal'),
+    additive: (!!total && ms.every((m) => m.additive_parts_of === total)) || (spec.view.transform === 'buckets' && perCountry(p, spec.view.datasets)), ordinal: ms.some((m) => m.scale === 'ordinal'),
     measure: ms[0]?.kind ?? 'unknown', units: [...new Set(spec.view.datasets.map((id) => p.datasets[id]?.unit ?? ''))],
   }
 }
@@ -106,8 +113,9 @@ export function findings(p: Project, spec: VizSpec, pr: Projected): Finding[] {
     if (pr.grid.years > 10) warn('long_horizon', `${pr.grid.years} years of constant assumptions compound far beyond what the inputs support`)
   }
   if (spec.view.transform === 'buckets') {
-    const orders = spec.view.datasets.map((id) => (p.datasets[id] as any)?.measure?.bucket?.order).filter((x) => x != null).sort((a, b) => a - b)
-    if (orders.some((o, i) => o !== i) || orders.length < 5) warn('incomplete_buckets', 'some maturity buckets are left out, so the ladder does not show all of the debt')
+    const orders = [...new Set(spec.view.datasets.map((id) => (p.datasets[id] as any)?.measure?.bucket?.order as number | undefined).filter((x): x is number => x != null))].sort((a, b) => a - b)
+    const part = measureOf(p.datasets[spec.view.datasets[0] ?? '']).kind === 'part'
+    if (orders.some((o, i) => o !== i) || (!part && orders.length < 5)) warn('incomplete_buckets', 'some maturity buckets are left out, so the ladder does not show all of the debt')
   }
   return out
 }

@@ -47,7 +47,7 @@ refs: [u05]
 | Dimension | State |
 |---|---|
 | Engine | Renders presets: block arc, arc, circular arrow, curved arrows, curved connectors |
-| Builder | Not exposed as layouts |
+| Builder | **Exposed:** `process`, `path` (four-step journey), `stages`, `roadmap`; arcs and cycles not built |
 | Editability | Native preset shapes |
 | Readiness | Not started |
 | Visual gap | High |

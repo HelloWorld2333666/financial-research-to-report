@@ -26,7 +26,7 @@ def draws_designed(spec: dict, style: dict | None) -> bool:
     """Mirror of charts.ts drawsDesigned: clustered columns only when a plan built them (form 'grouped')."""
     st = style or {}
     return st.get("render") == "designed" and spec["family"] in DESIGNED and (
-        spec["family"] != "column" or spec.get("subtype") in ("stacked", "percent") or st.get("form") == "grouped")
+        spec["family"] != "column" or spec.get("subtype") in ("stacked", "percent") or st.get("form") in ("grouped", "panels"))
 COMPOSITE = {"dumbbell", "slope", "dot", "lollipop", "waterfall", "step", "multiples", "kpi", "rating_timeline", "yield_curve", "histogram", "box", "range", "heatmap"}
 
 # Long-term rating scales on one ordinal notch index (mirrors app/web/src/core/ratings.ts)
@@ -245,8 +245,22 @@ def _v4(project: dict, view: dict, ids: list[str], eff: dict, val, transform: st
         return {"shape": "curve", "categories": [str(n) for n in tenors], "series": series}
     if transform == "buckets":
         period = view.get("at") or (common[-1] if common else None)
-        if not period:
+        if not period and not view.get("between"):
             raise VizError("the buckets share no period with data; pick one (at)")
+        geos = list(dict.fromkeys(_ds(project, i)["geo"] for i in ids))
+        if len(geos) > 1:  # several countries: a category per country, a series per bucket
+            orders = sorted({meas(i)["bucket"]["order"] for i in ids})
+            cell = {}
+            for i in ids:
+                cell.setdefault((_ds(project, i)["geo"], meas(i)["bucket"]["order"]), []).append(i)
+            if any(len(cell.get((g, o), [])) != 1 for g in geos for o in orders):
+                raise VizError("a maturity ladder shows one country, or several that each have every bucket once")
+            if view.get("between"):  # two periods: a category per country and period
+                cats = [(g, t) for g in geos for t in view["between"]]
+                return {"shape": "cross", "categories": [f"{_ds(project, cell[(g, orders[0])][0])['entity']}, {t}" for g, t in cats],
+                        "series": [{"name": meas(cell[(geos[0], o)][0])["bucket"]["label"], "values": [val(cell[(g, o)][0], t) for g, t in cats]} for o in orders]}
+            return {"shape": "cross", "categories": [_ds(project, cell[(g, orders[0])][0])["entity"] for g in geos],
+                    "series": [{"name": meas(cell[(geos[0], o)][0])["bucket"]["label"], "values": [val(cell[(g, o)][0], period) for g in geos]} for o in orders]}
         order = sorted(ids, key=lambda i: meas(i)["bucket"]["order"])
         return {"shape": "cross", "categories": [meas(i)["bucket"]["label"] for i in order], "series": [{"name": period, "values": [val(i, period) for i in order]}]}
     if transform == "range":

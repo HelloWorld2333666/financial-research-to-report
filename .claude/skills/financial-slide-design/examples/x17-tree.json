@@ -1,0 +1,141 @@
+{
+ "id": "x17-tree",
+ "objective": "drivers",
+ "claim": "US debt turns on budget, interest and growth",
+ "composition": {
+  "kind": "tree",
+  "params": {
+   "tag": "Not exhaustive"
+  }
+ },
+ "objects": [
+  {
+   "id": "headline",
+   "kind": "text",
+   "role": "headline",
+   "text": "US debt turns on budget, interest and growth"
+  },
+  {
+   "id": "r",
+   "kind": "kpi",
+   "variant": "stat",
+   "value": "{{num ds.us.debt 2026}}",
+   "label": "Gross debt, % of GDP, 2026",
+   "mark": "icon:ph-bank",
+   "branch": {
+    "id": "r"
+   }
+  },
+  {
+   "id": "a0",
+   "kind": "text",
+   "role": "body",
+   "text": "Budget",
+   "mark": "icon:ph-scales",
+   "branch": {
+    "id": "a0",
+    "parent": "r"
+   }
+  },
+  {
+   "id": "a00",
+   "kind": "kpi",
+   "variant": "stat",
+   "value": "{{num ds.us.primary 2026}}",
+   "label": "Primary balance, % of GDP",
+   "mark": "icon:ph-wallet",
+   "branch": {
+    "id": "a00",
+    "parent": "a0"
+   }
+  },
+  {
+   "id": "a01",
+   "kind": "kpi",
+   "variant": "stat",
+   "value": "{{num ds.us.revenue 2026}}",
+   "label": "Revenue, % of GDP",
+   "mark": "icon:ph-receipt",
+   "branch": {
+    "id": "a01",
+    "parent": "a0"
+   }
+  },
+  {
+   "id": "a1",
+   "kind": "text",
+   "role": "body",
+   "text": "Interest",
+   "mark": "icon:ph-percent",
+   "branch": {
+    "id": "a1",
+    "parent": "r"
+   }
+  },
+  {
+   "id": "a10",
+   "kind": "kpi",
+   "variant": "stat",
+   "value": "{{num ds.us.interest 2026}}",
+   "label": "Net interest, % of GDP",
+   "mark": "icon:ph-coins",
+   "branch": {
+    "id": "a10",
+    "parent": "a1"
+   }
+  },
+  {
+   "id": "a11",
+   "kind": "kpi",
+   "variant": "stat",
+   "value": "{{num ds.us.interest_rev 2026}}",
+   "label": "Net interest, % of revenue",
+   "mark": "icon:ph-chart-pie",
+   "branch": {
+    "id": "a11",
+    "parent": "a1"
+   }
+  },
+  {
+   "id": "a2",
+   "kind": "text",
+   "role": "body",
+   "text": "Economy",
+   "mark": "icon:ph-globe",
+   "branch": {
+    "id": "a2",
+    "parent": "r"
+   }
+  },
+  {
+   "id": "a20",
+   "kind": "kpi",
+   "variant": "stat",
+   "value": "{{num ds.us.growth 2026}}",
+   "label": "Real GDP growth, %",
+   "mark": "icon:ph-chart-line-up",
+   "branch": {
+    "id": "a20",
+    "parent": "a2"
+   }
+  },
+  {
+   "id": "a21",
+   "kind": "kpi",
+   "variant": "stat",
+   "value": "{{num ds.us.inflation 2026}}",
+   "label": "Inflation, %",
+   "mark": "icon:ph-tag",
+   "branch": {
+    "id": "a21",
+    "parent": "a2"
+   }
+  },
+  {
+   "id": "source",
+   "kind": "text",
+   "role": "source",
+   "text": "Source: IMF World Economic Outlook, October 2026; 2026 is an IMF projection. Net interest is derived from the primary and overall balances."
+  }
+ ]
+}

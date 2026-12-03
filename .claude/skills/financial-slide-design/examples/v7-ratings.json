@@ -1,0 +1,109 @@
+{
+ "id": "v7-ratings",
+ "objective": "Show France's loss of double-A ratings over time",
+ "claim": "France has lost its double-A rating at S&P and Fitch since 2024, and Moody's has cut it by one notch",
+ "density": "medium",
+ "composition": {
+  "kind": "columns",
+  "params": {
+   "columns": [
+    {
+     "span": 8,
+     "slots": [
+      "ex1",
+      "u1",
+      "m1"
+     ]
+    },
+    {
+     "span": 4,
+     "slots": [
+      "l1",
+      "l2",
+      "l3"
+     ]
+    }
+   ],
+   "dividers": true
+  }
+ },
+ "objects": [
+  {
+   "id": "headline",
+   "kind": "text",
+   "role": "headline",
+   "text": "France has lost its double-A rating at S&P and Fitch since 2024, and Moody's has cut it by one notch"
+  },
+  {
+   "id": "ex1",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "Long-term foreign-currency rating actions on France",
+   "slot": "ex1",
+   "mark": "flag:fr"
+  },
+  {
+   "id": "u1",
+   "kind": "text",
+   "role": "unit",
+   "text": "Rating after each action; points placed mid-month where the source gives only the month",
+   "slot": "u1"
+  },
+  {
+   "id": "m1",
+   "kind": "viz",
+   "role": "primary",
+   "slot": "m1",
+   "request": {
+    "intent": "ratings",
+    "family": "rating_timeline",
+    "datasets": [],
+    "evidence": [
+     "ev.rt.fr.sp.2024",
+     "ev.rt.fr.moodys.2024",
+     "ev.rt.fr.fitch.2025",
+     "ev.rt.fr.sp.2025"
+    ]
+   }
+  },
+  {
+   "id": "l1",
+   "kind": "text",
+   "role": "lead",
+   "slot": "l1",
+   "text": {
+    "lead": "S&P.",
+    "text": "Two downgrades: in May 2024, then in October 2025."
+   }
+  },
+  {
+   "id": "l2",
+   "kind": "text",
+   "role": "lead",
+   "slot": "l2",
+   "text": {
+    "lead": "Fitch.",
+    "text": "Downgraded in September 2025, with a stable outlook."
+   }
+  },
+  {
+   "id": "l3",
+   "kind": "text",
+   "role": "lead",
+   "slot": "l3",
+   "text": {
+    "lead": "Moody's.",
+    "text": "One notch lower in December 2024, still in the double-A range."
+   }
+  },
+  {
+   "id": "source",
+   "kind": "text",
+   "role": "source",
+   "text": "Sources: Fortune/Bloomberg (1 Jun 2024), Business Standard/Bloomberg (14 Dec 2024), Il Sole 24 Ore (13 Sep 2025), La finance pour tous (20 Oct 2025); excerpts checked on each page."
+  }
+ ],
+ "rationale": [
+  "T21 rating timeline: the claim is a sequence of actions by several agencies; a ratings table would hide the timing"
+ ]
+}

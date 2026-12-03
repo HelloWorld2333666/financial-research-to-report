@@ -1,0 +1,83 @@
+{
+ "id": "v6-range",
+ "objective": "Show where each country's interest bill stands within its own history",
+ "claim": "France's interest bill, {{num ds.fr.interest 2025 long}}, is back at the top of its range since 2014; most peers remain below their highs",
+ "density": "medium",
+ "composition": {
+  "kind": "columns",
+  "params": {
+   "columns": [
+    {
+     "span": 12,
+     "slots": [
+      "ex1",
+      "u1",
+      "m1"
+     ]
+    }
+   ]
+  }
+ },
+ "objects": [
+  {
+   "id": "headline",
+   "kind": "text",
+   "role": "headline",
+   "text": "France's interest bill, {{num ds.fr.interest 2025 long}}, is back at the top of its range since 2014; most peers remain below their highs"
+  },
+  {
+   "id": "ex1",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "Interest paid by general government, 2014 to 2025",
+   "slot": "ex1"
+  },
+  {
+   "id": "u1",
+   "kind": "text",
+   "role": "unit",
+   "text": "% of GDP",
+   "slot": "u1"
+  },
+  {
+   "id": "m1",
+   "kind": "viz",
+   "role": "primary",
+   "slot": "m1",
+   "emphasis": "ds.fr.interest",
+   "draw": {
+    "flags": true
+   },
+   "request": {
+    "intent": "distribution",
+    "family": "range",
+    "between": [
+     "2014",
+     "2025"
+    ],
+    "datasets": [
+     "ds.it.interest",
+     "ds.fr.interest",
+     "ds.be.interest",
+     "ds.es.interest",
+     "ds.pt.interest",
+     "ds.el.interest",
+     "ds.de.interest",
+     "ds.nl.interest",
+     "ds.at.interest",
+     "ds.ie.interest",
+     "ds.fi.interest"
+    ]
+   }
+  },
+  {
+   "id": "source",
+   "kind": "text",
+   "role": "source",
+   "text": "Source: Eurostat (gov_10dd_edpt1, gov_10a_main, irt_lt_mcby_a; retrieved 2026-11-12). Values verified by independent re-fetch."
+  }
+ ],
+ "rationale": [
+  "V16 range: the claim is the latest value against each country's own history; a ranked bar of 2025 alone would lose the history"
+ ]
+}

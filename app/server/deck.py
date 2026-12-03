@@ -19,6 +19,8 @@ those decisions, so no deck needs code of its own:
                                                                   for on the page (verified) or the fact is marked reported
     python app/server/deck.py identity <pid> --id teal-report --primary "#0F6E6E" [--type sans] [--base-language atlas] [--paper #FFFFFF]
                                                                   the deck's identity (one per project)
+    python app/server/deck.py start    <pid> --part 1|2|3         the rules every deck needs (read all three before planning)
+    python app/server/deck.py guide    <pid> <layout>             everything about one layout: limits, recipe, card, example
     python app/server/deck.py build    <pid> [--out DIR] [--only m01,m03]
                                                                   render every plan in plans/deck.json, contact sheet,
                                                                   report.json + report.md (slide QA, validation, missing
@@ -50,6 +52,7 @@ import httpx
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from projects import ProjectStore  # noqa: E402
+import reading  # noqa: E402
 import render_slides  # noqa: E402
 
 STORE = ProjectStore(HERE / "projects")
@@ -105,7 +108,9 @@ def eurostat(pid: str, geos: list[str], metrics: list[str], since: str) -> dict:
 
 def table(pid: str, path: str) -> dict:
     """Values from a CSV with columns key, entity, metric, label, unit, period, value, statement, source_title, source_url
-    [, file]. The figures are the file author's: each becomes evidence marked `reported` (not re-fetched), so slides cite
+    [, file] [, part_of, part, part_order]. The last three say that a row is one part of a whole (part_of: the name of the
+    whole, part: the part's name, part_order: 0, 1, 2…), so parts can be stacked, shared or shown as rings; every entity
+    must bring the same parts. The figures are the file author's: each becomes evidence marked `reported` (not re-fetched), so slides cite
     the file and the original source."""
     import csv
     b = _load(pid)
@@ -129,6 +134,13 @@ def table(pid: str, path: str) -> dict:
                                            "source_note": f"{Path(r.get('file') or path).name} (analyst workbook; original sources linked per value)",
                                            "observations": [], "working": {}})
         d.update({"entity": r["entity"], "title": f"{r['entity']} · {r['label'].lower()}", "unit": r["unit"]})  # a re-import refreshes labels
+        if (r.get("part_of") or "").strip():  # one part of a whole: additive within its entity
+            if not (r.get("part") or "").strip() or not (r.get("part_order") or "").strip().isdigit():
+                raise SystemExit(f"{did}: part_of needs part and part_order (0, 1, 2…)")
+            if v < 0:
+                raise SystemExit(f"{did}: a part of a whole cannot be negative")
+            d["measure"] = {"kind": "part", "of": None, "signed": False, "additive_parts_of": f"{key}.{r['part_of'].strip()}", "scale": "interval",
+                            "bucket": {"order": int(r["part_order"]), "label": r["part"].strip()}}
         d["decimals"] = max(d.get("decimals", 0), dec)
         d["observations"] = sorted([o for o in d["observations"] if o["date"] != r["period"].strip()] + [{"date": r["period"].strip(), "value": v, "status": "reported", "evidence_id": eid}], key=lambda o: o["date"])
         n += 1
@@ -215,7 +227,7 @@ def vivid(hex_: str, target: float = 0.28) -> str:
 
     def lum(l: float) -> float:
         return sum(w * (v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4) for v, w in zip(rgb(l), (0.2126, 0.7152, 0.0722)))
-    lo, hi = 0.12, 0.62
+    lo, hi = 0.12, 0.92
     for _ in range(30):
         mid = (lo + hi) / 2
         lo, hi = (mid, hi) if lum(mid) < target else (lo, mid)
@@ -337,6 +349,55 @@ def variety_checks(plans: list[dict], storyboard: list[dict] | None = None) -> l
     return out
 
 
+OPENERS = {"cover", "agenda", "agendalist", "divider", "contents", "statement", "section", "levers", "mapcover"}  # space is part of the design
+NO_GATE = {"hexes", "funnel", "risers", "agendalist", "figures", "questions", "section", "wheel", "mapcover", "levers", "cover", "agenda", "divider", "contents", "statement"}
+TOKENS = re.compile(r"\{\{\s*(?:num|change|gap|spread|ev|fact)\s+[^}]*\}\}")
+
+
+def richness(plan: dict) -> list[str]:
+    """What a page still lacks to be finished (LM-learning.md): the references never show a chart and a title alone."""
+    kind = plan.get("composition", {}).get("kind")
+    if kind in NO_GATE:
+        return []
+    obs, out = plan.get("objects", []), []
+    viz = [o for o in obs if o.get("kind") in ("viz", "map")]
+    cols = (plan["composition"].get("params") or {}).get("columns") or []
+    texts = [o for o in obs if o.get("kind") == "text" and o.get("role") in ("lead", "body", "conclusion", "label", "standfirst")]
+    kpis = [o for o in obs if o.get("kind") == "kpi"]
+    def marked(o: dict) -> bool:
+        d = o.get("draw") or {}
+        return bool(o.get("mark") or d.get("flags") or d.get("phases") or (o.get("step") or {}).get("icon") or (o.get("spoke") or {}).get("icon")
+                    or (o.get("cell") or {}).get("flag") or (o.get("cell") or {}).get("icon") or (o.get("node") or {}).get("icon") or o.get("anchor"))
+    if viz and len(viz) < 2 and not kpis and len(texts) < 2:
+        out.append("one exhibit and no second layer: add a panel of two to four claims, two or three figures, or a second exhibit")
+    if viz and len(cols) < 2 and kind == "columns" and not kpis:
+        out.append("a single column: give the exhibit a panel or a partner")
+    if not any(marked(o) for o in obs):
+        out.append("nothing is identified: add flags, icons or trend discs where they carry meaning")
+    if viz and not any(TOKENS.search(json.dumps([o.get("text"), o.get("value"), o.get("items"), o.get("context")])) for o in texts + kpis):
+        out.append("no figure is written beside the exhibit: state the two or three that prove the headline")
+    # every chart says what it shows: a title of its own above it, and mini titles inside a chart of several rings
+    if kind == "columns":
+        for col in cols:
+            seq = [o for sl in col.get("slots", []) for o in obs if o.get("slot") == sl]
+            titled = False
+            for o in seq:
+                if o.get("kind") == "text" and o.get("role") in ("exhibit", "label"):
+                    titled = True
+                elif o.get("kind") in ("viz", "map"):
+                    if not titled:
+                        out.append(f"{o.get('id')}: no title above it saying what it shows")
+                    titled = False
+                    d, n = o.get("draw") or {}, len({str(x).split(".")[1] for x in (o.get("request") or {}).get("datasets", []) if str(x).count(".") > 1})
+                    if d.get("form") == "gauge" and len(d.get("titles") or []) < n:
+                        out.append(f"{o.get('id')}: each ring needs a mini title (`draw.titles`)")
+    vals = [o.get("value") for o in kpis if o.get("value")]
+    dup = {v for v in vals if vals.count(v) > 1}
+    if dup:
+        out.append(f"the same figure twice: {', '.join(sorted(dup))}")
+    return out
+
+
 def deck_checks(plans: list[dict], project: dict, storyboard: list[dict] | None = None) -> list[str]:
     out, sigs = [], [signature(p) for p in plans]
     for i in range(2, len(sigs)):
@@ -357,6 +418,19 @@ def deck_checks(plans: list[dict], project: dict, storyboard: list[dict] | None 
             ds = req.get("datasets", [])
             if o.get("kind") == "viz" and len(ds) >= 3 and all((geos.get(d) or "W") not in ("W", "EA") for d in ds) and (o.get("draw") or {}).get("form") in ("rankTable", "benchList") and not (o.get("draw") or {}).get("flags"):
                 out.append(f"{p['id']}/{o['id']}: a ranked table of countries without flags (S1)")
+    art = [(p["id"], o["asset"]) for p in plans for o in p.get("objects", []) if o.get("kind") == "image" and str(o.get("asset", "")).startswith("art:")]
+    if art:
+        import illustrations  # noqa: PLC0415
+        rows = {r["key"]: r for r in illustrations.index()}
+        for pid_, key in art:
+            if rows.get(key, {}).get("use") != "core":
+                out.append(f"{pid_}: {key} is not a core picture ({rows.get(key, {}).get('reason') or 'not in the library'})")
+            if next(p for p in plans if p["id"] == pid_).get("tone") == "dark":
+                out.append(f"{pid_}: an illustration on a dark page loses its dark clothes; use a light page or an icon")
+        if any(n > 1 for n in Counter(k for _, k in art).values()):
+            out.append("the same illustration is used twice")
+        if len({p for p, _ in art}) > max(2, len(plans) // 3):
+            out.append(f"illustrations on {len({p for p, _ in art})} of {len(plans)} slides: keep them to covers, dividers, closings and concept pages")
     langs = {p.get("language") for p in plans}
     if len(langs) > 1:
         out.append(f"plans name {len(langs)} languages ({', '.join(map(str, langs))}): one identity per deck (set it with `deck.py identity`, omit `language` in plans)")
@@ -442,26 +516,57 @@ def build(pid: str, out: Path, base: str, only: list[str] | None = None) -> dict
     for p in plans:
         if only and p["id"] not in only:
             continue
-        r = render_slides.render(base, pid, f"plan:{p['id']}", out)
+        r = render_slides.render(base, pid, f"plan:{p['id']}:{[q['id'] for q in plans].index(p['id']) + 1}", out)
         errs = [q for q in r.get("qa", []) if q.startswith("error")]
         slides.append({"slide": p["id"], "error": r.get("error"), "qa_errors": errs, "qa_warnings": [q for q in r.get("qa", []) if not q.startswith("error")],
-                       "assets_missing": r.get("assetsMissing", [])})
+                       "assets_missing": r.get("assetsMissing", []), "not_finished": richness(p) + [f"empty space: {q.split(':', 2)[-1].strip()}" for q in r.get("qa", [])
+                       if "unused_space" in q and p.get("composition", {}).get("kind") not in OPENERS]})
     names = [s["slide"] for s in slides if not s["error"]]
     if names:
         sheet(out, names)
-    report = {"project": pid, "title": deck.get("title"), "identity": project.get("identity"), "slides": slides, "deck": deck_checks(plans, project, deck.get("storyboard"))}
+    unread = reading.unread(STORE.root / pid, plans)
+    report = {"project": pid, "unread": unread, "title": deck.get("title"), "identity": project.get("identity"), "slides": slides, "deck": deck_checks(plans, project, deck.get("storyboard"))}
     (out / "report.json").write_text(json.dumps(report, indent=1, ensure_ascii=False))
     md = [f"# {deck.get('title', pid)}: build report", "", "| Slide | Result | QA warnings |", "|---|---|---|"]
     for s in slides:
-        res = s["error"] or ("; ".join(s["qa_errors"]) if s["qa_errors"] else "ok") + (f"; assets missing: {s['assets_missing']}" if s["assets_missing"] else "")
+        res = s["error"] or ("; ".join(s["qa_errors"]) if s["qa_errors"] else "ok") + (f"; assets missing: {s['assets_missing']}" if s["assets_missing"] else "") + (f"; NOT FINISHED: {'; '.join(s['not_finished'])}" if s["not_finished"] and not s["error"] else "")
         md.append(f"| {s['slide']} | {res} | {len(s['qa_warnings'])} |")
+    if unread:
+        md += ["", "## Not read yet (apply refuses)", *[f"- {x}" for x in unread]]
     md += ["", "## Deck checks (flagged, not enforced)", *[f"- {x}" for x in report["deck"]]]
     (out / "report.md").write_text("\n".join(md) + "\n")
+    f = STORE.root / pid / "built.json"  # what each plan looked like when it was last rendered, for `apply`
+    built = json.loads(f.read_text()) if f.exists() else {}
+    by = {p["id"]: p for p in plans}
+    built.update({s["slide"]: {"plan": plan_digest(by[s["slide"]]), "error": s["error"], "qa_errors": s["qa_errors"], "not_finished": s["not_finished"], "assets_missing": s["assets_missing"]} for s in slides})
+    f.write_text(json.dumps(built, indent=1, ensure_ascii=False))
     return report
 
 
-def apply(pid: str, base: str) -> dict:
-    deck, _ = _deck(pid)
+def plan_digest(plan: dict) -> str:
+    return reading.digest(json.dumps(plan, sort_keys=True))
+
+
+def blockers(pid: str, plans: list[dict]) -> list[str]:
+    """Why a deck may not be delivered: unread guidance, pages not rendered since they changed, errors, unfinished pages."""
+    f = STORE.root / pid / "built.json"
+    built, out = (json.loads(f.read_text()) if f.exists() else {}), reading.unread(STORE.root / pid, plans)
+    for p in plans:
+        b = built.get(p["id"])
+        if not b or b["plan"] != plan_digest(p):
+            out.append(f"{p['id']}: not rendered since the plan changed: deck.py build")
+            continue
+        out += [f"{p['id']}: {x}" for x in [b["error"], *b["qa_errors"], *[f"NOT FINISHED: {x}" for x in b["not_finished"]], *[f"asset missing: {x}" for x in b["assets_missing"]]] if x]
+    return out
+
+
+def apply(pid: str, base: str, accept: str = "") -> dict:
+    deck, plans = _deck(pid)
+    stop = blockers(pid, plans)
+    if stop and not accept.strip():
+        return {"error": "not applied", "fix_first": stop, "or": "deck.py apply <pid> --accept \"why\" (only when the user agreed)"}
+    if stop:
+        (STORE.root / pid / "accepted.json").write_text(json.dumps({"reason": accept, "open": stop}, indent=1, ensure_ascii=False))
     url = f"{base}/?render=1&project={pid}&plans={','.join(deck['slides'])}&apply=1"
     with tempfile.TemporaryDirectory() as prof:
         dom = render_slides.chrome(["--dump-dom"], url, prof)
@@ -491,6 +596,15 @@ def main(argv: list[str]):
     for k in ("primary", "secondary", "type", "paper", "alert", "name"):
         i.add_argument(f"--{k}")
     i.add_argument("--base-language", dest="lang_base", default="atlas", help="frame and type sizes to start from: atlas, burgundy, institutional")
+    ly = sub.add_parser("layouts", help="layouts that fit a claim (local catalogue; see layouts.py)")
+    ly.add_argument("claim")
+    ly.add_argument("--items", type=int)
+    ly.add_argument("--data", default="none", help="none, values, two dates, parts, parts over time, time series, one series, values and places")
+    ly.add_argument("--used", default="", help="layout ids already used in this deck, comma separated")
+    ly.add_argument("--photo", action="store_true")
+    ly.add_argument("-k", type=int, default=4)
+    ar = sub.add_parser("art", help="find an illustration (private local library; see illustrations.py)")
+    ar.add_argument("query"); ar.add_argument("-k", type=int, default=5); ar.add_argument("--used", default=""); ar.add_argument("--all", action="store_true")
     ic = sub.add_parser("icons", help="find icons for a concept (local index; see icons.py)")
     ic.add_argument("query")
     ic.add_argument("-k", type=int, default=6)
@@ -502,8 +616,16 @@ def main(argv: list[str]):
     b.add_argument("pid")
     b.add_argument("--out", default="")
     b.add_argument("--only", default="")
-    sub.add_parser("apply").add_argument("pid")
+    ap_ = sub.add_parser("apply"); ap_.add_argument("pid"); ap_.add_argument("--accept", default="", help="why open findings are acceptable (the user agreed)")
+    st = sub.add_parser("start", help="the rules every deck needs, in three parts"); st.add_argument("pid"); st.add_argument("--part", type=int, choices=[1, 2, 3], required=True)
+    gu = sub.add_parser("guide", help="everything about one layout"); gu.add_argument("pid"); gu.add_argument("layout")
     a = ap.parse_args(argv)
+    if a.cmd in ("start", "guide"):
+        _load(a.pid)
+        name, text = (f"start-{a.part}", reading.part(a.part)) if a.cmd == "start" else (a.layout, reading.guide(a.layout))
+        print(text)
+        reading.record(STORE.root / a.pid, name, text)
+        return
     if a.cmd == "new":
         r = {"project": STORE.create("blank", a.title)["project"]["id"]}
     elif a.cmd == "eurostat":
@@ -518,6 +640,12 @@ def main(argv: list[str]):
         r = add_fact(a.pid, a)
     elif a.cmd == "identity":
         r = set_identity(a.pid, a)
+    elif a.cmd == "layouts":
+        import layouts  # noqa: PLC0415
+        r = layouts.suggest(a.claim, a.items, a.data, [x for x in a.used.split(",") if x], a.k, a.photo)
+    elif a.cmd == "art":
+        import illustrations  # noqa: PLC0415
+        r = illustrations.search(a.query, a.k, [x for x in a.used.split(",") if x], a.all) or {"none": "no picture fits: use no picture rather than a wrong one"}
     elif a.cmd == "icons":
         import icons  # noqa: PLC0415
         r = icons.search(a.query, a.k, a.icon_set, a.weight)
@@ -526,9 +654,10 @@ def main(argv: list[str]):
     elif a.cmd == "build":
         out = Path(a.out) if a.out else STORE.root / a.pid / "renders"
         r = build(a.pid, out, a.base, [x for x in a.only.split(",") if x] or None)
-        r = {"out": str(out), "slides": [{k: s[k] for k in ("slide", "error", "qa_errors", "assets_missing")} for s in r["slides"]], "deck": r["deck"]}
+        r = {"out": str(out), "slides": [{k: s[k] for k in ("slide", "error", "qa_errors", "not_finished", "assets_missing")} for s in r["slides"]], "not_read": r["unread"],
+             "look_at_every_page": [str(out / f"{s['slide']}.png") for s in r["slides"] if not s["error"]], "deck": r["deck"]}
     else:
-        r = apply(a.pid, a.base)
+        r = apply(a.pid, a.base, a.accept)
     print(json.dumps(r, indent=1, ensure_ascii=False))
 
 

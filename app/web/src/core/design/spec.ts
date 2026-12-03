@@ -30,6 +30,23 @@ export type CompositionKind = 'rail' | 'statement' | 'wide' | 'bands' | 'lead_pa
   | 'stages'
   // a roadmap (template study): phase headers with icons over a period grid, task bars spanning periods; objects carry `task`
   | 'roadmap'
+  // learned from the full library pass: building blocks (rows of `step`, apex first), a contents page (serif numerals; the
+  // current section lit), and serif-numbered columns
+  // a driver tree: objects carry `branch` (root has no parent), drawn left to right
+  | 'tree' | 'pyramid' | 'contents' | 'numbered'
+  // a winding path of four steps (u05), a network of actors with a panel (u08), a dark numbered list over a photograph (u20)
+  | 'path' | 'network' | 'levers'
+  // a map as a section opener: a tall title over empty sea, callout cards on leaders (u13)
+  | 'mapcover'
+  // a section opener: a flat colour field with a large tone-on-tone numeral, a photograph filling the rest
+  | 'section'
+  // a dark agenda with outlined numbers and icons; a dark list of big figures beside a photograph; a central question with
+  // icon discs and boxes around it
+  | 'agendalist' | 'figures' | 'questions'
+  // a honeycomb with texts on leaders; an inverted funnel with texts beside its bands; rising boxes along two named axes
+  | 'hexes' | 'funnel' | 'risers'
+  // a quarter wheel (u14, u15): groups as the outer band, categories inside it, cells by ambition; a highlight greys the rest
+  | 'wheel'
 export const NAVIGATION: CompositionKind[] = ['agenda', 'divider']
 export interface Composition {
   kind: CompositionKind
@@ -39,21 +56,38 @@ export interface Composition {
     rail?: 'plain' | 'tinted' | 'dark'
     /** agenda/divider: the 0-based section being opened */
     current?: number
+    /** the slide's place in the deck, shown at the foot as a live slide-number field (rule for every content page) */
+    page?: number
+    /** section: the number of the section being opened */
+    number?: number
     /** columns: left to right, each a span of the 12-column grid and the slots stacked in it, top to bottom */
     columns?: { span: number; slots: string[]; /** true: a light panel; 'dark': a deep gradient panel, its text white and figures in the accent */ tint?: boolean | 'dark' }[]
     /** columns: a matrix slot's column widths (relative) and whether row 0 is a header */
-    matrix?: { widths: number[]; header?: boolean }
+    matrix?: { widths: number[]; header?: boolean; /** figures set large (a big-figure list) */ figure?: 'large' }
     /** columns: per-slot tables (overrides `matrix` for that slot) and their share of the free height (weight, default 1) */
-    matrices?: Record<string, { widths: number[]; header?: boolean; weight?: number }>
+    /** a matrix's figures large (a big-figure list: serif figures with their sentences beside them) */
+    matrices?: Record<string, { widths: number[]; header?: boolean; weight?: number ; figure?: 'large' }>
     /** columns: the first column is a full-height colour field holding the title (split background) */
     split?: boolean
     /** columns: hairline dividers between analytical modules */
     dividers?: boolean
     /** columns: a diagram slot's grid and its edges (node ids); 'back' routes a feedback edge under the row */
     diagram?: { cols: number; rows: number; edges: { from: string; to: string; label?: string; back?: boolean }[] }
+    /** risers: what the horizontal and the vertical direction mean (words only) */
+    axes?: [string, string]
+    /** wheel: the names of the rings, inner first (words only); highlight: only cells marked `on` keep their tone */
+    rings?: string[]; highlight?: boolean; /** what the outline means, words only */ key?: string
+    /** network: the arrows between actors (words only) */
+    links?: { from: string; to: string; label?: string; both?: boolean }[]
     /** cover: where the art sits (right columns, or the full slide behind a faded left side) and how many columns it takes */
     art?: 'right' | 'full' | 'corner'; artCols?: number; /** a white cover page with a dark display title (u18, u19) */ paper?: boolean
     /** stages: the conceptual curve across the stages ('rise-fall' life cycle, 'rise', 'fall', 'cycle'; words only); roadmap: period labels */
+    /** the name under a topic icon (`mark: icon:…` on the headline), words only */
+    topic?: string
+    /** the words before the flags of the countries covered, at the foot (image objects with `group: 'countries'`) */
+    countries?: string
+    /** a caveat under the title, words only ("Illustrative", "Not exhaustive") */
+    tag?: string
     curve?: 'rise-fall' | 'rise' | 'fall' | 'cycle'; periods?: string[]
   }
   /** the recipe (recipes.json) this composition was built from, for the rationale and for retrieval feedback */
@@ -117,11 +151,22 @@ export interface Placed { slot?: string
   /** a diagram node; an icon sits in a filled circle at the node's head */
   node?: { r: number; c: number; icon?: string }
   /** a text or KPI pinned to a map point (degrees); the box opens to the right of the point unless `side` says otherwise */
-  anchor?: { map: string; lon: number; lat: number; w?: number; side?: 'left' | 'right'; /** a circle sized by the figure's own value (kpi) */ bubble?: boolean }
+  anchor?: { map: string; lon: number; lat: number; w?: number; side?: 'left' | 'right'; /** a filled bubble with the earlier value (the kpi's `context`) as a lighter circle inside it (u03) */ before?: boolean; /** a circle sized by the figure's own value (kpi) */ bubble?: boolean; /** mapcover: the callout card's top-left corner (0 to 1 of the page) */ at?: [number, number] }
   /** an identifier set at the object's left: an asset key, "flag:bh", "icon:ship", or a trend disc "trend:up|down|flat" */
   mark?: string
+  /** which way is better, for a trend arrow: green or red; without it the arrow is neutral (rule) */
+  good?: 'rise' | 'fall'
+  /** text in a tinted column: a rounded card filled with the colour of part k of the stacked exhibit beside it (u02) */
+  card?: number
   /** a step of a process composition (1-based), with the icon shown in its ring; also a stage of a `stages` composition */
   step?: { k: number; icon?: string }
+  /** an actor of a `network` composition: its place (0 to 1 in the network's field), outlined or filled, the side its name
+   *  stands on; the icon comes from `step.icon` */
+  spot?: { id: string; x: number; y: number; outline?: boolean; side?: 'left' | 'right' | 'below'; big?: boolean }
+  /** a `wheel` text: an outer group (group only), a category (group + sector) or a cell (group + sector + ring, 1 = inner) */
+  wheel?: { group: number; sector?: number; ring?: number; on?: boolean }
+  /** a node of a `tree` composition */
+  branch?: { id: string; parent?: string }
   /** a satellite of a `hub` composition (1-based, clockwise from the top), with its icon; k 0 is the centre */
   spoke?: { k: number; icon?: string }
   /** a task bar of a `roadmap` composition: its row (1-based) and the first and last period (0-based column indexes) */
@@ -134,8 +179,10 @@ export interface ChartDraw {
   panel?: boolean; ranks?: boolean
   /** R3: a shaded band over a period (categories, inclusive), labelled with the period; one callout on the focus series */
   band?: { from: string; to: string }; callout?: 'max' | 'min'
+  /** named phases over a time axis: serif titles with arrows spanning each phase (words only) */
+  phases?: { from: string; to: string; label: string }[]
   /** Gate E: a two-period spec drawn as a ranked table (rank, name, bar of the latest value, earlier value, change) */
-  form?: 'rankTable' | 'delta' | 'benchList'
+  form?: 'rankTable' | 'delta' | 'benchList' | 'grouped' | 'treemap' | 'rings' | 'squares' | 'nested' | 'area' | 'quadrant' | 'panels' | 'opened' | 'barTable' | 'pairs' | 'gauge' | 'cross' | 'staggered' | 'halfgauge' | 'heatTable' | 'radar'; titles?: string[]; keys?: string[]; notes?: { from: string; to: string; lead: string; text?: string; trend?: 'up' | 'down' | 'flat' }[]; good?: 'rise' | 'fall'; part?: 'accent' | 'dark'
   /** category flags beside entity names (national flags drawn as native shapes) */
   flags?: boolean
   /** a sparkline in a matrix cell: no end labels (the cell's figures carry the values) */
@@ -234,8 +281,13 @@ export function validateDesign(project: Project, d: SlideDesign): string[] {
     if ((d.objects ?? []).some((o) => o.kind === 'viz' || o.kind === 'table' || o.kind === 'kpi')) errs.push('navigation slides carry no charts, tables or figures')
   } else if (d.layout?.family === 'composed') {
     if (!d.layout.composition) errs.push('a composed slide needs a composition')
+    for (const o of d.objects ?? []) if (o.kind === 'viz') for (const t of [...((o as any).draw?.titles ?? []), ...((o as any).draw?.keys ?? []), ...((o as any).draw?.notes ?? []).flatMap((q: any) => [q.lead, q.text ?? ''])]) if (/\d/.test(t)) errs.push(`${o.id}: a mini title or colour key carries words only`)
+    if (/\d/.test((d.layout.composition?.params as any)?.countries ?? '')) errs.push('the country line carries words only')
+    for (const r of [...(d.layout.composition?.params?.axes ?? []), ...(d.layout.composition?.params?.rings ?? []), d.layout.composition?.params?.key ?? '']) if (/\d/.test(r)) errs.push('a ring name carries words only')
+    if (/\d/.test((d.layout.composition?.params as any)?.topic ?? '')) errs.push('a topic name carries words only')
+    if (/\d/.test(d.layout.composition?.params?.tag ?? '')) errs.push('a caveat tag carries words only')
     if (!(d.objects ?? []).some((o) => o.kind === 'text' && o.role === 'headline')) errs.push('a composed slide needs a headline')
-    if (!(d.objects ?? []).some((o) => (o.kind === 'kpi' && o.variant === 'hero') || (o.kind === 'viz' && o.role === 'primary') || (o.kind === 'kpi' && o.variant === 'band') || !!(o as any).cell || !!(o as any).node || o.kind === 'map' || (o.kind === 'image' && o.role === 'photo') || (d.layout.composition?.kind === 'cover' && o.kind === 'shape' && (o as any).role === 'pattern') || !!(o as any).step || !!(o as any).spoke || !!(o as any).task)) errs.push('a composed slide needs a focal point: a hero figure, a primary chart, figure bands, a matrix or a diagram')
+    if (!(d.layout.composition?.kind === 'figures' && (d.objects ?? []).some((o) => o.kind === 'kpi')) && !(d.objects ?? []).some((o) => (o.kind === 'kpi' && o.variant === 'hero') || (o.kind === 'viz' && o.role === 'primary') || (o.kind === 'kpi' && o.variant === 'band') || !!(o as any).cell || !!(o as any).node || o.kind === 'map' || (o.kind === 'image' && o.role === 'photo') || (d.layout.composition?.kind === 'cover' && o.kind === 'shape' && (o as any).role === 'pattern') || !!(o as any).step || !!(o as any).spoke || !!(o as any).branch || !!(o as any).task)) errs.push('a composed slide needs a focal point: a hero figure, a primary chart, figure bands, a matrix or a diagram')
     if (d.layout.composition?.kind === 'columns') {
       const slots = new Set((d.layout.composition.params?.columns ?? []).flatMap((c) => c.slots))
       const span = (d.layout.composition.params?.columns ?? []).reduce((a, c) => a + c.span, 0)
@@ -258,12 +310,13 @@ export function validateDesign(project: Project, d: SlideDesign): string[] {
       if (!o.label?.trim()) errs.push(`${o.id}: a KPI needs a label saying what it measures`)
     }
   }
+  for (const e of d.layout?.composition?.params?.links ?? []) if (e.label && figures(e.label).length) errs.push(`link ${e.from}→${e.to}: a link label carries words only`)
   for (const e of d.layout?.composition?.params?.diagram?.edges ?? []) if (e.label && figures(e.label).length) errs.push(`edge ${e.from}→${e.to}: an edge label carries words only`)
   // pictures and maps are decoration or identification: asset keys only, and every word on a map is a name, never a figure
-  const ASSET = /^(flag:[a-z]{2}|icon:[a-z0-9-]+|commons:.+|geo:[a-z0-9-]+)$/
+  const ASSET = /^(flag:[a-z]{2}|icon:[a-z0-9-]+|art:[a-z0-9-]+|commons:.+|geo:[a-z0-9-]+)$/
   for (const o of d.objects ?? []) {
     const x = o as any
-    if (o.kind === 'image' && !ASSET.test(o.asset)) errs.push(`${o.id}: "${o.asset}" is not an asset key (flag:, icon:, commons:)`)
+    if (o.kind === 'image' && !ASSET.test(o.asset)) errs.push(`${o.id}: "${o.asset}" is not an asset key (flag:, icon:, art:, commons:)`)
     if (x.mark && !/^(flag:[a-z]{2}|icon:[a-z0-9-]+|trend:(up|down|flat))$/.test(x.mark)) errs.push(`${o.id}: a mark is a flag, an icon or a trend disc ("flag:bh", "icon:ship", "trend:up")`)
     if (x.anchor && !(d.objects ?? []).some((m) => m.id === x.anchor.map && m.kind === 'map')) errs.push(`${o.id}: anchored to "${x.anchor.map}", which is not a map on this slide`)
     if (o.kind === 'map') {

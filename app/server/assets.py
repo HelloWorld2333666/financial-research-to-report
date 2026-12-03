@@ -12,6 +12,8 @@ source URL, licence, attribution, retrieval time and content hash, so a slide ca
                        duotone; served from a local copy (FRR_PHOSPHOR, default the private library's third-party folder) or
                        the pinned npm package on jsDelivr
     geo:<name>         country geometry, TopoJSON      world-atlas (ISC), from Natural Earth (public domain)
+    art:<name>         illustration, SVG                 Storyset (free licence, credit required), only from the private local
+                       library (FRR_STORYSET); never downloaded by this program and never kept in the repository
     commons:<File>     photograph or logo              Wikimedia Commons, only files whose licence is public domain,
                                                        CC0, CC BY or CC BY-SA (attribution recorded and shown)
 
@@ -149,6 +151,10 @@ def fetch(key: str, root: Path = ROOT, get: Callable = http_get) -> dict:
     elif kind == "icon" and name.startswith("ph-"):
         body, url = phosphor_svg(name, get)
         ext, entry = "svg", {"license": "MIT (Phosphor Icons, Tobias Fried & Helena Zhang)", "attribution": "Phosphor Icons", "source_url": url}
+    elif kind == "art":
+        import illustrations  # noqa: PLC0415
+        row, body = illustrations.load(name)
+        ext, entry = "svg", {"license": row["license"], "attribution": "Storyset", "source_url": row["source_url"], "description": row["name"]}
     elif kind in SOURCES:
         s = SOURCES[kind]
         if not re.fullmatch(s["name"], name):
@@ -168,7 +174,7 @@ def fetch(key: str, root: Path = ROOT, get: Callable = http_get) -> dict:
         entry = {"license": info["license"], "attribution": f"{who} / Wikimedia Commons ({info['license']})" if who else f"Wikimedia Commons ({info['license']})",
                  "source_url": info["page"], "file_url": info["url"], "restrictions": info["restrictions"], "description": info["description"]}
     else:
-        raise ValueError(f"{key}: unknown asset kind (flag, icon, geo, regions, commons)")
+        raise ValueError(f"{key}: unknown asset kind (flag, icon, art, geo, regions, commons)")
     rel = f"{kind}/{_slug(name)}.{ext}"
     (root / kind).mkdir(parents=True, exist_ok=True)
     (root / rel).write_bytes(body)

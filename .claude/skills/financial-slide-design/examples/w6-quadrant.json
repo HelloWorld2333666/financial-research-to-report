@@ -1,0 +1,142 @@
+{
+ "id": "w6-quadrant",
+ "objective": "France's debt rose by {{change ds.fr.debt 2019 2025 abs}} from 2019 to 2025, while Greece's fell by {{change ds.el.debt 2019 2025 abs}}",
+ "claim": "Debt ratios rose most in Finland and France; Greece, Portugal and Ireland cut theirs by more than twenty points",
+ "composition": {
+  "kind": "columns",
+  "params": {
+   "columns": [
+    {
+     "span": 8,
+     "slots": [
+      "e",
+      "u",
+      "m"
+     ]
+    },
+    {
+     "span": 4,
+     "slots": [
+      "ki",
+      "l1",
+      "l2",
+      "l3",
+      "l4"
+     ],
+     "tint": true
+    }
+   ]
+  }
+ },
+ "objects": [
+  {
+   "id": "headline",
+   "kind": "text",
+   "role": "headline",
+   "text": "Debt ratios rose most in Finland and France; Greece, Portugal and Ireland cut theirs by more than twenty points"
+  },
+  {
+   "id": "e",
+   "kind": "text",
+   "role": "exhibit",
+   "slot": "e",
+   "text": "Government debt, 2019 against 2025"
+  },
+  {
+   "id": "u",
+   "kind": "text",
+   "role": "unit",
+   "slot": "u",
+   "text": "% of GDP"
+  },
+  {
+   "id": "m",
+   "kind": "viz",
+   "role": "primary",
+   "slot": "m",
+   "draw": {
+    "form": "quadrant",
+    "flags": true
+   },
+   "request": {
+    "intent": "change",
+    "family": "dumbbell",
+    "between": [
+     "2019",
+     "2025"
+    ],
+    "datasets": [
+     "ds.it.debt",
+     "ds.fr.debt",
+     "ds.be.debt",
+     "ds.es.debt",
+     "ds.pt.debt",
+     "ds.el.debt",
+     "ds.de.debt",
+     "ds.nl.debt",
+     "ds.at.debt",
+     "ds.ie.debt",
+     "ds.fi.debt"
+    ]
+   },
+   "emphasis": "ds.fr.debt"
+  },
+  {
+   "id": "ki",
+   "kind": "text",
+   "role": "exhibit",
+   "slot": "ki",
+   "text": "What it shows"
+  },
+  {
+   "id": "l1",
+   "kind": "text",
+   "role": "lead",
+   "slot": "l1",
+   "text": {
+    "lead": "France.",
+    "text": "Up {{change ds.fr.debt 2019 2025 abs}} to {{num ds.fr.debt 2025}}."
+   },
+   "mark": "flag:fr"
+  },
+  {
+   "id": "l2",
+   "kind": "text",
+   "role": "lead",
+   "slot": "l2",
+   "text": {
+    "lead": "Greece.",
+    "text": "Down {{change ds.el.debt 2019 2025 abs}} to {{num ds.el.debt 2025}}, still the highest shown."
+   },
+   "mark": "flag:gr"
+  },
+  {
+   "id": "l3",
+   "kind": "text",
+   "role": "lead",
+   "slot": "l3",
+   "text": {
+    "lead": "Portugal.",
+    "text": "Down {{change ds.pt.debt 2019 2025 abs}}, and now below France."
+   },
+   "mark": "flag:pt"
+  },
+  {
+   "id": "l4",
+   "kind": "text",
+   "role": "lead",
+   "slot": "l4",
+   "text": {
+    "lead": "Ireland.",
+    "text": "Down {{change ds.ie.debt 2019 2025 abs}}, the lowest shown."
+   },
+   "mark": "flag:ie"
+  },
+  {
+   "id": "source",
+   "kind": "text",
+   "role": "source",
+   "text": "Source: Eurostat (gov_10dd_edpt1, gov_10dd_rmd; retrieved 2026-11-12). Values verified by independent re-fetch."
+  }
+ ]
+}

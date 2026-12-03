@@ -1,0 +1,126 @@
+{
+ "id": "z9-topic",
+ "objective": "x",
+ "claim": "Italy pays the largest share of GDP in interest, and France has moved into the top five",
+ "composition": {
+  "kind": "columns",
+  "params": {
+   "topic": "Interest",
+   "columns": [
+    {
+     "span": 8,
+     "slots": [
+      "e",
+      "u",
+      "m"
+     ]
+    },
+    {
+     "span": 4,
+     "slots": [
+      "ki",
+      "l1",
+      "l2",
+      "l3"
+     ],
+     "tint": true
+    }
+   ]
+  }
+ },
+ "objects": [
+  {
+   "id": "headline",
+   "kind": "text",
+   "role": "headline",
+   "text": "Italy pays the largest share of GDP in interest, and France has moved into the top five",
+   "mark": "icon:ph-percent"
+  },
+  {
+   "id": "e",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "Government interest bill, 2025",
+   "slot": "e"
+  },
+  {
+   "id": "u",
+   "kind": "text",
+   "role": "unit",
+   "text": "% of GDP",
+   "slot": "u"
+  },
+  {
+   "id": "m",
+   "kind": "viz",
+   "role": "primary",
+   "slot": "m",
+   "emphasis": "ds.fr.interest",
+   "draw": {
+    "flags": true,
+    "order": "desc"
+   },
+   "request": {
+    "intent": "ranking",
+    "family": "bar",
+    "at": "2025",
+    "datasets": [
+     "ds.it.interest",
+     "ds.el.interest",
+     "ds.es.interest",
+     "ds.be.interest",
+     "ds.fr.interest",
+     "ds.pt.interest",
+     "ds.at.interest",
+     "ds.fi.interest",
+     "ds.de.interest",
+     "ds.nl.interest",
+     "ds.ie.interest"
+    ]
+   }
+  },
+  {
+   "id": "ki",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "Key implications for France",
+   "slot": "ki"
+  },
+  {
+   "id": "l1",
+   "kind": "text",
+   "role": "lead",
+   "text": {
+    "lead": "France has climbed.",
+    "text": "It paid {{num ds.fr.interest 2019 long}} in 2019 and {{num ds.fr.interest 2025 long}} in 2025."
+   },
+   "slot": "l1"
+  },
+  {
+   "id": "l2",
+   "kind": "text",
+   "role": "lead",
+   "text": {
+    "lead": "Portugal has dropped behind.",
+    "text": "Its bill fell by {{change ds.pt.interest 2019 2025 abs}}."
+   },
+   "slot": "l2"
+  },
+  {
+   "id": "l3",
+   "kind": "text",
+   "role": "lead",
+   "text": {
+    "lead": "The gap to Germany is wide.",
+    "text": "France pays {{gap ds.fr.interest ds.de.interest 2025}} more."
+   },
+   "slot": "l3"
+  },
+  {
+   "id": "source",
+   "kind": "text",
+   "role": "source",
+   "text": "Source: Eurostat (gov_10a_main; retrieved 2026-11-12). Values verified by independent re-fetch."
+  }
+ ]
+}

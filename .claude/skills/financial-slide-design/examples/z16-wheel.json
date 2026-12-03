@@ -1,0 +1,364 @@
+{
+ "id": "z16-wheel",
+ "objective": "x",
+ "claim": "Three ways to make public debt easier to carry",
+ "composition": {
+  "kind": "wheel",
+  "params": {
+   "rings": [
+    "First steps",
+    "Harder steps",
+    "Full effort"
+   ],
+   "tag": "Illustrative"
+  }
+ },
+ "objects": [
+  {
+   "id": "headline",
+   "kind": "text",
+   "role": "headline",
+   "text": "Three ways to make public debt easier to carry"
+  },
+  {
+   "id": "g1",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "Growth",
+   "wheel": {
+    "group": 1
+   },
+   "step": {
+    "k": 0,
+    "icon": "ph-chart-line-up"
+   }
+  },
+  {
+   "id": "c11",
+   "kind": "text",
+   "role": "body",
+   "text": "Skills",
+   "wheel": {
+    "group": 1,
+    "sector": 1
+   }
+  },
+  {
+   "id": "x111",
+   "kind": "text",
+   "role": "body",
+   "text": "Update training",
+   "wheel": {
+    "group": 1,
+    "sector": 1,
+    "ring": 1
+   }
+  },
+  {
+   "id": "x112",
+   "kind": "text",
+   "role": "body",
+   "text": "Fund new courses",
+   "wheel": {
+    "group": 1,
+    "sector": 1,
+    "ring": 2
+   }
+  },
+  {
+   "id": "x113",
+   "kind": "text",
+   "role": "body",
+   "text": "Reform schools",
+   "wheel": {
+    "group": 1,
+    "sector": 1,
+    "ring": 3
+   }
+  },
+  {
+   "id": "c12",
+   "kind": "text",
+   "role": "body",
+   "text": "Investment",
+   "wheel": {
+    "group": 1,
+    "sector": 2
+   }
+  },
+  {
+   "id": "x121",
+   "kind": "text",
+   "role": "body",
+   "text": "Finish old projects",
+   "wheel": {
+    "group": 1,
+    "sector": 2,
+    "ring": 1
+   }
+  },
+  {
+   "id": "x122",
+   "kind": "text",
+   "role": "body",
+   "text": "Pick best projects",
+   "wheel": {
+    "group": 1,
+    "sector": 2,
+    "ring": 2
+   }
+  },
+  {
+   "id": "x123",
+   "kind": "text",
+   "role": "body",
+   "text": "Build new networks",
+   "wheel": {
+    "group": 1,
+    "sector": 2,
+    "ring": 3
+   }
+  },
+  {
+   "id": "c13",
+   "kind": "text",
+   "role": "body",
+   "text": "Business rules",
+   "wheel": {
+    "group": 1,
+    "sector": 3
+   }
+  },
+  {
+   "id": "x131",
+   "kind": "text",
+   "role": "body",
+   "text": "Cut paperwork",
+   "wheel": {
+    "group": 1,
+    "sector": 3,
+    "ring": 1
+   }
+  },
+  {
+   "id": "x132",
+   "kind": "text",
+   "role": "body",
+   "text": "Speed up permits",
+   "wheel": {
+    "group": 1,
+    "sector": 3,
+    "ring": 2
+   }
+  },
+  {
+   "id": "x133",
+   "kind": "text",
+   "role": "body",
+   "text": "Open up markets",
+   "wheel": {
+    "group": 1,
+    "sector": 3,
+    "ring": 3
+   }
+  },
+  {
+   "id": "g2",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "Budget",
+   "wheel": {
+    "group": 2
+   },
+   "step": {
+    "k": 0,
+    "icon": "ph-scales"
+   }
+  },
+  {
+   "id": "c21",
+   "kind": "text",
+   "role": "body",
+   "text": "Spending",
+   "wheel": {
+    "group": 2,
+    "sector": 1
+   }
+  },
+  {
+   "id": "x211",
+   "kind": "text",
+   "role": "body",
+   "text": "Review small costs",
+   "wheel": {
+    "group": 2,
+    "sector": 1,
+    "ring": 1
+   }
+  },
+  {
+   "id": "x212",
+   "kind": "text",
+   "role": "body",
+   "text": "Cap departments",
+   "wheel": {
+    "group": 2,
+    "sector": 1,
+    "ring": 2
+   }
+  },
+  {
+   "id": "x213",
+   "kind": "text",
+   "role": "body",
+   "text": "Redesign services",
+   "wheel": {
+    "group": 2,
+    "sector": 1,
+    "ring": 3
+   }
+  },
+  {
+   "id": "c22",
+   "kind": "text",
+   "role": "body",
+   "text": "Tax",
+   "wheel": {
+    "group": 2,
+    "sector": 2
+   }
+  },
+  {
+   "id": "x221",
+   "kind": "text",
+   "role": "body",
+   "text": "Close loopholes",
+   "wheel": {
+    "group": 2,
+    "sector": 2,
+    "ring": 1
+   }
+  },
+  {
+   "id": "x222",
+   "kind": "text",
+   "role": "body",
+   "text": "Widen the base",
+   "wheel": {
+    "group": 2,
+    "sector": 2,
+    "ring": 2
+   }
+  },
+  {
+   "id": "x223",
+   "kind": "text",
+   "role": "body",
+   "text": "Reform the system",
+   "wheel": {
+    "group": 2,
+    "sector": 2,
+    "ring": 3
+   }
+  },
+  {
+   "id": "g3",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "Debt",
+   "wheel": {
+    "group": 3
+   },
+   "step": {
+    "k": 0,
+    "icon": "ph-hourglass"
+   }
+  },
+  {
+   "id": "c31",
+   "kind": "text",
+   "role": "body",
+   "text": "Maturity",
+   "wheel": {
+    "group": 3,
+    "sector": 1
+   }
+  },
+  {
+   "id": "x311",
+   "kind": "text",
+   "role": "body",
+   "text": "Plan bond sales",
+   "wheel": {
+    "group": 3,
+    "sector": 1,
+    "ring": 1
+   }
+  },
+  {
+   "id": "x312",
+   "kind": "text",
+   "role": "body",
+   "text": "Spread due dates",
+   "wheel": {
+    "group": 3,
+    "sector": 1,
+    "ring": 2
+   }
+  },
+  {
+   "id": "x313",
+   "kind": "text",
+   "role": "body",
+   "text": "Lengthen debt",
+   "wheel": {
+    "group": 3,
+    "sector": 1,
+    "ring": 3
+   }
+  },
+  {
+   "id": "c32",
+   "kind": "text",
+   "role": "body",
+   "text": "Buyers",
+   "wheel": {
+    "group": 3,
+    "sector": 2
+   }
+  },
+  {
+   "id": "x321",
+   "kind": "text",
+   "role": "body",
+   "text": "Talk to lenders",
+   "wheel": {
+    "group": 3,
+    "sector": 2,
+    "ring": 1
+   }
+  },
+  {
+   "id": "x322",
+   "kind": "text",
+   "role": "body",
+   "text": "Attract savers",
+   "wheel": {
+    "group": 3,
+    "sector": 2,
+    "ring": 2
+   }
+  },
+  {
+   "id": "x323",
+   "kind": "text",
+   "role": "body",
+   "text": "Widen demand",
+   "wheel": {
+    "group": 3,
+    "sector": 2,
+    "ring": 3
+   }
+  }
+ ]
+}

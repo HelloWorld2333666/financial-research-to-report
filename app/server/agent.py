@@ -41,6 +41,8 @@ from composer import compose
 from design_library.retrieve import recipes, suggest
 from evidence import CURVES, EU27, GROUPS, MATURITY, METRICS, NAMES, measure_for
 from projects import ProjectStore
+import layouts
+import reading
 import skill_knowledge
 
 EUROSTAT = "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/"
@@ -387,7 +389,8 @@ def create_agent(store: ProjectStore, model=None, get: Callable[[str], bytes] = 
                 "set_design_profile (change the visual style of the deck: institutional or editorial; data never changes); "
                 "design_guidance then plan_slide (the design Skill: for any slide the fixed purposes of design_slide do not cover, or when the user asks for "
                 "a particular composition, map, cover or visual technique — FIRST call design_guidance with the slide's objective, its analytical intents and "
-                "its role; it returns the few design cards that apply, the hard rules and the datasets you may cite; THEN call plan_slide with a plan that "
+                "its role; it returns the few design cards that apply, the hard rules, layouts that fit and the datasets you may cite; THEN call layout_guide for the "
+                "layout you choose (its recipe, limits and a working example); THEN call plan_slide with that layout and a plan that "
                 "follows those cards; the app resolves every figure from evidence, validates, renders a preview and the user applies it).\n"
                 "If a request does not make the intent clear (e.g. 'compare France with the PIIGS' could mean the trend, the current ranking or the change "
                 "since a year), ask ONE short question offering those options instead of guessing.")
@@ -642,12 +645,15 @@ def create_agent(store: ProjectStore, model=None, get: Callable[[str], bytes] = 
     def design_guidance(ctx: RunContext[Deps], objective: str, intents: Optional[list[Literal["trend", "ranking", "change", "composition", "relationship",
                         "distribution", "curve", "maturity", "sensitivity", "spotlight", "drivers", "geography", "causality", "sequence", "framework",
                         "assessment"]]] = None, role: Optional[Literal["cover", "divider", "closing", "summary", "evidence", "dashboard", "chart_table",
-                        "statement", "comparison"]] = None, places_matter: bool = False) -> dict:
+                        "statement", "comparison"]] = None, places_matter: bool = False, items: Optional[int] = None,
+                        data: Literal["none", "values", "two dates", "parts", "parts over time", "time series", "one series", "values and places"] = "none",
+                        used: Optional[list[str]] = None) -> dict:
         """Retrieve the design Skill's knowledge for ONE slide before planning it. objective: what the slide must show, in words (the user's
         content and message); intents: the analytical questions it answers; role: its place in the deck; places_matter: true when geography is
         part of the mechanism (routes, chokepoints, exposure by place). Returns at most five condensed cards (when to use a technique, when not,
         hard constraints, how to plan and execute it), the router's hard rules, and the project's datasets (ids for figure tokens and chart
-        requests). Follow the cards in plan_slide and name the card ids you used in the plan's rationale."""
+        requests). items: how many entities, steps or points it holds; data: the data it has; used: layout ids already in the deck.
+        Also returns fitting layouts: choose one and call layout_guide with its id. Follow the cards in plan_slide and name the card ids you used in the plan's rationale."""
         project = project_of(ctx)
         g = skill_knowledge.guidance(objective, intents or [], role or "", places_matter)
         by: dict[str, dict] = {}
@@ -657,13 +663,23 @@ def create_agent(store: ProjectStore, model=None, get: Callable[[str], bytes] = 
                 continue
             k = by.setdefault(d["metric"], {"unit": d.get("unit"), "geos": set(), "from": obs[0], "to": obs[-1]})
             k["geos"].add((d.get("geo") or "").lower()); k["from"] = min(k["from"], obs[0]); k["to"] = max(k["to"], obs[-1])
-        data = [f"{m} ({v['unit']}): ds.<geo>.{m} for {','.join(sorted(v['geos']))}; periods {v['from']}–{v['to']}" for m, v in sorted(by.items())][:40]
+        datasets = [f"{m} ({v['unit']}): ds.<geo>.{m} for {','.join(sorted(v['geos']))}; periods {v['from']}–{v['to']}" for m, v in sorted(by.items())][:40]
         facts = [f"{e['id']}: {e.get('statement', '')[:90]}" for e in project["evidence"].values() if e.get("retrieval", {}).get("method") == "web"][:12]
-        return {"kind": "design_guidance", **g, "datasets": data, "facts": facts,
-                "summary": f"Design guidance from the Skill: cards {', '.join(c['id'] for c in g['cards'])}. Plan the slide with plan_slide."}
+        fit = [{k: r[k] for k in ("id", "name", "why", "compared_with_reference")} for r in layouts.suggest(objective, items, data, used)]
+        return {"kind": "design_guidance", **g, "layouts": fit, "datasets": datasets, "facts": facts,
+                "summary": f"Design guidance from the Skill: cards {', '.join(c['id'] for c in g['cards'])}. Layouts that fit: {', '.join(x['id'] for x in fit) or 'none'}. Next: layout_guide, then plan_slide."}
+
+    @agent.tool_plain
+    def layout_guide(layout: str) -> dict:
+        """The full instructions for one layout from design_guidance: item limits, page recipe, plan syntax and a working example plan. Call it
+        before plan_slide. Copy the example's syntax only, never its topic, words, figures or dataset ids."""
+        try:
+            return {"kind": "layout_guide", "layout": layout, "guide": reading.brief(layout), "summary": f"Read the guide of layout {layout}."}
+        except ValueError as exc:
+            return {"kind": "error", "message": str(exc)}
 
     @agent.tool
-    def plan_slide(ctx: RunContext[Deps], plan: dict, cards: Optional[list[str]] = None, redesign: bool = False) -> dict:
+    def plan_slide(ctx: RunContext[Deps], plan: dict, cards: Optional[list[str]] = None, redesign: bool = False, layout: Optional[str] = None) -> dict:
         """Submit a slide plan written from design_guidance. The plan is JSON:
         {"claim": "the action title (no typed figures)", "composition": {"kind": "columns", "params": {"columns": [{"span": 8, "slots": ["exhibit", "chart"]},
         {"span": 4, "slots": ["notes"], "tint": false}]}}, "objects": [...], "rationale": ["card ids used and why"]}.
@@ -674,7 +690,8 @@ def create_agent(store: ProjectStore, model=None, get: Callable[[str], bytes] = 
         "from": "2019", "to": "2027"}, "emphasis": "ds.co.inflation", "draw": {"form": "rankTable"|"benchList", "flags": true, "band": {"from": "2026", "to": "2027"}}};
         image {"role": "photo", "asset": "commons:<File>"}; map {"map": {"view": [W, S, E, N], "regions": [{"geo": "BR", "tone": "focus"}], ...}}.
         Markers: "mark": "flag:br" or "icon:ship" on a text or kpi. Compositions: columns (spans of 12, optional tint, dividers), statement, wide,
-        bands, cover. NEVER type a figure: write {{num ds.<geo>.<metric> <period>}}, {{change ds… <start> <end>}} or {{ev <evidence id>}}.
+        bands, cover, and every other kind a layout_guide shows (its objects carry step, spoke, branch, spot, wheel or task instead of a slot; "tone": "dark"
+        when the guide says so). layout: the id whose layout_guide you read. NEVER type a figure: write {{num ds.<geo>.<metric> <period>}}, {{change ds… <start> <end>}} or {{ev <evidence id>}}.
         cards: the Skill card ids the plan follows. redesign: replace the current slide instead of adding one."""
         project = project_of(ctx)
         if not isinstance(plan, dict):
@@ -684,8 +701,19 @@ def create_agent(store: ProjectStore, model=None, get: Callable[[str], bytes] = 
         if not claim:
             return {"kind": "error", "message": "A plan needs a claim: the slide's action title."}
         comp = plan.get("composition") or {"kind": "columns", "params": {"columns": [{"span": 12, "slots": sorted({o.get("slot") for o in plan.get("objects", []) if o.get("slot")}) or ["main"]}]}}
-        if comp.get("kind") not in ("columns", "cover", "statement", "wide", "bands", "rail", "lead_panel", "agenda", "divider"):
-            return {"kind": "error", "message": f"Unknown composition {comp.get('kind')!r}: use columns, statement, wide, bands or cover."}
+        kind, basic = comp.get("kind"), ("columns", "cover", "statement", "wide", "bands", "rail", "lead_panel", "agenda", "divider")
+        if kind not in reading.kinds():
+            return {"kind": "error", "message": f"Unknown composition {kind!r}. Call design_guidance and use a layout it offers."}
+        row = next((r for r in reading.catalogue() if r["id"] == layout), None)
+        if layout and not row:
+            return {"kind": "error", "message": f"Unknown layout {layout!r}. Use an id from design_guidance."}
+        if not row and kind not in basic:
+            return {"kind": "error", "message": f"Composition {kind!r} needs its guide: call design_guidance, then layout_guide, then name the layout here."}
+        if row and not any(getattr(p, "part_kind", "") == "tool-return" and p.tool_name == "layout_guide" and isinstance(p.content, dict) and p.content.get("layout") == layout
+                           for m in ctx.messages for p in m.parts):
+            return {"kind": "error", "message": f"Call layout_guide with {layout!r} first, then plan_slide again."}
+        if row and f'"{row["key"]}"' not in json.dumps([comp, plan.get("objects")]):
+            return {"kind": "error", "message": f"The plan names layout {layout!r} but does not draw it ({row['key']}). Follow its guide or choose another."}
         objs, problems = [], []
         for i, o in enumerate(plan.get("objects") or []):
             if not isinstance(o, dict) or o.get("kind") not in ("text", "kpi", "viz", "image", "map", "shape"):
@@ -710,13 +738,19 @@ def create_agent(store: ProjectStore, model=None, get: Callable[[str], bytes] = 
         if not any(o.get("role") == "source" for o in objs):
             used = {d for o in objs for d in (o.get("request") or {}).get("datasets", [])} | set(re.findall(r"ds\.[\w.]+", json.dumps(objs)))
             notes = sorted({project["datasets"][d].get("source_note") for d in used if d in project["datasets"] and project["datasets"][d].get("source_note")})
-            objs.append({"id": "source", "kind": "text", "role": "source", "text": "Source: " + ("; ".join(notes) or "project evidence") + ". Values verified by independent re-fetch."})
+            cited = used or re.search(r"\{\{\s*(?:ev|fact)\s", json.dumps(objs))  # words alone have no values to verify
+            if cited:
+                objs.append({"id": "source", "kind": "text", "role": "source", "text": "Source: " + ("; ".join(notes) or "project evidence") + "."})
         out = {"id": plan.get("id") or "ai-plan", "objective": plan.get("objective") or claim, "claim": claim, "density": plan.get("density", "medium"),
                "composition": comp, "objects": [{"id": "headline", "kind": "text", "role": "headline", "text": claim}, *objs],
+               **({"tone": plan["tone"]} if plan.get("tone") in ("light", "dark") else {}), **({"layout": layout} if layout else {}),
                "rationale": list(plan.get("rationale") or []) + ([f"Skill cards: {', '.join(cards)}"] if cards else [])}
-        return {"kind": "plan_request", "plan": out, "cards": cards or [], "slide": ctx.deps.state.slide if redesign else None, "repaired": fixed,
+        import deck  # noqa: PLC0415
+        thin = deck.richness(out)
+        return {"kind": "plan_request", "plan": out, "not_finished": thin, "cards": cards or [], "slide": ctx.deps.state.slide if redesign else None, "repaired": fixed,
                 "summary": f"Planned with the design Skill ({', '.join(cards or []) or 'cards not named'}): “{claim}”. The app resolves every figure from evidence, "
-                           "validates and previews it; apply to add it. Nothing has changed yet." + (f" Repaired: {'; '.join(fixed)}." if fixed else "")}
+                           "validates and previews it; apply to add it. Nothing has changed yet." + (f" Repaired: {'; '.join(fixed)}." if fixed else "")
+                           + (f" Not finished: {'; '.join(thin)}." if thin else "")}
 
     @agent.tool_plain
     def find_layout_references(purpose: list[Literal["summary", "trend", "comparison", "kpi", "survey", "framework", "process", "matrix", "case",

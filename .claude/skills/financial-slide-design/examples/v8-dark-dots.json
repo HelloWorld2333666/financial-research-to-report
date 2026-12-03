@@ -1,0 +1,132 @@
+{
+ "id": "v8-dark-dots",
+ "objective": "Place France's borrowing cost and deficit among euro-area peers",
+ "claim": "France now pays {{spread ds.fr.yield ds.de.yield 2025}} over Germany on ten-year debt, more than Spain and Portugal, and runs one of the largest deficits",
+ "density": "medium",
+ "composition": {
+  "kind": "columns",
+  "params": {
+   "columns": [
+    {
+     "span": 6,
+     "slots": [
+      "ex1",
+      "u1",
+      "m1"
+     ]
+    },
+    {
+     "span": 6,
+     "slots": [
+      "ex2",
+      "u2",
+      "m2"
+     ]
+    }
+   ],
+   "dividers": true
+  }
+ },
+ "objects": [
+  {
+   "id": "headline",
+   "kind": "text",
+   "role": "headline",
+   "text": "France now pays {{spread ds.fr.yield ds.de.yield 2025}} over Germany on ten-year debt, more than Spain and Portugal, and runs one of the largest deficits"
+  },
+  {
+   "id": "ex1",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "Ten-year government bond yield, 2025",
+   "slot": "ex1"
+  },
+  {
+   "id": "u1",
+   "kind": "text",
+   "role": "unit",
+   "text": "% a year; dashed line: Germany",
+   "slot": "u1"
+  },
+  {
+   "id": "m1",
+   "kind": "viz",
+   "role": "primary",
+   "slot": "m1",
+   "emphasis": "ds.fr.yield",
+   "draw": {
+    "reference": "ds.de.yield"
+   },
+   "request": {
+    "intent": "ranking",
+    "family": "dot",
+    "at": "2025",
+    "datasets": [
+     "ds.it.yield",
+     "ds.fr.yield",
+     "ds.be.yield",
+     "ds.es.yield",
+     "ds.pt.yield",
+     "ds.el.yield",
+     "ds.de.yield",
+     "ds.nl.yield",
+     "ds.at.yield",
+     "ds.ie.yield",
+     "ds.fi.yield"
+    ]
+   }
+  },
+  {
+   "id": "ex2",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "Government balance, 2025",
+   "slot": "ex2"
+  },
+  {
+   "id": "u2",
+   "kind": "text",
+   "role": "unit",
+   "text": "% of GDP; deficits are negative",
+   "slot": "u2"
+  },
+  {
+   "id": "m2",
+   "kind": "viz",
+   "role": "secondary",
+   "slot": "m2",
+   "emphasis": "ds.fr.deficit",
+   "draw": {
+    "flags": true
+   },
+   "request": {
+    "intent": "ranking",
+    "family": "lollipop",
+    "at": "2025",
+    "datasets": [
+     "ds.it.deficit",
+     "ds.fr.deficit",
+     "ds.be.deficit",
+     "ds.es.deficit",
+     "ds.pt.deficit",
+     "ds.el.deficit",
+     "ds.de.deficit",
+     "ds.nl.deficit",
+     "ds.at.deficit",
+     "ds.ie.deficit",
+     "ds.fi.deficit"
+    ]
+   }
+  },
+  {
+   "id": "source",
+   "kind": "text",
+   "role": "source",
+   "text": "Source: Eurostat (gov_10dd_edpt1, gov_10a_main, irt_lt_mcby_a; retrieved 2026-11-12). Values verified by independent re-fetch."
+  }
+ ],
+ "rationale": [
+  "V05 alternatives to bars: a dot plot for yields (the level, not the length from zero, matters) with Germany as the benchmark line; a lollipop for balances, where the sign matters"
+ ],
+ "tone": "dark"
+}

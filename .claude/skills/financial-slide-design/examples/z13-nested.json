@@ -1,0 +1,70 @@
+{
+ "id": "z13-nested",
+ "objective": "x",
+ "claim": "Interest takes a much larger share of revenue in the US and the UK than in 2019",
+ "tone": "dark",
+ "composition": {
+  "kind": "columns",
+  "params": {
+   "columns": [
+    {
+     "span": 12,
+     "slots": [
+      "e",
+      "u",
+      "m"
+     ]
+    }
+   ]
+  }
+ },
+ "objects": [
+  {
+   "id": "headline",
+   "kind": "text",
+   "role": "headline",
+   "text": "Interest takes a much larger share of revenue in the US and the UK than in 2019"
+  },
+  {
+   "id": "e",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "Net interest paid, 2019 and 2026",
+   "slot": "e"
+  },
+  {
+   "id": "u",
+   "kind": "text",
+   "role": "unit",
+   "text": "% of government revenue; circle areas match the values",
+   "slot": "u"
+  },
+  {
+   "id": "m",
+   "kind": "viz",
+   "role": "primary",
+   "slot": "m",
+   "draw": {
+    "form": "nested"
+   },
+   "request": {
+    "intent": "change",
+    "family": "dumbbell",
+    "between": [
+     "2019",
+     "2026"
+    ],
+    "datasets": [
+     "ds.us.interest_rev",
+     "ds.gb.interest_rev"
+    ]
+   }
+  },
+  {
+   "id": "source",
+   "kind": "text",
+   "role": "source",
+   "text": "Source: IMF World Economic Outlook, October 2026 ; 2026 is a projection (SDMX API, retrieved 2026-12-01). Values verified by independent re-fetch."
+  }
+ ]
+}

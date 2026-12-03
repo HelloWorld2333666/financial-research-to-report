@@ -34,7 +34,7 @@ describe('patterns: line work in the identity, as vector shapes', () => {
   it('draws a fan of lines, outline hexagons and a diagonal inside their boxes', () => {
     const b = patternBox('right', 1280, 720)
     const fan = patternMarks('fan', b, L), hex = patternMarks('hexagons', patternBox('corner', 1280, 720), L), dia = patternMarks('diagonal', patternBox('full', 1280, 720), L)
-    expect(fan.reduce((a, m) => a + (m as any).paths.length, 0)).toBe(44 + 40) // the main family and the lower answering family
+    expect(fan.reduce((a, m) => a + (m as any).paths.length, 0)).toBe(48) // one family; its reversed, unevenly spaced ends make the curve
     for (const m of fan) for (const run of (m as any).paths) for (const [x, y] of run) { expect(x).toBeGreaterThanOrEqual(b.x - 0.01); expect(y).toBeLessThanOrEqual(b.y + b.h + 0.01) }
     expect((hex[0] as any).paths.length).toBeGreaterThan(5)
     expect((dia[0] as any).paths.length).toBe(1)
@@ -169,6 +169,76 @@ describe('Phosphor icons, regional maps, hub, stages and roadmap', () => {
       const r = s.exec({ kind: 'design.apply', design: c.design }, { actor: 'ai' })
       expect(r.ok, `${plan.id}: ${r.error}`).toBe(true)
       expect(integrity(s.deck, s.project, s.sidecar).ok).toBe(true)
+    }
+  })
+})
+
+describe('detail pass: phases on lines, units folded into exhibit titles, large matrix figures', () => {
+  it('writes named phases over a designed line chart', () => {
+    const p = structuredClone(fixture) as unknown as Project, s = S('line', { datasets: ['ds.fr.deficit', 'ds.de.deficit'], transform: 'none' })
+    const m = layout(p, s, check(p, s), { w: 900, h: 420 }, st({ phases: [{ from: '2020', to: '2021', label: 'Pandemic' }, { from: '2022', to: '2025', label: 'Recovery' }] }))
+    expect(m.filter((x) => /^frr-phase \d$/.test(x.name)).map((x) => (x as any).text)).toEqual(['Pandemic', 'Recovery'])
+    expect(m.some((x) => x.name === 'frr-phase edge 1')).toBe(true)
+  })
+  it('folds a unit into its exhibit title on one line and builds no element for it', async () => {
+    const { resolvePlan } = await import('./design/plans')
+    const s = await Store.fromBundle({ schema: BUNDLE_SCHEMA, project: P(), sidecar: { schema: 'frr-sidecar/1', bindings: {} }, journal: [], threads: {}, deck: null })
+    const plan: any = { id: 'u', objective: 'o', claim: 'c', composition: { kind: 'columns', params: { columns: [{ span: 12, slots: ['ex', 'u', 'm'] }] } },
+      objects: [{ id: 'headline', kind: 'text', role: 'headline', text: 'Head' }, { id: 'ex', kind: 'text', role: 'exhibit', slot: 'ex', text: 'Debt' }, { id: 'un', kind: 'text', role: 'unit', slot: 'u', text: '% of GDP' },
+        { id: 'm', kind: 'viz', role: 'primary', slot: 'm', request: { intent: 'trend', family: 'line', datasets: ['ds.fr.debt'] } }, { id: 'source', kind: 'text', role: 'source', text: 'Source: test' }] }
+    const c = resolvePlan(s.project, plan)
+    expect(s.exec({ kind: 'design.apply', design: c.design }, { actor: 'ai' }).ok).toBe(true)
+    const els = s.sidecar.designs![Object.keys(s.sidecar.designs!)[0]!]!.elements as Record<string, string>
+    expect(els.un).toBeUndefined()
+    expect(JSON.stringify(s.deck)).toContain(', % of GDP')
+  })
+})
+
+describe('rule: figures on dark backgrounds use a light accent', () => {
+  it('sets dark-page figures in a light blue (relative luminance at least 0.4)', async () => {
+    const { darkLanguage, languageOf: lo, registerIdentity, lightAccentOf } = await import('./design/language')
+    const id = registerIdentity({ id: 'test-light-on-dark', primary: '#22325C' }), D = lo(darkLanguage(id))
+    const lum = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i]!, 0)
+    expect(lum(D.type.hero.color)).toBeGreaterThanOrEqual(0.4)
+    expect(lum(lightAccentOf('#22325C'))).toBeGreaterThanOrEqual(0.4)
+  })
+})
+
+describe('full library pass: pyramid, contents, numbered columns, caveat tag', () => {
+  const mk = (kind: string, params: any = {}): any => ({ id: kind, objective: 'o', claim: 'c', composition: { kind, params }, objects: [{ id: 'headline', kind: 'text', role: 'headline', text: 'Head' }, ...['Growth', 'Rates', 'Debt'].map((t, i) => ({ id: `s${i}`, kind: 'text', role: 'exhibit', text: t, step: { k: i + 1 } }))] })
+  it('builds each layout, and refuses figures in a tag', async () => {
+    const { resolvePlan } = await import('./design/plans')
+    for (const plan of [mk('pyramid', { tag: 'Illustrative' }), mk('contents', { current: 2 }), mk('numbered')]) {
+      const s = await Store.fromBundle({ schema: BUNDLE_SCHEMA, project: P(), sidecar: { schema: 'frr-sidecar/1', bindings: {} }, journal: [], threads: {}, deck: null })
+      const c = resolvePlan(s.project, plan)
+      expect(c.problems).toEqual([])
+      const r = s.exec({ kind: 'design.apply', design: c.design }, { actor: 'ai' })
+      expect(r.ok, r.error).toBe(true)
+      expect(integrity(s.deck, s.project, s.sidecar).ok).toBe(true)
+    }
+    const s = await Store.fromBundle({ schema: BUNDLE_SCHEMA, project: P(), sidecar: { schema: 'frr-sidecar/1', bindings: {} }, journal: [], threads: {}, deck: null })
+    expect(resolvePlan(s.project, mk('pyramid', { tag: 'Up 5%' })).problems.join()).toMatch(/words only/)
+    expect(resolvePlan(s.project, mk('network', { links: [{ from: 'a', to: 'b', label: 'pays 12%' }] })).problems.join()).toMatch(/link label carries words only/)
+  })
+})
+
+describe('stacked area, then-and-now scatter, driver tree', () => {
+  it('each builds in a saved slide and integrity checks its values', async () => {
+    const { resolvePlan } = await import('./design/plans')
+    const base = (id: string, o: any[], kind = 'columns', params: any = { columns: [{ span: 12, slots: ['m'] }] }): any => ({ id, objective: 'o', claim: 'c', composition: { kind, params }, objects: [{ id: 'headline', kind: 'text', role: 'headline', text: 'Head' }, ...o] })
+    const viz = (draw: any, request: any) => ({ id: 'm', kind: 'viz', role: 'primary', slot: 'm', draw, request })
+    const plans = [base('a', [viz({ form: 'area' }, { intent: 'composition', family: 'column', subtype: 'stacked', datasets: ids })]),
+      base('q', [viz({ form: 'quadrant' }, { intent: 'change', family: 'dumbbell', between: ['2022', '2025'], datasets: ['ds.fr.debt', 'ds.de.debt'] })]),
+      base('t', [{ id: 'r', kind: 'text', role: 'body', text: 'Debt', branch: { id: 'r' } }, { id: 'x', kind: 'text', role: 'body', text: 'Growth', branch: { id: 'x', parent: 'r' } }], 'tree', {})]
+    for (const plan of plans) {
+      const s = await Store.fromBundle({ schema: BUNDLE_SCHEMA, project: P(), sidecar: { schema: 'frr-sidecar/1', bindings: {} }, journal: [], threads: {}, deck: null })
+      const c = resolvePlan(s.project, plan)
+      expect(c.problems).toEqual([])
+      const r = s.exec({ kind: 'design.apply', design: c.design }, { actor: 'ai' })
+      expect(r.ok, r.error).toBe(true)
+      const ig = integrity(s.deck, s.project, s.sidecar)
+      expect(ig.ok, ig.mismatch.join()).toBe(true)
+      if (plan.id !== 't') expect(ig.points).toBe(plan.id === 'a' ? 20 : 4)
     }
   })
 })

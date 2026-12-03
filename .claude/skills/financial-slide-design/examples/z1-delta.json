@@ -1,0 +1,153 @@
+{
+ "id": "z1-delta",
+ "objective": "x",
+ "claim": "France's debt and interest bill have both grown since 2019",
+ "composition": {
+  "kind": "columns",
+  "params": {
+   "columns": [
+    {
+     "span": 4,
+     "slots": [
+      "e1",
+      "u1",
+      "m1"
+     ]
+    },
+    {
+     "span": 4,
+     "slots": [
+      "e2",
+      "u2",
+      "m2"
+     ]
+    },
+    {
+     "span": 4,
+     "slots": [
+      "k1",
+      "k2",
+      "k3"
+     ],
+     "tint": "dark"
+    }
+   ]
+  }
+ },
+ "objects": [
+  {
+   "id": "headline",
+   "kind": "text",
+   "role": "headline",
+   "text": "France's debt and interest bill have both grown since 2019"
+  },
+  {
+   "id": "e1",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "French government debt",
+   "slot": "e1"
+  },
+  {
+   "id": "u1",
+   "kind": "text",
+   "role": "unit",
+   "text": "% of GDP",
+   "slot": "u1"
+  },
+  {
+   "id": "m1",
+   "kind": "viz",
+   "role": "primary",
+   "slot": "m1",
+   "emphasis": "ds.fr.debt",
+   "draw": {
+    "form": "delta",
+    "flags": true
+   },
+   "request": {
+    "intent": "change",
+    "family": "dumbbell",
+    "between": [
+     "2019",
+     "2025"
+    ],
+    "datasets": [
+     "ds.fr.debt",
+     "ds.it.debt",
+     "ds.es.debt",
+     "ds.de.debt"
+    ]
+   }
+  },
+  {
+   "id": "e2",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "French interest bill",
+   "slot": "e2"
+  },
+  {
+   "id": "u2",
+   "kind": "text",
+   "role": "unit",
+   "text": "% of GDP",
+   "slot": "u2"
+  },
+  {
+   "id": "m2",
+   "kind": "viz",
+   "role": "primary",
+   "slot": "m2",
+   "emphasis": "ds.fr.interest",
+   "draw": {
+    "form": "delta",
+    "flags": true
+   },
+   "request": {
+    "intent": "change",
+    "family": "dumbbell",
+    "between": [
+     "2019",
+     "2025"
+    ],
+    "datasets": [
+     "ds.fr.interest",
+     "ds.it.interest",
+     "ds.es.interest",
+     "ds.de.interest"
+    ]
+   }
+  },
+  {
+   "id": "k1",
+   "kind": "kpi",
+   "variant": "hero",
+   "slot": "k1",
+   "value": "{{num ds.fr.rmd_le1 2025}}",
+   "label": "of GDP in French debt falls due within a year"
+  },
+  {
+   "id": "k2",
+   "kind": "kpi",
+   "variant": "hero",
+   "slot": "k2",
+   "value": "{{gap ds.fr.debt ds.de.debt 2025}}",
+   "label": "of GDP more debt than Germany, 2025"
+  },
+  {
+   "id": "k3",
+   "kind": "kpi",
+   "variant": "hero",
+   "slot": "k3",
+   "value": "{{spread ds.fr.yield ds.de.yield 2025}}",
+   "label": "over Germany on ten-year debt, 2025"
+  },
+  {
+   "id": "source",
+   "kind": "text",
+   "role": "source",
+   "text": "Source: Eurostat (gov_10dd_edpt1, gov_10a_main, gov_10dd_rmd, irt_lt_mcby_a; retrieved 2026-11-12). Values verified by independent re-fetch."
+  }
+ ]
+}

@@ -43,6 +43,14 @@ refs: [u19, u20, u18, u05]
   - pictograms enlarged;
   - photos behind dense marks.
 
+**Illustrations** (`art:` keys, private local library)
+- Search by idea: `deck.py art "<idea>" --used <keys already used>`. If it answers `none`, use no picture.
+- Use them on covers, dividers, closings and concept pages. Never on a page whose data could fill the space, never as filler.
+- At most one per page, and at most a third of the pages. Light pages only: dark clothes vanish on dark ones.
+- The engine removes the grey room, recolours the blue to the deck's colour and adds the credit. Do not add duotone or fades.
+- One style only (Rafiki). A picture must not say something the page does not: an arrow up beside a falling series is an error.
+- Never download from Storyset by program: its terms forbid it. Never put the files in the repository. New files are added by a person.
+
 **Status**
 | Dimension | State |
 |---|---|

@@ -1,0 +1,97 @@
+{
+ "id": "x6-dark-panel",
+ "objective": "Show the rise in the interest share with key figures beside it",
+ "claim": "The US and the UK spend a rising share of revenue on net interest",
+ "composition": {
+  "kind": "columns",
+  "params": {
+   "columns": [
+    {
+     "span": 8,
+     "slots": [
+      "ex",
+      "u",
+      "m"
+     ]
+    },
+    {
+     "span": 4,
+     "slots": [
+      "k1",
+      "k2",
+      "k3"
+     ],
+     "tint": "dark"
+    }
+   ]
+  }
+ },
+ "objects": [
+  {
+   "id": "headline",
+   "kind": "text",
+   "role": "headline",
+   "text": "The US and the UK spend a rising share of revenue on net interest"
+  },
+  {
+   "id": "ex",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "Net interest paid, 2022 to 2026",
+   "slot": "ex"
+  },
+  {
+   "id": "u",
+   "kind": "text",
+   "role": "unit",
+   "text": "% of general government revenue; 2026 is an IMF projection",
+   "slot": "u"
+  },
+  {
+   "id": "m",
+   "kind": "viz",
+   "role": "primary",
+   "slot": "m",
+   "request": {
+    "intent": "trend",
+    "family": "column",
+    "from": "2022",
+    "to": "2026",
+    "datasets": [
+     "ds.us.interest_rev",
+     "ds.gb.interest_rev"
+    ]
+   }
+  },
+  {
+   "id": "k1",
+   "kind": "kpi",
+   "variant": "hero",
+   "slot": "k1",
+   "value": "{{num ds.us.interest_rev 2026}}",
+   "label": "of revenue goes to net interest in the US, 2026"
+  },
+  {
+   "id": "k2",
+   "kind": "kpi",
+   "variant": "stat",
+   "slot": "k2",
+   "value": "{{num ds.gb.interest_rev 2026}}",
+   "label": "in the United Kingdom"
+  },
+  {
+   "id": "k3",
+   "kind": "kpi",
+   "variant": "stat",
+   "slot": "k3",
+   "value": "{{change ds.us.interest_rev 2019 2026}}",
+   "label": "rise in the US share since 2019"
+  },
+  {
+   "id": "source",
+   "kind": "text",
+   "role": "source",
+   "text": "Source: IMF World Economic Outlook, October 2026 (SDMX API, retrieved 2026-12-01); 2026 is an IMF projection. Values verified by independent re-fetch."
+  }
+ ]
+}

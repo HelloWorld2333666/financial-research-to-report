@@ -1,0 +1,95 @@
+{
+ "id": "z5-path",
+ "objective": "x",
+ "claim": "How a government bond moves from sale to repayment",
+ "composition": {
+  "kind": "path",
+  "params": {
+   "tag": "Illustrative"
+  }
+ },
+ "objects": [
+  {
+   "id": "headline",
+   "kind": "text",
+   "role": "headline",
+   "text": "How a government bond moves from sale to repayment"
+  },
+  {
+   "id": "t1",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "The government issues a bond",
+   "step": {
+    "k": 1,
+    "icon": "ph-certificate--duotone"
+   }
+  },
+  {
+   "id": "b1",
+   "kind": "text",
+   "role": "body",
+   "text": "It borrows a fixed sum and promises to repay it on a set date. The sale price sets the cost of the loan.",
+   "step": {
+    "k": 1
+   }
+  },
+  {
+   "id": "t2",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "Banks and funds buy it",
+   "step": {
+    "k": 2,
+    "icon": "ph-bank--duotone"
+   }
+  },
+  {
+   "id": "b2",
+   "kind": "text",
+   "role": "body",
+   "text": "Dealers bid at the sale. They keep some bonds and sell the rest to pension funds, insurers and other investors.",
+   "step": {
+    "k": 2
+   }
+  },
+  {
+   "id": "t3",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "Interest is paid each year",
+   "step": {
+    "k": 3,
+    "icon": "ph-percent--duotone"
+   }
+  },
+  {
+   "id": "b3",
+   "kind": "text",
+   "role": "body",
+   "text": "Interest comes out of the budget. Higher rates mostly raise the cost as old bonds are replaced.",
+   "step": {
+    "k": 3
+   }
+  },
+  {
+   "id": "t4",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "The bond is repaid or replaced",
+   "step": {
+    "k": 4,
+    "icon": "ph-arrows-clockwise--duotone"
+   }
+  },
+  {
+   "id": "b4",
+   "kind": "text",
+   "role": "body",
+   "text": "On the due date the government pays it back, often by selling a new bond at the rate of that day.",
+   "step": {
+    "k": 4
+   }
+  }
+ ]
+}

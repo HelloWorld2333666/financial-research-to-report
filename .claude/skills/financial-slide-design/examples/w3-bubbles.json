@@ -1,0 +1,139 @@
+{
+ "id": "w3-bubbles",
+ "objective": "Place debt on the map",
+ "claim": "Greece and Italy still carry the heaviest debt, France now above Spain",
+ "composition": {
+  "kind": "columns",
+  "params": {
+   "columns": [
+    {
+     "span": 12,
+     "slots": [
+      "m"
+     ]
+    }
+   ]
+  }
+ },
+ "objects": [
+  {
+   "id": "headline",
+   "kind": "text",
+   "role": "headline",
+   "text": "Greece and Italy still carry the heaviest debt, France now above Spain"
+  },
+  {
+   "id": "note",
+   "kind": "text",
+   "role": "standfirst",
+   "text": "Gross government debt, 2025, % of GDP; circle areas proportional to the values"
+  },
+  {
+   "id": "map",
+   "kind": "map",
+   "role": "primary",
+   "slot": "m",
+   "map": {
+    "view": [
+     -11,
+     35,
+     46,
+     55
+    ],
+    "regions": [
+     {
+      "geo": "IT",
+      "tone": "soft"
+     },
+     {
+      "geo": "FR",
+      "tone": "soft"
+     },
+     {
+      "geo": "ES",
+      "tone": "soft"
+     },
+     {
+      "geo": "DE",
+      "tone": "soft"
+     },
+     {
+      "geo": "GR",
+      "tone": "soft"
+     }
+    ]
+   }
+  },
+  {
+   "id": "k-it",
+   "kind": "kpi",
+   "variant": "stat",
+   "value": "{{num ds.it.debt 2025}}",
+   "label": "Italy",
+   "anchor": {
+    "map": "map",
+    "lon": 12.5,
+    "lat": 41.9,
+    "bubble": true
+   }
+  },
+  {
+   "id": "k-fr",
+   "kind": "kpi",
+   "variant": "stat",
+   "value": "{{num ds.fr.debt 2025}}",
+   "label": "France",
+   "anchor": {
+    "map": "map",
+    "lon": 2.35,
+    "lat": 48.85,
+    "bubble": true
+   }
+  },
+  {
+   "id": "k-es",
+   "kind": "kpi",
+   "variant": "stat",
+   "value": "{{num ds.es.debt 2025}}",
+   "label": "Spain",
+   "anchor": {
+    "map": "map",
+    "lon": -3.7,
+    "lat": 40.4,
+    "bubble": true
+   }
+  },
+  {
+   "id": "k-de",
+   "kind": "kpi",
+   "variant": "stat",
+   "value": "{{num ds.de.debt 2025}}",
+   "label": "Germany",
+   "anchor": {
+    "map": "map",
+    "lon": 13.4,
+    "lat": 52.5,
+    "bubble": true
+   }
+  },
+  {
+   "id": "k-el",
+   "kind": "kpi",
+   "variant": "stat",
+   "value": "{{num ds.el.debt 2025}}",
+   "label": "Greece",
+   "anchor": {
+    "map": "map",
+    "lon": 23.7,
+    "lat": 38.0,
+    "bubble": true
+   }
+  },
+  {
+   "id": "source",
+   "kind": "text",
+   "role": "source",
+   "text": "Source: Eurostat (gov_10dd_edpt1, gov_10dd_rmd; retrieved 2026-11-12). Values verified by independent re-fetch."
+  }
+ ]
+}

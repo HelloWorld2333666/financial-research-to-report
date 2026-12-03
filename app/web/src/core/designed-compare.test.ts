@@ -139,7 +139,7 @@ describe('calibrated visual weight', () => {
   it('derives a vivid second colour of the same hue, unless the identity names one', async () => {
     expect(vivid('#0D4A64')).toBe('#119AD4') // teal → cyan
     expect(vivid('#0F5C4F')).toBe('#0DA389') // dark green → a calm teal-green, not fluorescent mint
-    expect(vivid('#6E1F3B')).toBe('#D3698F') // red hues kept calmer
+    expect(vivid('#6E1F3B')).toBe('#D67094') // red hues kept calmer
     const { registerIdentity } = await import('./design/language')
     const id = registerIdentity({ id: 'test-two-colours', primary: '#22325C', secondary: '#00A9F4' })
     expect(chartPalette(languageOf(id)).accent).toBe('#00A9F4')
@@ -167,7 +167,7 @@ describe('dark tone (STYLE-SPEC §1.3)', () => {
     const m = draw(P(), CASES[1]![1], { render: 'designed', lang: D.id, emphasis: 'ds.fr.bal', reference: 'ds.de.bal' })
     expect((m.find((x) => x.name.startsWith('frr-mark ')) as any).fill).toBe('#FFFFFF')
   })
-  it('a dark plan draws its backdrop as a native gradient and integrity still holds', async () => {
+  it('a dark page is one solid deep field when it shows evidence, a native gradient otherwise; integrity holds', async () => {
     const { resolvePlan } = await import('./design/plans')
     const s = await Store.fromBundle({ schema: BUNDLE_SCHEMA, project: P(), sidecar: { schema: 'frr-sidecar/1', bindings: {} }, journal: [], threads: {}, deck: null })
     const plan: any = { id: 'd1', objective: 'o', claim: 'c', tone: 'dark', composition: { kind: 'columns', params: { columns: [{ span: 8, slots: ['m'] }, { span: 4, slots: ['k'], tint: true }] } },
@@ -179,6 +179,22 @@ describe('dark tone (STYLE-SPEC §1.3)', () => {
     const r = s.exec({ kind: 'design.apply', design: c.design }, { actor: 'ai' })
     expect(r.ok, r.error).toBe(true)
     expect(integrity(s.deck, s.project, s.sidecar).ok).toBe(true)
+    const last = () => JSON.stringify(s.deck.deck.slides.at(-1))
+    // a deck of several plans: each page carries a live slide-number field and integrity holds
+    for (const page of [2, 3]) { const q = resolvePlan(s.project, { ...plan, id: `n${page}`, page }); expect(q.problems).toEqual([]); expect(s.exec({ kind: 'design.apply', design: q.design }, { actor: 'ai' }).ok).toBe(true); expect(last()).toMatch(/slidenum/) }
+    expect(integrity(s.deck, s.project, s.sidecar).ok).toBe(true)
+    expect(last()).not.toMatch(/gradFill/)
+    // a big-figure row is two text boxes; the figure and the figure in its sentence both stay bound to evidence
+    const d0 = plan.objects.find((o: any) => o.kind === 'viz').request.datasets[0]
+    const fg = resolvePlan(s.project, { ...plan, id: 'f1', composition: { kind: 'figures', params: {} }, objects: [plan.objects[0], { id: 'k1', kind: 'kpi', variant: 'stat', value: `{{num ${d0} 2025}}`, label: 'A label', context: `It was {{num ${d0} 2025}} before.` }, plan.objects.at(-1)] })
+    expect(fg.problems).toEqual([])
+    const applied = s.exec({ kind: 'design.apply', design: fg.design }, { actor: 'ai' }); expect(applied.ok, applied.error).toBe(true)
+    const ig = integrity(s.deck, s.project, s.sidecar); expect(ig.ok, JSON.stringify(ig).slice(0, 400)).toBe(true)
+    expect(Object.values(s.sidecar.bindings).filter((b: any) => b.kind === 'text' && b.numbers?.length && ['kpi', 'label'].includes(b.role)).length).toBeGreaterThanOrEqual(2)
+    const step = (n: number) => ({ id: `t${n}`, kind: 'text', role: 'exhibit', text: 'A question', step: { k: n } })
+    const list = resolvePlan(s.project, { ...plan, id: 'd2', composition: { kind: 'levers', params: {} }, objects: [plan.objects[0], step(1), step(2), step(3)] })
+    expect(list.problems).toEqual([])
+    expect(s.exec({ kind: 'design.apply', design: list.design }, { actor: 'ai' }).ok).toBe(true)
     expect(JSON.stringify(s.deck)).toMatch(/gradFill|"gradient"/)
   })
 })

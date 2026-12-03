@@ -42,7 +42,7 @@ refs: [u01, u02, u06, u08, u11, u13, u14, u15, u16, u19, u20]
 
 **R6. Clear type hierarchy.** *(H legibility; P targets; J typeface)*
 - Targets:
-  - titles about 30–36 pt;
+  - headlines 24–25 pt on a 7.5-inch page (`PG-pages.md`); cover titles about 40 pt;
   - body about 12 pt or more where possible;
   - labels, footnotes and sources smaller as needed.
 - Weight before size.
@@ -69,7 +69,7 @@ refs: [u01, u02, u06, u08, u11, u13, u14, u15, u16, u19, u20]
 
 1. **H first.** Read the QA and integrity findings. Check the router's hard constraints on the image. Any failure goes back to the plan.
 2. **P next.** For each region: does the focal point follow the objective (R1)? Are separators refined (R3)? Is every line intentional (R5)? Is the hierarchy clear and labels legible (R6)? Is the relationship to the explanation clear (R10)? Is a dense page stripped to essentials (R11)?
-3. **J last, with a reference beside the render:**
+3. **J last, with the page recipe (`PG-pages.md`) and the richness test (`LM-learning.md`) beside the render:**
    - the overall balance of masses;
    - whether the whitespace is intentional;
    - whether the imagery's scale suits its fidelity;

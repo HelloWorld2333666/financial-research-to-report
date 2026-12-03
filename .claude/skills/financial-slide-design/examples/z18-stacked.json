@@ -1,0 +1,141 @@
+{
+ "id": "z18-stacked",
+ "objective": "x",
+ "claim": "France's debt due within five years has barely changed; Italy's and Portugal's fell",
+ "composition": {
+  "kind": "columns",
+  "params": {
+   "columns": [
+    {
+     "span": 9,
+     "slots": [
+      "e",
+      "u",
+      "m"
+     ]
+    },
+    {
+     "span": 3,
+     "slots": [
+      "ki",
+      "l1",
+      "l2",
+      "l3"
+     ],
+     "tint": true
+    }
+   ]
+  }
+ },
+ "objects": [
+  {
+   "id": "headline",
+   "kind": "text",
+   "role": "headline",
+   "text": "France's debt due within five years has barely changed; Italy's and Portugal's fell"
+  },
+  {
+   "id": "e",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "Government debt due within five years",
+   "slot": "e"
+  },
+  {
+   "id": "u",
+   "kind": "text",
+   "role": "unit",
+   "text": "% of GDP",
+   "slot": "u"
+  },
+  {
+   "id": "m",
+   "kind": "viz",
+   "role": "primary",
+   "slot": "m",
+   "emphasis": "ds.fr.rmd_le1",
+   "draw": {
+    "form": "panels",
+    "titles": [
+     "Southern Europe",
+     "Elsewhere in the euro area"
+    ]
+   },
+   "request": {
+    "intent": "maturity",
+    "family": "column",
+    "subtype": "stacked",
+    "between": [
+     "2020",
+     "2025"
+    ],
+    "accept": [
+     "incomplete_buckets"
+    ],
+    "datasets": [
+     "ds.fr.rmd_le1",
+     "ds.fr.rmd_1_5",
+     "ds.it.rmd_le1",
+     "ds.it.rmd_1_5",
+     "ds.es.rmd_le1",
+     "ds.es.rmd_1_5",
+     "ds.pt.rmd_le1",
+     "ds.pt.rmd_1_5",
+     "ds.be.rmd_le1",
+     "ds.be.rmd_1_5",
+     "ds.de.rmd_le1",
+     "ds.de.rmd_1_5",
+     "ds.ie.rmd_le1",
+     "ds.ie.rmd_1_5"
+    ]
+   }
+  },
+  {
+   "id": "ki",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "Key implications for France",
+   "slot": "ki"
+  },
+  {
+   "id": "l1",
+   "kind": "text",
+   "role": "lead",
+   "text": {
+    "lead": "The longer part grew.",
+    "text": "Debt due in one to five years rose by {{change ds.fr.rmd_1_5 2020 2025 abs}}."
+   },
+   "slot": "l1"
+  },
+  {
+   "id": "l2",
+   "kind": "text",
+   "role": "lead",
+   "text": {
+    "lead": "The nearest part shrank.",
+    "text": "Debt due within a year fell by {{change ds.fr.rmd_le1 2020 2025 abs}}."
+   },
+   "slot": "l2"
+  },
+  {
+   "id": "l3",
+   "kind": "text",
+   "role": "lead",
+   "text": {
+    "lead": "Italy cut both parts.",
+    "text": "They fell by {{change ds.it.rmd_le1 2020 2025 abs}} and {{change ds.it.rmd_1_5 2020 2025 abs}}."
+   },
+   "slot": "l3"
+  },
+  {
+   "id": "source",
+   "kind": "text",
+   "role": "source",
+   "text": "Source: Eurostat (gov_10dd_rmd; retrieved 2026-11-12). Values verified by independent re-fetch."
+  }
+ ],
+ "techniques": [
+  "T06"
+ ],
+ "choice": "Parts by country at two dates"
+}

@@ -1,0 +1,148 @@
+{
+ "id": "q2-staggered",
+ "objective": "x",
+ "claim": "In four of eight countries, more than half of the debt is due within five years",
+ "composition": {
+  "kind": "columns",
+  "params": {
+   "columns": [
+    {
+     "span": 8,
+     "slots": [
+      "e",
+      "u",
+      "m"
+     ]
+    },
+    {
+     "span": 4,
+     "slots": [
+      "ki",
+      "l0",
+      "l1"
+     ],
+     "tint": true
+    }
+   ]
+  }
+ },
+ "objects": [
+  {
+   "id": "headline",
+   "kind": "text",
+   "role": "headline",
+   "text": "In four of eight countries, more than half of the debt is due within five years"
+  },
+  {
+   "id": "e",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "Government debt by time left, 2025",
+   "slot": "e"
+  },
+  {
+   "id": "u",
+   "kind": "text",
+   "role": "unit",
+   "text": "% of total; the line marks five years",
+   "slot": "u"
+  },
+  {
+   "id": "m",
+   "kind": "viz",
+   "role": "primary",
+   "slot": "m",
+   "emphasis": "ds.fr.rmd_le1",
+   "draw": {
+    "form": "staggered",
+    "reference": "ds.fr.rmd_1_5",
+    "flags": true
+   },
+   "request": {
+    "intent": "maturity",
+    "family": "bar",
+    "subtype": "percent",
+    "at": "2025",
+    "datasets": [
+     "ds.fr.rmd_le1",
+     "ds.fr.rmd_1_5",
+     "ds.fr.rmd_5_10",
+     "ds.fr.rmd_10_30",
+     "ds.fr.rmd_gt30",
+     "ds.pt.rmd_le1",
+     "ds.pt.rmd_1_5",
+     "ds.pt.rmd_5_10",
+     "ds.pt.rmd_10_30",
+     "ds.pt.rmd_gt30",
+     "ds.it.rmd_le1",
+     "ds.it.rmd_1_5",
+     "ds.it.rmd_5_10",
+     "ds.it.rmd_10_30",
+     "ds.it.rmd_gt30",
+     "ds.ie.rmd_le1",
+     "ds.ie.rmd_1_5",
+     "ds.ie.rmd_5_10",
+     "ds.ie.rmd_10_30",
+     "ds.ie.rmd_gt30",
+     "ds.es.rmd_le1",
+     "ds.es.rmd_1_5",
+     "ds.es.rmd_5_10",
+     "ds.es.rmd_10_30",
+     "ds.es.rmd_gt30",
+     "ds.at.rmd_le1",
+     "ds.at.rmd_1_5",
+     "ds.at.rmd_5_10",
+     "ds.at.rmd_10_30",
+     "ds.at.rmd_gt30",
+     "ds.be.rmd_le1",
+     "ds.be.rmd_1_5",
+     "ds.be.rmd_5_10",
+     "ds.be.rmd_10_30",
+     "ds.be.rmd_gt30",
+     "ds.el.rmd_le1",
+     "ds.el.rmd_1_5",
+     "ds.el.rmd_5_10",
+     "ds.el.rmd_10_30",
+     "ds.el.rmd_gt30"
+    ]
+   }
+  },
+  {
+   "id": "ki",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "What stands out",
+   "slot": "ki"
+  },
+  {
+   "id": "l0",
+   "kind": "text",
+   "role": "lead",
+   "text": {
+    "lead": "Four countries pass the middle.",
+    "text": "In France, Portugal, Italy and Ireland, just over half is due within five years."
+   },
+   "slot": "l0"
+  },
+  {
+   "id": "l1",
+   "kind": "text",
+   "role": "lead",
+   "text": {
+    "lead": "Greece is the exception.",
+    "text": "Most of its debt is due after ten years."
+   },
+   "slot": "l1"
+  },
+  {
+   "id": "source",
+   "kind": "text",
+   "role": "source",
+   "text": "Source: Eurostat (gov_10dd_rmd; retrieved 2026-11-12). Values verified by independent re-fetch."
+  }
+ ],
+ "techniques": [
+  "T05"
+ ],
+ "choice": "shares"
+}

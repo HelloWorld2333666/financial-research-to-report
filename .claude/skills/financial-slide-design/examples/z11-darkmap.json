@@ -1,0 +1,164 @@
+{
+ "id": "z11-darkmap",
+ "objective": "x",
+ "claim": "The US spends most on interest in this group, and more than it did in 2019",
+ "tone": "dark",
+ "composition": {
+  "kind": "columns",
+  "params": {
+   "tag": "Not exhaustive",
+   "columns": [
+    {
+     "span": 12,
+     "slots": [
+      "e",
+      "u",
+      "m"
+     ]
+    }
+   ]
+  }
+ },
+ "objects": [
+  {
+   "id": "headline",
+   "kind": "text",
+   "role": "headline",
+   "text": "The US spends most on interest in this group, and more than it did in 2019"
+  },
+  {
+   "id": "e",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "Net interest paid, now and before",
+   "slot": "e"
+  },
+  {
+   "id": "u",
+   "kind": "text",
+   "role": "unit",
+   "text": "% of government revenue; pale circle: the earlier value",
+   "slot": "u"
+  },
+  {
+   "id": "map",
+   "kind": "map",
+   "role": "primary",
+   "slot": "m",
+   "map": {
+    "theme": "dark",
+    "view": [
+     -150,
+     -40,
+     160,
+     74
+    ],
+    "regions": [],
+    "legend": [],
+    "fit": "contain"
+   }
+  },
+  {
+   "id": "k-us",
+   "kind": "kpi",
+   "variant": "stat",
+   "value": "{{num ds.us.interest_rev 2026}}",
+   "label": "United States",
+   "context": "{{num ds.us.interest_rev 2019}} in 2019",
+   "mark": "flag:us",
+   "anchor": {
+    "map": "map",
+    "lon": -98,
+    "lat": 39,
+    "bubble": true,
+    "before": true
+   }
+  },
+  {
+   "id": "k-gb",
+   "kind": "kpi",
+   "variant": "stat",
+   "value": "{{num ds.gb.interest_rev 2026}}",
+   "label": "United Kingdom",
+   "context": "{{num ds.gb.interest_rev 2019}} in 2019",
+   "mark": "flag:gb",
+   "anchor": {
+    "map": "map",
+    "lon": -2,
+    "lat": 53,
+    "bubble": true,
+    "before": true
+   }
+  },
+  {
+   "id": "k-fr",
+   "kind": "kpi",
+   "variant": "stat",
+   "value": "{{num ds.fr.interest_rev 2026}}",
+   "label": "France",
+   "context": "{{num ds.fr.interest_rev 2019}} in 2019",
+   "mark": "flag:fr",
+   "anchor": {
+    "map": "map",
+    "lon": 2.5,
+    "lat": 47,
+    "bubble": true,
+    "before": true
+   }
+  },
+  {
+   "id": "k-it",
+   "kind": "kpi",
+   "variant": "stat",
+   "value": "{{num ds.it.interest_rev 2026}}",
+   "label": "Italy",
+   "context": "{{num ds.it.interest_rev 2019}} in 2019",
+   "mark": "flag:it",
+   "anchor": {
+    "map": "map",
+    "lon": 12.5,
+    "lat": 42.5,
+    "bubble": true,
+    "before": true
+   }
+  },
+  {
+   "id": "k-de",
+   "kind": "kpi",
+   "variant": "stat",
+   "value": "{{num ds.de.interest_rev 2026}}",
+   "label": "Germany",
+   "context": "{{num ds.de.interest_rev 2019}} in 2019",
+   "mark": "flag:de",
+   "anchor": {
+    "map": "map",
+    "lon": 10.5,
+    "lat": 51,
+    "bubble": true,
+    "before": true
+   }
+  },
+  {
+   "id": "k-jp",
+   "kind": "kpi",
+   "variant": "stat",
+   "value": "{{num ds.jp.interest_rev 2026}}",
+   "label": "Japan",
+   "context": "{{num ds.jp.interest_rev 2019}} in 2019",
+   "mark": "flag:jp",
+   "anchor": {
+    "map": "map",
+    "lon": 138,
+    "lat": 36,
+    "bubble": true,
+    "before": true
+   }
+  },
+  {
+   "id": "source",
+   "kind": "text",
+   "role": "source",
+   "text": "Source: IMF World Economic Outlook, October 2026 ; large figures are projections for 2026 (SDMX API, retrieved 2026-12-01). Values verified by independent re-fetch."
+  }
+ ]
+}

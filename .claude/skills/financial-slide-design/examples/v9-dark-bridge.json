@@ -1,0 +1,115 @@
+{
+ "id": "v9-dark-bridge",
+ "objective": "Show where France's debt rise since 2019 came from, year by year",
+ "claim": "France's debt ratio rose {{change ds.fr.debt 2019 2025}} from 2019 to 2025: the pandemic year added most, and it has risen again since 2023",
+ "density": "medium",
+ "composition": {
+  "kind": "columns",
+  "params": {
+   "columns": [
+    {
+     "span": 8,
+     "slots": [
+      "ex1",
+      "m1"
+     ]
+    },
+    {
+     "span": 4,
+     "slots": [
+      "k1",
+      "l1",
+      "l2",
+      "l3"
+     ],
+     "tint": true
+    }
+   ]
+  }
+ },
+ "objects": [
+  {
+   "id": "headline",
+   "kind": "text",
+   "role": "headline",
+   "text": "France's debt ratio rose {{change ds.fr.debt 2019 2025}} from 2019 to 2025: the pandemic year added most, and it has risen again since 2023"
+  },
+  {
+   "id": "ex1",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "From 2019 to 2025, year by year",
+   "slot": "ex1",
+   "mark": "flag:fr"
+  },
+  {
+   "id": "m1",
+   "kind": "viz",
+   "role": "primary",
+   "slot": "m1",
+   "request": {
+    "intent": "change",
+    "family": "waterfall",
+    "datasets": [
+     "ds.fr.debt"
+    ],
+    "between": [
+     "2019",
+     "2025"
+    ],
+    "accept": [
+     "small_steps"
+    ]
+   }
+  },
+  {
+   "id": "k1",
+   "kind": "kpi",
+   "variant": "hero",
+   "slot": "k1",
+   "value": "{{num ds.fr.debt 2025}}",
+   "label": "Gross debt, % of GDP, 2025"
+  },
+  {
+   "id": "l1",
+   "kind": "text",
+   "role": "lead",
+   "slot": "l1",
+   "text": {
+    "lead": "2020.",
+    "text": "The pandemic year alone added {{change ds.fr.debt 2019 2020}}."
+   }
+  },
+  {
+   "id": "l2",
+   "kind": "text",
+   "role": "lead",
+   "slot": "l2",
+   "text": {
+    "lead": "2021–2023.",
+    "text": "The ratio came down, by {{change ds.fr.debt 2020 2023}} over three years."
+   }
+  },
+  {
+   "id": "l3",
+   "kind": "text",
+   "role": "lead",
+   "slot": "l3",
+   "text": {
+    "lead": "Since 2023.",
+    "text": "The ratio is rising again: {{change ds.fr.debt 2023 2025}} in two years."
+   }
+  },
+  {
+   "id": "source",
+   "kind": "text",
+   "role": "source",
+   "text": "Source: Eurostat (gov_10dd_edpt1, gov_10dd_rmd; retrieved 2026-11-12). Values verified by independent re-fetch."
+  }
+ ],
+ "rationale": [
+  "V14 waterfall: the claim is a decomposition of a change over time; a line shows the level but not each year's contribution",
+  "Axis break: steps are small next to the level, so the level bars are shortened and the unit line says so"
+ ],
+ "tone": "dark"
+}

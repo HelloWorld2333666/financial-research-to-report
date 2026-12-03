@@ -1,0 +1,125 @@
+{
+ "id": "x15-pyramid",
+ "objective": "Fiscal space rests on trusted institutions",
+ "claim": "Fiscal space rests on trusted institutions",
+ "composition": {
+  "kind": "pyramid",
+  "params": {
+   "tag": "Illustrative"
+  }
+ },
+ "objects": [
+  {
+   "id": "headline",
+   "kind": "text",
+   "role": "headline",
+   "text": "Fiscal space rests on trusted institutions"
+  },
+  {
+   "id": "t0",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "Fiscal space",
+   "step": {
+    "k": 1,
+    "icon": "ph-flag"
+   }
+  },
+  {
+   "id": "t1",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "Growth",
+   "step": {
+    "k": 2,
+    "icon": "ph-chart-line-up"
+   }
+  },
+  {
+   "id": "t2",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "Affordable interest",
+   "step": {
+    "k": 2,
+    "icon": "ph-percent"
+   }
+  },
+  {
+   "id": "t3",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "Revenue",
+   "step": {
+    "k": 3,
+    "icon": "ph-receipt"
+   }
+  },
+  {
+   "id": "t4",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "Spending control",
+   "step": {
+    "k": 3,
+    "icon": "ph-wallet"
+   }
+  },
+  {
+   "id": "t5",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "Debt management",
+   "step": {
+    "k": 3,
+    "icon": "ph-hourglass"
+   }
+  },
+  {
+   "id": "t6",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "Trusted institutions and rules",
+   "step": {
+    "k": 4,
+    "icon": "ph-bank"
+   }
+  },
+  {
+   "id": "pn1",
+   "kind": "text",
+   "role": "body",
+   "text": "The goal: room to act in the next crisis.",
+   "step": {
+    "k": 1
+   }
+  },
+  {
+   "id": "pn2",
+   "kind": "text",
+   "role": "body",
+   "text": "What keeps the ratio stable over time.",
+   "step": {
+    "k": 2
+   }
+  },
+  {
+   "id": "pn3",
+   "kind": "text",
+   "role": "body",
+   "text": "What a government controls each year.",
+   "step": {
+    "k": 3
+   }
+  },
+  {
+   "id": "pn4",
+   "kind": "text",
+   "role": "body",
+   "text": "What makes lenders believe the plan.",
+   "step": {
+    "k": 4
+   }
+  }
+ ]
+}

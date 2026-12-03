@@ -1,0 +1,125 @@
+{
+ "id": "z8-pairs",
+ "objective": "x",
+ "claim": "Greece, Portugal and Ireland cut debt sharply; France added most of the five",
+ "composition": {
+  "kind": "columns",
+  "params": {
+   "columns": [
+    {
+     "span": 8,
+     "slots": [
+      "e",
+      "u",
+      "m"
+     ]
+    },
+    {
+     "span": 4,
+     "slots": [
+      "ki",
+      "l1",
+      "l2",
+      "l3"
+     ],
+     "tint": true
+    }
+   ]
+  }
+ },
+ "objects": [
+  {
+   "id": "headline",
+   "kind": "text",
+   "role": "headline",
+   "text": "Greece, Portugal and Ireland cut debt sharply; France added most of the five"
+  },
+  {
+   "id": "e",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "Government debt, 2019 and 2025",
+   "slot": "e"
+  },
+  {
+   "id": "u",
+   "kind": "text",
+   "role": "unit",
+   "text": "% of GDP",
+   "slot": "u"
+  },
+  {
+   "id": "m",
+   "kind": "viz",
+   "role": "primary",
+   "slot": "m",
+   "emphasis": "ds.fr.debt",
+   "draw": {
+    "form": "pairs",
+    "good": "fall",
+    "flags": true
+   },
+   "request": {
+    "intent": "change",
+    "family": "dumbbell",
+    "between": [
+     "2019",
+     "2025"
+    ],
+    "datasets": [
+     "ds.el.debt",
+     "ds.pt.debt",
+     "ds.ie.debt",
+     "ds.fr.debt",
+     "ds.it.debt"
+    ]
+   }
+  },
+  {
+   "id": "ki",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "Who moved most",
+   "slot": "ki"
+  },
+  {
+   "id": "l1",
+   "kind": "text",
+   "role": "lead",
+   "text": {
+    "lead": "Greece cut the most in points.",
+    "text": "Its ratio fell by {{change ds.el.debt 2019 2025 abs}}, but is still {{num ds.el.debt 2025 long}}."
+   },
+   "slot": "l1",
+   "mark": "flag:gr"
+  },
+  {
+   "id": "l2",
+   "kind": "text",
+   "role": "lead",
+   "text": {
+    "lead": "Portugal is now below France.",
+    "text": "It stands at {{num ds.pt.debt 2025 long}}."
+   },
+   "slot": "l2",
+   "mark": "flag:pt"
+  },
+  {
+   "id": "l3",
+   "kind": "text",
+   "role": "lead",
+   "text": {
+    "lead": "France went the other way.",
+    "text": "Its ratio rose by {{change ds.fr.debt 2019 2025 abs}}."
+   },
+   "slot": "l3",
+   "mark": "flag:fr"
+  },
+  {
+   "id": "source",
+   "kind": "text",
+   "role": "source",
+   "text": "Source: Eurostat (gov_10dd_edpt1; retrieved 2026-11-12). Values verified by independent re-fetch."
+  }
+ ]
+}

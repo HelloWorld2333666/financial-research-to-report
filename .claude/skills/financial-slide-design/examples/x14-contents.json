@@ -1,0 +1,105 @@
+{
+ "id": "x14-contents",
+ "objective": "Contents",
+ "claim": "Contents",
+ "composition": {
+  "kind": "contents",
+  "params": {
+   "current": 2
+  }
+ },
+ "objects": [
+  {
+   "id": "headline",
+   "kind": "text",
+   "role": "headline",
+   "text": "Contents"
+  },
+  {
+   "id": "t0",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "Debt",
+   "step": {
+    "k": 1,
+    "icon": "ph-stack"
+   }
+  },
+  {
+   "id": "t1",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "Interest",
+   "step": {
+    "k": 2,
+    "icon": "ph-percent"
+   }
+  },
+  {
+   "id": "t2",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "Room to act",
+   "step": {
+    "k": 3,
+    "icon": "ph-scales"
+   }
+  },
+  {
+   "id": "t3",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "Method",
+   "step": {
+    "k": 4,
+    "icon": "ph-seal-check"
+   }
+  },
+  {
+   "id": "cb1",
+   "kind": "text",
+   "role": "body",
+   "text": "How far it has risen",
+   "step": {
+    "k": 1
+   }
+  },
+  {
+   "id": "cb2",
+   "kind": "text",
+   "role": "body",
+   "text": "What it costs in revenue",
+   "step": {
+    "k": 2
+   }
+  },
+  {
+   "id": "cb3",
+   "kind": "text",
+   "role": "body",
+   "text": "Who can still borrow",
+   "step": {
+    "k": 3
+   }
+  },
+  {
+   "id": "cb4",
+   "kind": "text",
+   "role": "body",
+   "text": "How every figure was checked",
+   "step": {
+    "k": 4
+   }
+  },
+  {
+   "id": "art",
+   "kind": "image",
+   "role": "photo",
+   "asset": "commons:Us-treasury-building.jpg",
+   "focus": [
+    0.6,
+    0.5
+   ]
+  }
+ ]
+}

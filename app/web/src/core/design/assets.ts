@@ -8,7 +8,7 @@
 //   maps       country geometry becomes editable filled shapes per country, with routes, chokepoints and place names
 // No picture carries a figure: every number on a slide stays a text object bound to evidence.
 import type { Mark } from '../composite'
-import type { Language } from './language'
+import { isAmber, vividAt, type Language } from './language'
 
 export interface AssetMeta { key: string; kind: string; license: string; attribution: string; source_url: string; media_type: string; description?: string }
 interface Loaded { meta: AssetMeta; img?: HTMLImageElement; svg?: string; json?: any }
@@ -30,6 +30,30 @@ function sizedSvg(svg: string, scale = 4): string {
 }
 const decode = (src: string) => new Promise<HTMLImageElement>((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => rej(new Error('image could not be decoded')); im.src = src })
 
+/** An illustration without its grey room behind and floor shadow: on a slide only the subject is wanted. */
+export function withoutScene(svg: string): string {
+  if (typeof DOMParser === 'undefined') return svg
+  const doc = new DOMParser().parseFromString(svg, 'image/svg+xml')
+  doc.querySelectorAll('g[id]').forEach((g) => { if (/^freepik--(background|shadow)/i.test(g.id)) g.remove() })
+  return new XMLSerializer().serializeToString(doc)
+}
+/** The colour an illustration takes: the deck's hue made clear; amber and brown turn muddy, so ink blue stands in. */
+export const artColour = (L: Language) => { const p = (L as any).primary ?? L.color.navy; return isAmber(p) ? '#1D3557' : vividAt(p, 0.15) }
+/** An illustration's blue (#407BFF, its tints and shades) becomes another colour; skin, black and grey stay as drawn. */
+export function recolour(px: Uint8ClampedArray, to: string) {
+  const hsl = (r: number, g: number, b: number): [number, number, number] => { const x = Math.max(r, g, b), n = Math.min(r, g, b), l = (x + n) / 510, d = x - n; if (!d) return [0, 0, l]
+    const h = x === r ? ((g - b) / d + 6) % 6 : x === g ? (b - r) / d + 2 : (r - g) / d + 4; return [h * 60, d / (255 - Math.abs(x + n - 255)), l] }
+  const [th, ts, tl] = hsl(...hexRgb(to)), base = 0.625
+  for (let i = 0; i < px.length; i += 4) {
+    if (!px[i + 3]) continue
+    const [h, s, l] = hsl(px[i]!, px[i + 1]!, px[i + 2]!)
+    if (h < 208 || h > 236 || s < 0.35) continue
+    const nl = l <= base ? (tl * l) / base : tl + ((1 - tl) * (l - base)) / (1 - base), c = (1 - Math.abs(2 * nl - 1)) * ts, x = c * (1 - Math.abs(((th / 60) % 2) - 1)), m = nl - c / 2
+    const [r, g, b] = th < 60 ? [c, x, 0] : th < 120 ? [x, c, 0] : th < 180 ? [0, c, x] : th < 240 ? [0, x, c] : th < 300 ? [x, 0, c] : [c, 0, x]
+    px[i] = (r + m) * 255; px[i + 1] = (g + m) * 255; px[i + 2] = (b + m) * 255
+  }
+}
+
 /** Load assets by key (once). Returns the keys that could not be loaded, with the reason. */
 export async function prepareAssets(keys: string[]): Promise<string[]> {
   const errs: string[] = []
@@ -42,6 +66,7 @@ export async function prepareAssets(keys: string[]): Promise<string[]> {
       if (meta.media_type === 'application/json') L.json = await r.json()
       else if (meta.media_type === 'image/svg+xml') {
         L.svg = await r.text()
+        if (meta.kind === 'art') L.svg = withoutScene(L.svg)
         if (meta.kind !== 'icon') L.img = await decode('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(sizedSvg(L.svg)))
       } else L.img = await decode(URL.createObjectURL(await r.blob()))
       ASSETS.set(k, L)
@@ -77,7 +102,7 @@ export function credits(keys: string[]): string {
   const who = (m: AssetMeta) => m.attribution.replace(/ \/ Wikimedia Commons \(.*\)$/, '').replace(/^(Unknown author)+$/, '').trim()
   const photos = [...new Set(loaded.filter((a) => !a!.svg).map((a) => `photograph: ${who(a!.meta) || 'unattributed'} (${a!.meta.license.toLowerCase()}, via Wikimedia Commons)`))]
   const logos = loaded.filter((a) => !!a!.svg), lic = [...new Set(logos.map((a) => a!.meta.license.toLowerCase()))].join(', ')
-  return [...photos, ...(logos.length ? [`logos: Wikimedia Commons (${lic})`] : []), ...(keys.some((k) => k.startsWith('geo:')) ? ['map: Natural Earth (public domain)'] : [])].join('; ')
+  return [...photos, ...(logos.length ? [`logos: Wikimedia Commons (${lic})`] : []), ...(keys.some((k) => k.startsWith('art:')) ? ['illustrations by Storyset (storyset.com)'] : []), ...(keys.some((k) => k.startsWith('geo:')) ? ['map: Natural Earth (public domain)'] : [])].join('; ')
 }
 export const provenance = (key: string) => { const m = ASSETS.get(key)?.meta; return m ? `${key} · ${m.attribution} · licence: ${m.license} · ${m.source_url}` : key }
 
@@ -94,7 +119,7 @@ export function picture(key: string, w: number, h: number, o: PictureOpts = {}):
   if (!a?.img || typeof document === 'undefined' || w < 1 || h < 1) return null
   const im = a.img
   let sx0 = 0, sy0 = 0, iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height
-  if (a.meta.kind === 'commons' && a.svg) { // a logo: its transparent margins trimmed, so logos of different files read at one size
+  if ((a.meta.kind === 'commons' || a.meta.kind === 'art') && a.svg) { // a logo or illustration: its transparent margins trimmed, so logos of different files read at one size
     const t = document.createElement('canvas'); t.width = iw; t.height = ih
     const tg = t.getContext('2d', { willReadFrequently: true })!; tg.drawImage(im, 0, 0, iw, ih)
     const px = tg.getImageData(0, 0, iw, ih).data
@@ -102,7 +127,7 @@ export function picture(key: string, w: number, h: number, o: PictureOpts = {}):
     for (let y = 0; y < ih; y += 2) for (let x = 0; x < iw; x += 2) if (px[(y * iw + x) * 4 + 3]! > 16) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y }
     if (x1 > x0 && y1 > y0) { sx0 = Math.max(0, x0 - 2); sy0 = Math.max(0, y0 - 2); iw = Math.min(iw - sx0, x1 - x0 + 5); ih = Math.min(ih - sy0, y1 - y0 + 5) }
   }
-  const contain = (o.fit ?? (a.meta.kind === 'commons' && !a.svg ? 'cover' : 'contain')) === 'contain'
+  const contain = a.meta.kind === 'art' || (o.fit ?? (a.meta.kind === 'commons' && !a.svg ? 'cover' : 'contain')) === 'contain'
   let dw = w, dh = h
   if (contain) { const k = Math.min(w / iw, h / ih); dw = iw * k; dh = ih * k }
   const s = Math.min(o.scale ?? 2, 2600 / Math.max(dw, dh)), cw = Math.max(1, Math.round(dw * s)), ch = Math.max(1, Math.round(dh * s))
@@ -115,11 +140,19 @@ export function picture(key: string, w: number, h: number, o: PictureOpts = {}):
     const sx = Math.min(Math.max(0, fx * iw - sw / 2), iw - sw), sy = Math.min(Math.max(0, fy * ih - sh / 2), ih - sh)
     g.drawImage(im, sx, sy, sw, sh, 0, 0, cw, ch)
   }
-  const L = o.L, T = o.treatment ?? []
+  const L = o.L, T = a.meta.kind === 'art' ? [] : o.treatment ?? [] // an illustration is recoloured, never duotoned or faded
+  if (a.meta.kind === 'art' && L) { const d = g.getImageData(0, 0, cw, ch); recolour(d.data, artColour(L)); g.putImageData(d, 0, 0) }
   if (L && T.includes('duotone')) { // luminance mapped from the deep panel colour to a pale tint of the structure colour
     const d = g.getImageData(0, 0, cw, ch), A = hexRgb(L.color.navyDeep), B = hexRgb('#E6F0F4')
+    // the picture's own range is stretched first (its darkest and lightest two per cent), so a hazy photograph keeps its depth
+    const hist = new Array(256).fill(0) as number[]
+    for (let i = 0; i < d.data.length; i += 16) hist[Math.round(0.2126 * d.data[i]! + 0.7152 * d.data[i + 1]! + 0.0722 * d.data[i + 2]!)]!++
+    const tot = hist.reduce((a2, b2) => a2 + b2, 0); let lo = 0, hi = 255, acc = 0
+    while (lo < 255 && (acc += hist[lo]!) < tot * 0.02) lo++
+    acc = 0; while (hi > 0 && (acc += hist[hi]!) < tot * 0.02) hi--
+    const span = Math.max(40, hi - lo)
     for (let i = 0; i < d.data.length; i += 4) {
-      const y = (0.2126 * d.data[i]! + 0.7152 * d.data[i + 1]! + 0.0722 * d.data[i + 2]!) / 255, t = Math.pow(y, 0.9)
+      const y = Math.min(1, Math.max(0, (0.2126 * d.data[i]! + 0.7152 * d.data[i + 1]! + 0.0722 * d.data[i + 2]! - lo) / span)), t = Math.pow(y * y * (3 - 2 * y) * 0.45 + y * 0.55, 0.95)
       d.data[i] = A[0] + (B[0] - A[0]) * t; d.data[i + 1] = A[1] + (B[1] - A[1]) * t; d.data[i + 2] = A[2] + (B[2] - A[2]) * t
     }
     g.putImageData(d, 0, 0)
@@ -131,11 +164,12 @@ export function picture(key: string, w: number, h: number, o: PictureOpts = {}):
     // stays legible, and a corner photograph on a white cover melts into the page (u19)
     const [r, gg, b] = hexRgb(T.includes('to-paper') ? L.color.paper : L.color.navyDeep)
     const gr = side === 'bottom' ? g.createLinearGradient(0, ch, 0, ch * 0.35) : side === 'top' ? g.createLinearGradient(0, 0, 0, ch * 0.55) : side === 'left' ? g.createLinearGradient(0, 0, cw * 0.72, 0) : g.createLinearGradient(cw, 0, cw * 0.28, 0)
-    gr.addColorStop(0, `rgba(${r},${gg},${b},0.97)`); gr.addColorStop(0.45, `rgba(${r},${gg},${b},0.82)`); gr.addColorStop(1, `rgba(${r},${gg},${b},0)`)
+    const soft = T.includes('to-paper') // a corner picture melts over a short edge and stays clear elsewhere
+    gr.addColorStop(0, `rgba(${r},${gg},${b},${soft ? 1 : 0.97})`); gr.addColorStop(soft ? 0.3 : 0.45, `rgba(${r},${gg},${b},${soft ? 0.45 : 0.82})`); if (soft) gr.addColorStop(0.6, `rgba(${r},${gg},${b},0.08)`); gr.addColorStop(1, `rgba(${r},${gg},${b},0)`)
     g.fillStyle = gr; g.fillRect(0, 0, cw, ch)
   }
   if (L && T.includes('edge-left')) { // a short blend from the deep panel colour: the picture meets the title field without a seam
-    const [r, gg, b] = hexRgb(L.color.navyDeep), gr = g.createLinearGradient(0, 0, cw * 0.28, 0)
+    const [r, gg, b] = hexRgb((L as any).dark ? L.color.paper : L.color.navyDeep), gr = g.createLinearGradient(0, 0, cw * 0.28, 0)
     gr.addColorStop(0, `rgba(${r},${gg},${b},1)`); gr.addColorStop(1, `rgba(${r},${gg},${b},0)`)
     g.fillStyle = gr; g.fillRect(0, 0, cw, ch)
   }
@@ -267,7 +301,9 @@ export interface MapSpec {
   view: [number, number, number, number]
   /** a regional map: one country's provinces or states (ISO 3166 alpha-2), regions then named by ISO 3166-2 ("IT-AO") */
   country?: string
-  theme?: 'light' | 'dark'
+  /** contain: the whole view stays inside the box (nothing named is cut); cover fills the box (default) */
+  fit?: 'cover' | 'contain'
+  theme?: 'light' | 'dark' | 'paper'
   /** countries shaded by a tone (an assessment tier or a highlighted group), by ISO 3166 alpha-2 code */
   regions?: { geo: string; tone: Tone }[]
   /** chokepoints, ports or places: a marker and an optional name (words only) */
@@ -287,9 +323,9 @@ const ISO: Record<string, string> = Object.fromEntries('004AF 008AL 010AQ 012DZ 
 const ALIAS: Record<string, string> = { EL: 'GR', UK: 'GB' }
 
 /** The map's projection for a box: equirectangular, scaled by the cosine of the middle latitude, covering the box. */
-export function projector(view: MapSpec['view'], box: Box) {
+export function projector(view: MapSpec['view'], box: Box, fit: 'cover' | 'contain' = 'cover') {
   const [w0, s0, e0, n0] = view, k = Math.cos((((s0 + n0) / 2) * Math.PI) / 180)
-  const vw = (e0 - w0) * k, vh = n0 - s0, sc = Math.max(box.w / vw, box.h / vh)
+  const vw = (e0 - w0) * k, vh = n0 - s0, sc = Math[fit === 'contain' ? 'min' : 'max'](box.w / vw, box.h / vh)
   const ox = box.x + (box.w - vw * sc) / 2, oy = box.y + (box.h - vh * sc) / 2
   return (lon: number, lat: number): Pt => [ox + (lon - w0) * k * sc, oy + (n0 - lat) * sc]
 }
@@ -338,13 +374,15 @@ const smooth = (pts: Pt[], n = 8): Pt[] => {
 }
 
 /** Map colours from the visual language: paper land and a pale sea (light), or the deep panel colour (dark). */
-export function mapColors(L: Language, theme: 'light' | 'dark' = 'light') {
-  const dark = theme === 'dark'
+const vividOf = (h: string) => vividAt(h, 0.14)
+export function mapColors(L: Language, theme: 'light' | 'dark' | 'paper' = 'light') {
+  const dark = theme === 'dark', page = dark && (L as any).dark // on a dark page the sea is the page itself, the land one step lighter in its hue
+  const P0 = (L as any).primary ?? L.color.navy, step = (t: number) => mixHex(L.color.paper, P0, t)
   return {
-    sea: dark ? L.color.navyDeep : '#E4ECF0', land: dark ? mixHex(L.color.navyDeep, '#FFFFFF', 0.12) : '#FFFFFF', border: dark ? mixHex(L.color.navyDeep, '#FFFFFF', 0.25) : '#BCC8CF', label: dark ? L.color.onDarkMuted : L.color.muted,
+    sea: page || theme === 'paper' ? L.color.paper : dark ? L.color.navyDeep : '#E4ECF0', land: page ? step(0.5) : dark ? mixHex(L.color.navyDeep, '#FFFFFF', 0.12) : theme === 'paper' ? '#E7E9EB' : '#FFFFFF', border: theme === 'paper' ? '#FFFFFF' : page ? L.color.paper : dark ? mixHex(L.color.navyDeep, '#FFFFFF', 0.25) : '#BCC8CF', label: dark ? L.color.onDarkMuted : L.color.muted,
     sea_label: dark ? '#6F9AB0' : '#7E98A6',
     // a ramp of the structure colour: the focus group darkest, context barely tinted (large countries stay light enough to read over)
-    tone: { focus: dark ? '#FFFFFF' : L.color.navy, strong: dark ? L.color.goldSoft : L.color.gold, mid: dark ? '#6E9DB3' : '#8DB1C2', soft: dark ? '#2F6A86' : '#CADDE6', context: dark ? '#1C536E' : '#F1F3F4' } as Record<Tone, string>,
+    tone: { focus: dark ? '#FFFFFF' : L.color.navy, strong: dark ? L.color.goldSoft : L.color.gold, mid: page ? vividOf(P0) : theme === 'paper' ? mixHex(P0, '#FFFFFF', 0.38) : dark ? '#6E9DB3' : '#8DB1C2', soft: dark ? '#2F6A86' : theme === 'paper' ? mixHex(P0, '#FFFFFF', 0.72) : '#CADDE6', context: dark ? '#1C536E' : '#F1F3F4' } as Record<Tone, string>,
     route: dark ? '#FFFFFF' : L.color.navyDeep, disrupted: (L as any).alert ?? '#B4232F', diverted: dark ? L.color.goldSoft : L.color.gold, point: dark ? '#FFFFFF' : L.color.navyDeep,
   }
 }
@@ -399,7 +437,7 @@ export function mapMarks(spec: MapSpec, box: Box, L: Language): Mark[] | null {
   const topo = ASSETS.get('geo:countries-50m')?.json
   if (!topo) return null
   GEO ??= decodeTopo(topo)
-  const P = projector(spec.view, box), C = mapColors(L, spec.theme), tone = new Map((spec.regions ?? []).map((r) => [ALIAS[r.geo.toUpperCase()] ?? r.geo.toUpperCase(), r.tone]))
+  const P = projector(spec.view, box, spec.fit), C = mapColors(L, spec.theme), tone = new Map((spec.regions ?? []).map((r) => [ALIAS[r.geo.toUpperCase()] ?? r.geo.toUpperCase(), r.tone]))
   const out: Mark[] = [{ name: 'frr-map sea', kind: 'rect', box, fill: C.sea } as Mark]
   const pad: Box = { x: box.x - 1, y: box.y - 1, w: box.w + 2, h: box.h + 2 }
   for (const c of GEO) {

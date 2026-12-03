@@ -32,7 +32,7 @@ refs: [u01, u02, u03, u04, u05]
 | Dimension | State |
 |---|---|
 | Engine | Renders; **writes slide-number placeholders** |
-| Builder | **Partial:** sources exposed; page numbers **not inserted**; footnotes and caveats partial |
+| Builder | **Partial:** sources exposed; page numbers inserted by the build; footnotes and caveats partial |
 | Editability | Native |
-| Readiness | Sources and QA designed (tested); page numbers, footnote system and planned checks not started |
+| Readiness | Sources and QA designed (tested); footnote system and planned checks not started |
 | Visual gap | Low–medium |

@@ -1,0 +1,573 @@
+{
+ "id": "s6-score",
+ "objective": "A scorecard: seven countries on three tests with mixed units need exact values and shading; no chart shares one scale.",
+ "claim": "Germany is the only G7 country in the top three on all three tests in 2026",
+ "composition": {
+  "kind": "columns",
+  "params": {
+   "columns": [
+    {
+     "span": 9,
+     "slots": [
+      "e",
+      "u",
+      "mx"
+     ]
+    },
+    {
+     "span": 3,
+     "slots": [
+      "ki",
+      "l1",
+      "l2",
+      "l3"
+     ],
+     "tint": true
+    }
+   ],
+   "matrix": {
+    "widths": [
+     2.1,
+     1.2,
+     1.2,
+     1.3,
+     3.1
+    ],
+    "header": true
+   }
+  }
+ },
+ "objects": [
+  {
+   "id": "headline",
+   "kind": "text",
+   "role": "headline",
+   "text": "Germany is the only G7 country in the top three on all three tests in 2026"
+  },
+  {
+   "id": "e",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "Three tests",
+   "slot": "e"
+  },
+  {
+   "id": "u",
+   "kind": "text",
+   "role": "unit",
+   "text": "2026 projections; green cell: top three in the G7",
+   "slot": "u"
+  },
+  {
+   "id": "h0",
+   "kind": "text",
+   "role": "cell",
+   "text": "Country",
+   "slot": "mx",
+   "cell": {
+    "r": 0,
+    "c": 0
+   }
+  },
+  {
+   "id": "h1",
+   "kind": "text",
+   "role": "cell",
+   "text": "Growth",
+   "slot": "mx",
+   "cell": {
+    "r": 0,
+    "c": 1
+   }
+  },
+  {
+   "id": "h2",
+   "kind": "text",
+   "role": "cell",
+   "text": "Inflation",
+   "slot": "mx",
+   "cell": {
+    "r": 0,
+    "c": 2
+   }
+  },
+  {
+   "id": "h3",
+   "kind": "text",
+   "role": "cell",
+   "text": "Trade balance",
+   "slot": "mx",
+   "cell": {
+    "r": 0,
+    "c": 3
+   }
+  },
+  {
+   "id": "h4",
+   "kind": "text",
+   "role": "cell",
+   "text": "Reading",
+   "slot": "mx",
+   "cell": {
+    "r": 0,
+    "c": 4
+   }
+  },
+  {
+   "id": "n1",
+   "kind": "text",
+   "role": "cell",
+   "text": "Germany",
+   "slot": "mx",
+   "cell": {
+    "r": 1,
+    "c": 0,
+    "flag": "de"
+   }
+  },
+  {
+   "id": "v10",
+   "kind": "text",
+   "role": "cell",
+   "text": "{{num ds.de.growth 2026}}",
+   "slot": "mx",
+   "cell": {
+    "r": 1,
+    "c": 1,
+    "chip": 4
+   }
+  },
+  {
+   "id": "v11",
+   "kind": "text",
+   "role": "cell",
+   "text": "{{num ds.de.inflation 2026}}",
+   "slot": "mx",
+   "cell": {
+    "r": 1,
+    "c": 2,
+    "chip": 4
+   }
+  },
+  {
+   "id": "v12",
+   "kind": "text",
+   "role": "cell",
+   "text": "{{num ds.de.current_account 2026}}",
+   "slot": "mx",
+   "cell": {
+    "r": 1,
+    "c": 3,
+    "chip": 4
+   }
+  },
+  {
+   "id": "r1",
+   "kind": "text",
+   "role": "cell",
+   "text": "Top three on every test",
+   "slot": "mx",
+   "cell": {
+    "r": 1,
+    "c": 4
+   }
+  },
+  {
+   "id": "n2",
+   "kind": "text",
+   "role": "cell",
+   "text": "Japan",
+   "slot": "mx",
+   "cell": {
+    "r": 2,
+    "c": 0,
+    "flag": "jp"
+   }
+  },
+  {
+   "id": "v20",
+   "kind": "text",
+   "role": "cell",
+   "text": "{{num ds.jp.growth 2026}}",
+   "slot": "mx",
+   "cell": {
+    "r": 2,
+    "c": 1
+   }
+  },
+  {
+   "id": "v21",
+   "kind": "text",
+   "role": "cell",
+   "text": "{{num ds.jp.inflation 2026}}",
+   "slot": "mx",
+   "cell": {
+    "r": 2,
+    "c": 2,
+    "chip": 4
+   }
+  },
+  {
+   "id": "v22",
+   "kind": "text",
+   "role": "cell",
+   "text": "{{num ds.jp.current_account 2026}}",
+   "slot": "mx",
+   "cell": {
+    "r": 2,
+    "c": 3,
+    "chip": 4
+   }
+  },
+  {
+   "id": "r2",
+   "kind": "text",
+   "role": "cell",
+   "text": "Leads prices and trade; slow growth",
+   "slot": "mx",
+   "cell": {
+    "r": 2,
+    "c": 4
+   }
+  },
+  {
+   "id": "n3",
+   "kind": "text",
+   "role": "cell",
+   "text": "United States",
+   "slot": "mx",
+   "cell": {
+    "r": 3,
+    "c": 0,
+    "flag": "us"
+   }
+  },
+  {
+   "id": "v30",
+   "kind": "text",
+   "role": "cell",
+   "text": "{{num ds.us.growth 2026}}",
+   "slot": "mx",
+   "cell": {
+    "r": 3,
+    "c": 1,
+    "chip": 4
+   }
+  },
+  {
+   "id": "v31",
+   "kind": "text",
+   "role": "cell",
+   "text": "{{num ds.us.inflation 2026}}",
+   "slot": "mx",
+   "cell": {
+    "r": 3,
+    "c": 2
+   }
+  },
+  {
+   "id": "v32",
+   "kind": "text",
+   "role": "cell",
+   "text": "{{num ds.us.current_account 2026}}",
+   "slot": "mx",
+   "cell": {
+    "r": 3,
+    "c": 3
+   }
+  },
+  {
+   "id": "r3",
+   "kind": "text",
+   "role": "cell",
+   "text": "Fastest; last on the other two",
+   "slot": "mx",
+   "cell": {
+    "r": 3,
+    "c": 4
+   }
+  },
+  {
+   "id": "n4",
+   "kind": "text",
+   "role": "cell",
+   "text": "United Kingdom",
+   "slot": "mx",
+   "cell": {
+    "r": 4,
+    "c": 0,
+    "flag": "gb"
+   }
+  },
+  {
+   "id": "v40",
+   "kind": "text",
+   "role": "cell",
+   "text": "{{num ds.gb.growth 2026}}",
+   "slot": "mx",
+   "cell": {
+    "r": 4,
+    "c": 1,
+    "chip": 4
+   }
+  },
+  {
+   "id": "v41",
+   "kind": "text",
+   "role": "cell",
+   "text": "{{num ds.gb.inflation 2026}}",
+   "slot": "mx",
+   "cell": {
+    "r": 4,
+    "c": 2
+   }
+  },
+  {
+   "id": "v42",
+   "kind": "text",
+   "role": "cell",
+   "text": "{{num ds.gb.current_account 2026}}",
+   "slot": "mx",
+   "cell": {
+    "r": 4,
+    "c": 3
+   }
+  },
+  {
+   "id": "r4",
+   "kind": "text",
+   "role": "cell",
+   "text": "Joint second on growth only",
+   "slot": "mx",
+   "cell": {
+    "r": 4,
+    "c": 4
+   }
+  },
+  {
+   "id": "n5",
+   "kind": "text",
+   "role": "cell",
+   "text": "France",
+   "slot": "mx",
+   "cell": {
+    "r": 5,
+    "c": 0,
+    "flag": "fr"
+   }
+  },
+  {
+   "id": "v50",
+   "kind": "text",
+   "role": "cell",
+   "text": "{{num ds.fr.growth 2026}}",
+   "slot": "mx",
+   "cell": {
+    "r": 5,
+    "c": 1
+   }
+  },
+  {
+   "id": "v51",
+   "kind": "text",
+   "role": "cell",
+   "text": "{{num ds.fr.inflation 2026}}",
+   "slot": "mx",
+   "cell": {
+    "r": 5,
+    "c": 2,
+    "chip": 4
+   }
+  },
+  {
+   "id": "v52",
+   "kind": "text",
+   "role": "cell",
+   "text": "{{num ds.fr.current_account 2026}}",
+   "slot": "mx",
+   "cell": {
+    "r": 5,
+    "c": 3
+   }
+  },
+  {
+   "id": "r5",
+   "kind": "text",
+   "role": "cell",
+   "text": "Top three on prices only",
+   "slot": "mx",
+   "cell": {
+    "r": 5,
+    "c": 4
+   }
+  },
+  {
+   "id": "n6",
+   "kind": "text",
+   "role": "cell",
+   "text": "Italy",
+   "slot": "mx",
+   "cell": {
+    "r": 6,
+    "c": 0,
+    "flag": "it"
+   }
+  },
+  {
+   "id": "v60",
+   "kind": "text",
+   "role": "cell",
+   "text": "{{num ds.it.growth 2026}}",
+   "slot": "mx",
+   "cell": {
+    "r": 6,
+    "c": 1
+   }
+  },
+  {
+   "id": "v61",
+   "kind": "text",
+   "role": "cell",
+   "text": "{{num ds.it.inflation 2026}}",
+   "slot": "mx",
+   "cell": {
+    "r": 6,
+    "c": 2
+   }
+  },
+  {
+   "id": "v62",
+   "kind": "text",
+   "role": "cell",
+   "text": "{{num ds.it.current_account 2026}}",
+   "slot": "mx",
+   "cell": {
+    "r": 6,
+    "c": 3,
+    "chip": 4
+   }
+  },
+  {
+   "id": "r6",
+   "kind": "text",
+   "role": "cell",
+   "text": "Top three on trade only",
+   "slot": "mx",
+   "cell": {
+    "r": 6,
+    "c": 4
+   }
+  },
+  {
+   "id": "n7",
+   "kind": "text",
+   "role": "cell",
+   "text": "Canada",
+   "slot": "mx",
+   "cell": {
+    "r": 7,
+    "c": 0,
+    "flag": "ca"
+   }
+  },
+  {
+   "id": "v70",
+   "kind": "text",
+   "role": "cell",
+   "text": "{{num ds.ca.growth 2026}}",
+   "slot": "mx",
+   "cell": {
+    "r": 7,
+    "c": 1
+   }
+  },
+  {
+   "id": "v71",
+   "kind": "text",
+   "role": "cell",
+   "text": "{{num ds.ca.inflation 2026}}",
+   "slot": "mx",
+   "cell": {
+    "r": 7,
+    "c": 2
+   }
+  },
+  {
+   "id": "v72",
+   "kind": "text",
+   "role": "cell",
+   "text": "{{num ds.ca.current_account 2026}}",
+   "slot": "mx",
+   "cell": {
+    "r": 7,
+    "c": 3
+   }
+  },
+  {
+   "id": "r7",
+   "kind": "text",
+   "role": "cell",
+   "text": "In the middle on every test",
+   "slot": "mx",
+   "cell": {
+    "r": 7,
+    "c": 4
+   }
+  },
+  {
+   "id": "ki",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "How to read it",
+   "slot": "ki"
+  },
+  {
+   "id": "l1",
+   "kind": "text",
+   "role": "lead",
+   "text": {
+    "lead": "Germany is balanced.",
+    "text": "It leads on none of the tests but does well on each."
+   },
+   "slot": "l1",
+   "mark": "flag:de"
+  },
+  {
+   "id": "l2",
+   "kind": "text",
+   "role": "lead",
+   "text": {
+    "lead": "Japan is strong but slow.",
+    "text": "It leads two tests. Its growth is {{num ds.jp.growth 2026}}."
+   },
+   "slot": "l2",
+   "mark": "flag:jp"
+  },
+  {
+   "id": "l3",
+   "kind": "text",
+   "role": "lead",
+   "text": {
+    "lead": "The US is fast but exposed.",
+    "text": "It has the highest inflation and the largest deficit."
+   },
+   "slot": "l3",
+   "mark": "flag:us"
+  },
+  {
+   "id": "source",
+   "kind": "text",
+   "role": "source",
+   "text": "Source: IMF World Economic Outlook, October 2026 (SDMX API, retrieved 2026-12-01); 2026 and later are IMF projections. Values verified by independent re-fetch. Best: highest growth, lowest inflation, highest current account balance. Ties share a rank."
+  }
+ ],
+ "techniques": [
+  "T17",
+  "T31",
+  "T67"
+ ],
+ "choice": "A scorecard: seven countries on three tests with mixed units need exact values and shading; no chart shares one scale.",
+ "rationale": [
+  "Cards V09, M1, S1. A scorecard: seven countries on three tests with mixed units need exact values and shading; no chart shares one scale."
+ ]
+}

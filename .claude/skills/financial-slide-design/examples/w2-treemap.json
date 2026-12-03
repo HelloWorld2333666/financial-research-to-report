@@ -1,0 +1,115 @@
+{
+ "id": "w2-treemap",
+ "objective": "Show the whole maturity profile at a glance",
+ "claim": "Debt of one to five years is the largest block for both France and Italy; Italy's short-dated slice is larger",
+ "composition": {
+  "kind": "columns",
+  "params": {
+   "columns": [
+    {
+     "span": 6,
+     "slots": [
+      "ex1",
+      "u1",
+      "m1"
+     ]
+    },
+    {
+     "span": 6,
+     "slots": [
+      "ex2",
+      "u2",
+      "m2"
+     ]
+    }
+   ],
+   "dividers": true
+  }
+ },
+ "objects": [
+  {
+   "id": "headline",
+   "kind": "text",
+   "role": "headline",
+   "text": "Debt of one to five years is the largest block for both France and Italy; Italy's short-dated slice is larger"
+  },
+  {
+   "id": "ex1",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "France",
+   "slot": "ex1",
+   "mark": "flag:fr"
+  },
+  {
+   "id": "u1",
+   "kind": "text",
+   "role": "unit",
+   "text": "Debt by remaining maturity, 2025, share of the total",
+   "slot": "u1"
+  },
+  {
+   "id": "m1",
+   "kind": "viz",
+   "role": "primary",
+   "slot": "m1",
+   "draw": {
+    "form": "treemap"
+   },
+   "request": {
+    "intent": "maturity",
+    "family": "doughnut",
+    "at": "2025",
+    "datasets": [
+     "ds.fr.rmd_le1",
+     "ds.fr.rmd_1_5",
+     "ds.fr.rmd_5_10",
+     "ds.fr.rmd_10_30",
+     "ds.fr.rmd_gt30"
+    ]
+   }
+  },
+  {
+   "id": "ex2",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "Italy",
+   "slot": "ex2",
+   "mark": "flag:it"
+  },
+  {
+   "id": "u2",
+   "kind": "text",
+   "role": "unit",
+   "text": "Same measure, 2025",
+   "slot": "u2"
+  },
+  {
+   "id": "m2",
+   "kind": "viz",
+   "role": "secondary",
+   "slot": "m2",
+   "draw": {
+    "form": "treemap"
+   },
+   "request": {
+    "intent": "maturity",
+    "family": "doughnut",
+    "at": "2025",
+    "datasets": [
+     "ds.it.rmd_le1",
+     "ds.it.rmd_1_5",
+     "ds.it.rmd_5_10",
+     "ds.it.rmd_10_30",
+     "ds.it.rmd_gt30"
+    ]
+   }
+  },
+  {
+   "id": "source",
+   "kind": "text",
+   "role": "source",
+   "text": "Source: Eurostat (gov_10dd_edpt1, gov_10dd_rmd; retrieved 2026-11-12). Values verified by independent re-fetch."
+  }
+ ]
+}

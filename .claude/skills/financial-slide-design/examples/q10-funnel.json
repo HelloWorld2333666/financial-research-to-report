@@ -1,0 +1,95 @@
+{
+ "id": "q10-funnel",
+ "objective": "x",
+ "claim": "Only part of all spending can be changed in one year",
+ "composition": {
+  "kind": "funnel",
+  "params": {
+   "tag": "Illustrative"
+  }
+ },
+ "objects": [
+  {
+   "id": "headline",
+   "kind": "text",
+   "role": "headline",
+   "text": "Only part of all spending can be changed in one year"
+  },
+  {
+   "id": "t1",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "All spending",
+   "step": {
+    "k": 1,
+    "icon": "ph-stack"
+   }
+  },
+  {
+   "id": "b1",
+   "kind": "text",
+   "role": "body",
+   "text": "Everything the government pays for in a year.",
+   "step": {
+    "k": 1
+   }
+  },
+  {
+   "id": "t2",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "Not fixed by law",
+   "step": {
+    "k": 2,
+    "icon": "ph-scales"
+   }
+  },
+  {
+   "id": "b2",
+   "kind": "text",
+   "role": "body",
+   "text": "Pensions and interest must be paid first.",
+   "step": {
+    "k": 2
+   }
+  },
+  {
+   "id": "t3",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "Not yet promised",
+   "step": {
+    "k": 3,
+    "icon": "ph-receipt"
+   }
+  },
+  {
+   "id": "b3",
+   "kind": "text",
+   "role": "body",
+   "text": "Contracts and staff costs are already agreed.",
+   "step": {
+    "k": 3
+   }
+  },
+  {
+   "id": "t4",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "Free to change",
+   "step": {
+    "k": 4,
+    "icon": "ph-target"
+   }
+  },
+  {
+   "id": "b4",
+   "kind": "text",
+   "role": "body",
+   "text": "What is left is what a new budget can move.",
+   "step": {
+    "k": 4
+   }
+  }
+ ]
+}

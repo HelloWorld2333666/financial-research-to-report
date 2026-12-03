@@ -1,0 +1,139 @@
+{
+ "id": "q9-hexes",
+ "objective": "x",
+ "claim": "Six things decide what a government pays to borrow",
+ "composition": {
+  "kind": "hexes",
+  "params": {
+   "tag": "Not exhaustive"
+  }
+ },
+ "objects": [
+  {
+   "id": "headline",
+   "kind": "text",
+   "role": "headline",
+   "text": "Six things decide what a government pays to borrow"
+  },
+  {
+   "id": "core",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "Cost of debt"
+  },
+  {
+   "id": "t1",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "Growth",
+   "step": {
+    "k": 1,
+    "icon": "ph-chart-line-up"
+   }
+  },
+  {
+   "id": "b1",
+   "kind": "text",
+   "role": "body",
+   "text": "A growing economy makes debt easier to carry.",
+   "step": {
+    "k": 1
+   }
+  },
+  {
+   "id": "t2",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "Inflation",
+   "step": {
+    "k": 2,
+    "icon": "ph-tag"
+   }
+  },
+  {
+   "id": "b2",
+   "kind": "text",
+   "role": "body",
+   "text": "Lenders ask for more when prices rise fast.",
+   "step": {
+    "k": 2
+   }
+  },
+  {
+   "id": "t3",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "Central bank",
+   "step": {
+    "k": 3,
+    "icon": "ph-bank"
+   }
+  },
+  {
+   "id": "b3",
+   "kind": "text",
+   "role": "body",
+   "text": "Its rate sets the starting point.",
+   "step": {
+    "k": 3
+   }
+  },
+  {
+   "id": "t4",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "Budget",
+   "step": {
+    "k": 4,
+    "icon": "ph-scales"
+   }
+  },
+  {
+   "id": "b4",
+   "kind": "text",
+   "role": "body",
+   "text": "Large gaps mean more borrowing.",
+   "step": {
+    "k": 4
+   }
+  },
+  {
+   "id": "t5",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "Ratings",
+   "step": {
+    "k": 5,
+    "icon": "ph-star-half"
+   }
+  },
+  {
+   "id": "b5",
+   "kind": "text",
+   "role": "body",
+   "text": "A lower grade can raise the price.",
+   "step": {
+    "k": 5
+   }
+  },
+  {
+   "id": "t6",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "Trust",
+   "step": {
+    "k": 6,
+    "icon": "ph-handshake"
+   }
+  },
+  {
+   "id": "b6",
+   "kind": "text",
+   "role": "body",
+   "text": "Lenders must believe the plan.",
+   "step": {
+    "k": 6
+   }
+  }
+ ]
+}

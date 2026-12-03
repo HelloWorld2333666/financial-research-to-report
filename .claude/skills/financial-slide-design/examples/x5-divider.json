@@ -1,0 +1,27 @@
+{
+ "id": "x5-divider",
+ "objective": "Open the interest section",
+ "claim": "The interest bill",
+ "tone": "dark",
+ "composition": {
+  "kind": "cover",
+  "params": {
+   "paper": true
+  }
+ },
+ "objects": [
+  {
+   "id": "headline",
+   "kind": "text",
+   "role": "headline",
+   "text": "The interest bill"
+  },
+  {
+   "id": "el",
+   "kind": "shape",
+   "role": "pattern",
+   "pattern": "elbow",
+   "place": "top"
+  }
+ ]
+}

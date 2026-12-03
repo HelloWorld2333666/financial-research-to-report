@@ -15,7 +15,7 @@ import type { Binding, ElementStyle } from '../types'
 import { chartStylePatch, profileColors } from './style'
 import { drawsDesigned } from './charts'
 import { composeLayout, type ComposedLaid } from './compose'
-import { runFor, vividAt, type Language } from './language'
+import { lightAccentOf, runFor, vividAt, type Language } from './language'
 import { layoutDesign, type Box, type Laid } from './layout'
 import { PROFILES, type DesignProfile } from './profiles'
 import { navNumeral, validateDesign, type AppliedDesign, type DesignObject, type DesignText, type SlideDesign } from './spec'
@@ -142,7 +142,7 @@ function planComposed(ctx: Ctx, d: SlideDesign, L: ComposedLaid): ElPlan[] {
       case 'line': return { op: 'addElement', kind: 'line', offset: at, stroke: stroke(x.color ?? c.gold, 1.25) }
       case 'head': return { op: 'addElement', kind: 'triangle', offset: at, fill: x.color ?? c.gold } // an upward arrowhead
       case 'label': // an edge or section label: words only (validated), not bound to evidence
-        return { op: 'addElement', kind: 'textbox', offset: at, paragraphs: [{ runs: [{ text: x.text ?? '', fontSize: x.pt ?? 10, bold: !!x.bold, color: x.color ?? c.muted, fontFamily: V.fonts.text }], align: x.align ?? 'center' }], bodyPr: { wrap: 'square', insetsEmu: ins(0), anchor: 't' } }
+        return { op: 'addElement', kind: 'textbox', offset: at, paragraphs: [{ runs: [{ text: x.text ?? '', ...(x.field ? { field: x.field } : {}), fontSize: x.pt ?? 10, bold: !!x.bold, color: x.color ?? c.muted, fontFamily: x.font ?? V.fonts.text }], align: x.align ?? 'center' }], bodyPr: { wrap: 'square', insetsEmu: ins(0), anchor: 't' } }
       case 'asset': // a decorative picture (self-authored motif or a licensed asset); provenance in descr
         return { op: 'addPicture', offset: at, bytes: x.dataUrl, ext: /^data:image\/jpe?g/.test(x.dataUrl ?? '') ? 'jpg' : 'png', name: `decor ${x.id}`, ...(x.descr ? { descr: x.descr } : {}) }
       default:
@@ -151,14 +151,14 @@ function planComposed(ctx: Ctx, d: SlideDesign, L: ComposedLaid): ElPlan[] {
   }
   for (const x of L.decor) out.push({ key: `decor:${x.id}`, kind: x.kind === 'graphic' ? 'graphic' : 'decor', box: x.box, create: decorOp(x), bind: (slide) => ({ kind: 'decor', slide }),
     ...(x.kind === 'graphic' ? { marks: x.marks, name: x.name ?? `frr-graphic ${x.id}` } : {}),
-    ...(x.gradient ? { fill: (el: string, i: number) => [{ op: 'setFill', target: { slide: i, el }, fill: { stops: [{ pos: 0, color: x.gradient!.from }, { pos: 1, color: x.gradient!.to }], angle: x.gradient!.angle } }] as any } : {}) })
+    ...(x.gradient ? { fill: (el: string, i: number) => [{ op: 'setFill', target: { slide: i, el }, fill: { stops: [{ pos: 0, color: x.gradient!.from }, { pos: 1, color: x.gradient!.to }], angle: x.gradient!.angle * 60000 } }] as any } : {}) })
   for (const o of d.objects) if (o.kind === 'shape' && L.boxes[o.id] && !['asset', 'pattern'].includes((o as any).role)) {
     const fill = o.role === 'panel' ? c.navyDeep : o.role === 'masthead' ? c.navy : c.gold
     out.push({ key: o.id, kind: 'decor', box: L.boxes[o.id]!, obj: o, create: { op: 'addElement', kind: 'rect', offset: box(L.boxes[o.id]!), fill }, bind: (slide) => ({ kind: 'decor', slide }) })
   }
   for (const o of d.objects) {
     const b = L.boxes[o.id]
-    if (!b || o.kind === 'shape') continue
+    if (!b || o.kind === 'shape' || (o as any).__inlined) continue // a unit folded into its exhibit title has no element
     if (o.kind === 'viz') {
       const spec = o.viz, style: ElementStyle = { render: 'designed', lang: V.id, ...(o.emphasis ? { emphasis: o.emphasis } : {}),
         // a chart in a figure band is a sparkline unless the plan says otherwise
@@ -178,9 +178,17 @@ function planComposed(ctx: Ctx, d: SlideDesign, L: ComposedLaid): ElPlan[] {
     }
     if (o.kind === 'kpi') {
       const role = (L.roles[o.id] ?? 'heroSmall') as keyof Language['type'], dark = o.tone === 'onDark'
-      const paragraphs = [para(runs(o.value, role, { color: dark ? c.onDark : undefined, figColor: dark ? ((c as any).accent ?? vividAt((V as any).primary ?? c.navy, 0.28)) : tr(role).color, figBold: !!tr(role).bold }), role), // calibrated: big figures in the bold serif
-        para([runFor(V, 'caption', o.label, { color: dark ? c.onDarkMuted : undefined })], 'caption', { spaceBeforePt: 2 }),
-        ...(o.context ? [para(runs(o.context, 'bodySmall', { color: dark ? c.onDarkMuted : c.muted, figColor: dark ? c.goldSoft : c.gold }), 'bodySmall', { spaceBeforePt: 4 })] : [])]
+      const rw = (o as any).__row as { figPt: number; fw: number; color: string } | undefined
+      if (rw) { // a big figure with its sentence beside it: one bound text box, the words reached by a tab stop's worth of indent
+        const fig = runs(o.value, 'hero', { color: rw.color, figColor: rw.color, figBold: true }).map((x: any) => ({ ...x, fontSize: rw.figPt }))
+        out.push({ key: o.id, kind: 'text', box: { ...b, w: rw.fw }, obj: o, paragraphs: [para(fig, 'hero')], create: { op: 'addElement', kind: 'textbox', offset: box({ ...b, w: rw.fw }), paragraphs: [para(fig, 'hero')], bodyPr: { wrap: 'square', insetsEmu: ins(0), anchor: 'ctr' } }, bind: textBind('kpi', [o.value]) })
+        const words = [para([{ ...runFor(V, 'lead', o.label, { color: rw.color }), bold: true }], 'lead'), ...(o.context ? [para(runs(o.context, 'lead', { color: rw.color, figColor: rw.color }), 'lead')] : [])], wb = { ...b, x: b.x + rw.fw + 14, w: b.w - rw.fw - 14 }
+        out.push({ key: `${o.id}:words`, kind: 'text', box: wb, obj: o, paragraphs: words, create: { op: 'addElement', kind: 'textbox', offset: box(wb), paragraphs: words, bodyPr: { wrap: 'square', insetsEmu: ins(0), anchor: 'ctr' } }, bind: textBind('label', o.context ? [o.context] : []) })
+        continue
+      }
+      const paragraphs = [para(runs(o.value, role, { color: dark ? c.onDark : undefined, figColor: dark ? lightAccentOf((V as any).primary ?? c.navy) : tr(role).color, figBold: !!tr(role).bold }), role), // calibrated: big figures in the bold serif
+        para([runFor(V, (o as any).__cap ?? 'caption', o.label, { color: (o as any).__cap ? c.onDark : dark ? c.onDarkMuted : undefined })], (o as any).__cap ?? 'caption', { spaceBeforePt: (o as any).__cap ? 6 : 2 }),
+        ...(o.context ? [para(runs(o.context, 'bodySmall', { color: dark ? c.onDark : c.muted, figColor: dark ? '#FFFFFF' : c.gold }), 'bodySmall', { spaceBeforePt: 4 })] : [])]
       if (o.variant === 'circle') for (const q of paragraphs) (q as any).align = 'center' // a circled total is centred in its ring
       out.push({ key: o.id, kind: 'text', box: b, obj: o, paragraphs,
         create: { op: 'addElement', kind: 'textbox', offset: box(b), paragraphs, bodyPr: { wrap: 'square', insetsEmu: ins(0), anchor: 't' } },
@@ -190,15 +198,24 @@ function planComposed(ctx: Ctx, d: SlideDesign, L: ComposedLaid): ElPlan[] {
     if (o.kind !== 'text') continue
     const role = (L.roles[o.id] ?? 'body') as keyof Language['type'], dark = o.tone === 'onDark', items = o.items?.length ? o.items : [o.text]
     const chip = (o as any).cell?.chip as number | undefined
-    const color = chip && chip <= 3 ? c.onDark : o.accent === 'gold' ? c.gold : o.accent === 'focus' ? c.navy : o.accent === 'ink' ? c.ink : o.accent === 'muted' ? (dark ? c.onDarkMuted : c.muted) : dark ? (role === 'label' ? c.goldSoft : c.onDark) : undefined
+    const chipText = (o as any).__chipText as string | undefined
+    const color = chipText ? chipText : chip && chip <= 3 ? c.onDark : o.accent === 'gold' ? c.gold : o.accent === 'focus' ? c.navy : o.accent === 'ink' ? c.ink : o.accent === 'muted' ? (dark ? c.onDarkMuted : c.muted) : dark ? (role === 'label' ? c.goldSoft : c.onDark) : undefined
     const multi = o.role === 'note' || o.role === 'body' || o.role === 'narrative' || o.role === 'observations'
     // a bold lead-in ("France rose.") opens the paragraph in the text colour; figures stay emphasised in the primary colour
-    const leadRun = (t: DesignText) => (t.lead ? [{ ...runFor(V, role, t.lead + ' ', { color: dark || (chip && chip <= 3) ? c.onDark : c.ink }), bold: true }] : [])
+    const leadRun = (t: DesignText) => (t.lead ? [{ ...runFor(V, role, t.lead + ' ', { color: chipText ?? (dark || (chip && chip <= 3) ? c.onDark : c.ink) }), bold: true }] : [])
     // calibrated: figures bold in the text's own colour, as in the references (a focus accent keeps the structure colour)
-    const paragraphs = items.map((t, i) => para([...leadRun(t), ...runs(t, role, { color, figColor: dark ? c.onDark : o.accent === 'focus' ? c.navy : (tr(role).color ?? c.ink) })], role, multi && i < items.length - 1 ? { spaceAfterPt: 7 } : {}))
+    const paragraphs = items.map((t, i) => para([...leadRun(t), ...runs(t, role, { color, figColor: chipText ?? (dark ? c.onDark : o.accent === 'focus' ? c.navy : (tr(role).color ?? c.ink)) })], role, multi && i < items.length - 1 ? { spaceAfterPt: 7 } : {}))
+    // a part card: its name on a line of its own, then the sentence
+    if (typeof (o as any).card === 'number' && items[0]?.lead) paragraphs.splice(0, paragraphs.length, para([{ ...runFor(V, 'exhibit', items[0].lead, { color: dark ? c.onDark : c.ink }), bold: true }], 'lead'), para(runs({ ...items[0], lead: undefined } as DesignText, role, { color, figColor: dark ? c.onDark : c.ink }), role, { spaceBeforePt: 2 }))
+    if ((o as any).__pt) for (const q of paragraphs) for (const r of (q as any).runs) r.fontSize = (o as any).__pt
+    if ((o as any).__color) for (const q of paragraphs) for (const r of (q as any).runs) r.color = (o as any).__color
+    if ((o as any).__right) for (const q of paragraphs) (q as any).align = 'right'
     if ((o as any).__center) for (const q of paragraphs) (q as any).align = 'center' // a hub centre or a roadmap phase is centred
+    // an exhibit title with its unit folded in: ", unit" in the unit's regular style on the same line
+    if ((o as any).__unit) (paragraphs[0] as any).runs.push(runFor(V, 'unit', `, ${(o as any).__unit}`, { bold: false, color: tr('exhibit').color }))
     out.push({ key: o.id, kind: 'text', box: b, obj: o, paragraphs,
-      create: { op: 'addElement', kind: 'textbox', offset: box(b), paragraphs, bodyPr: { wrap: 'square', insetsEmu: ins(0), anchor: 't' } },
+      ...(typeof (o as any).__rot === 'number' ? { fill: (el: string, i: number) => [{ op: 'setTransform', target: { slide: i, el }, box: box(b), rotDeg: (o as any).__rot }] as any } : {}),
+      create: { op: 'addElement', kind: 'textbox', offset: box(b), paragraphs, bodyPr: { wrap: 'square', insetsEmu: ins(0), anchor: typeof (o as any).__rot === 'number' ? 'ctr' : 't' } },
       bind: textBind(navNumeral(d, o) ? 'nav' : o.role === 'headline' ? 'title' : o.role === 'standfirst' ? 'subtitle' : o.role, items) })
   }
   return out

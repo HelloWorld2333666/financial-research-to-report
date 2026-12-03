@@ -43,7 +43,7 @@ const OPTIONS: Record<Intent, Option[]> = {
     { family: 'range', transform: 'range', label: 'Range (lowest to highest, latest marked)' }],
   curve: [{ family: 'yield_curve', transform: 'curve', label: 'Yield curve' }],
   maturity: [{ family: 'column', transform: 'buckets', label: 'Maturity ladder (columns)' }, { family: 'bar', transform: 'buckets', label: 'Maturity ladder (horizontal bars)' },
-    { family: 'doughnut', transform: 'buckets', label: 'Doughnut of debt by maturity' }],
+    { family: 'doughnut', transform: 'buckets', label: 'Doughnut of debt by maturity' }, { family: 'bar', subtype: 'percent', transform: 'buckets', label: '100% bars by country' }, { family: 'column', subtype: 'stacked', transform: 'buckets', label: 'Stacked columns by country and period' }],
   sensitivity: [{ family: 'heatmap', transform: 'sensitivity', label: 'Sensitivity table (shaded)' }],
 }
 
@@ -119,6 +119,7 @@ function viewFor(p: Project, req: VisualRequest, o: Option): View {
   if (o.transform === 'ratings') return { datasets: [], transform: 'ratings', evidence: req.evidence ?? [] }
   if (o.transform === 'sensitivity') return { ...base, ...(req.at ? { at: req.at } : {}), ...(req.params ? { params: req.params } : {}) }
   if (o.transform === 'range' || (o.transform === 'distribution' && req.between)) return { ...base, ...(req.between ? { between: req.between } : {}) }
+  if (o.transform === 'buckets' && req.between && o.subtype === 'stacked') return { ...base, between: req.between }
   if (o.transform === 'curve' && req.between) return { ...base, between: req.between }
   if (o.transform === 'diff' || o.transform === 'pct_change' || o.transform === 'pair' || o.transform === 'bridge') return { ...base, ...(req.between ? { between: req.between } : {}) }
   return { ...base, ...(req.at ? { at: req.at } : {}) }

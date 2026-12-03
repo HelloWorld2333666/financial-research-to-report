@@ -1,0 +1,154 @@
+{
+ "id": "x11-roadmap",
+ "objective": "Lay out an illustrative consolidation roadmap",
+ "claim": "An illustrative consolidation roadmap: plan, legislate, then implement over five years",
+ "composition": {
+  "kind": "roadmap",
+  "params": {
+   "periods": [
+    "2026",
+    "2027",
+    "2028",
+    "2029",
+    "2030"
+   ]
+  }
+ },
+ "objects": [
+  {
+   "id": "headline",
+   "kind": "text",
+   "role": "headline",
+   "text": "An illustrative consolidation roadmap: plan, legislate, then implement over five years"
+  },
+  {
+   "id": "p1t",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "Plan",
+   "step": {
+    "k": 1,
+    "icon": "ph-strategy"
+   }
+  },
+  {
+   "id": "p1b",
+   "kind": "text",
+   "role": "body",
+   "text": "Set a medium-term path and a debt anchor.",
+   "step": {
+    "k": 1
+   }
+  },
+  {
+   "id": "p2t",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "Legislate",
+   "step": {
+    "k": 2,
+    "icon": "ph-gavel"
+   }
+  },
+  {
+   "id": "p2b",
+   "kind": "text",
+   "role": "body",
+   "text": "Pass the budget rules and the reforms.",
+   "step": {
+    "k": 2
+   }
+  },
+  {
+   "id": "p3t",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "Implement",
+   "step": {
+    "k": 3,
+    "icon": "ph-gear"
+   }
+  },
+  {
+   "id": "p3b",
+   "kind": "text",
+   "role": "body",
+   "text": "Deliver, monitor and report every year.",
+   "step": {
+    "k": 3
+   }
+  },
+  {
+   "id": "task1",
+   "kind": "text",
+   "role": "body",
+   "text": "Medium-term fiscal plan",
+   "task": {
+    "row": 1,
+    "from": 0,
+    "to": 0
+   }
+  },
+  {
+   "id": "task2",
+   "kind": "text",
+   "role": "body",
+   "text": "Spending review",
+   "task": {
+    "row": 2,
+    "from": 0,
+    "to": 1
+   }
+  },
+  {
+   "id": "task3",
+   "kind": "text",
+   "role": "body",
+   "text": "Pension reform",
+   "task": {
+    "row": 3,
+    "from": 1,
+    "to": 3
+   }
+  },
+  {
+   "id": "task4",
+   "kind": "text",
+   "role": "body",
+   "text": "Tax base broadening",
+   "task": {
+    "row": 4,
+    "from": 1,
+    "to": 4
+   }
+  },
+  {
+   "id": "task5",
+   "kind": "text",
+   "role": "body",
+   "text": "Debt issuance strategy",
+   "task": {
+    "row": 5,
+    "from": 0,
+    "to": 4
+   }
+  },
+  {
+   "id": "task6",
+   "kind": "text",
+   "role": "body",
+   "text": "Annual progress report",
+   "task": {
+    "row": 6,
+    "from": 2,
+    "to": 4
+   }
+  },
+  {
+   "id": "source",
+   "kind": "text",
+   "role": "source",
+   "text": "Illustrative roadmap; not a forecast or a recommendation."
+  }
+ ]
+}

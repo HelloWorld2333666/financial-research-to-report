@@ -13,6 +13,23 @@ own.** If a design needs something the engine cannot draw, follow "Renderer limi
 The Middle East deck (`renders/middle-east-deck-v2-…` in the private library) is a **quality benchmark, not a template**:
 match its finish, not its layouts, palette, image choices or slide count.
 
+## Reading path: five commands, in this order
+
+Run them from the repository root. You need not remember which card to open: the tool prints it and keeps a receipt.
+`build` lists what was not read. `apply` refuses until it is read, every page is rendered since its last change, and no
+page has errors or is `NOT FINISHED`. `apply --accept "why"` is only for open points the user has agreed to.
+
+| When | Command (`.venv/bin/python app/server/deck.py …`) | Gives |
+|---|---|---|
+| before the storyboard | `start <pid> --part 1`, then `--part 2`, then `--part 3` | style, general method, deck rules; plan format, devices; finishing test, past mistakes, critique |
+| for each slide | `layouts "<claim>" --items N --data …` | layouts that fit |
+| for the chosen one | `guide <pid> <layout>` | limits, recipe, family card, plan syntax, example |
+| after writing plans | `build <pid>`, then look at **every** PNG it lists | errors, unfinished pages, what was not read |
+| when all is clear | `apply <pid>` | editable slides |
+
+Every plan names its `"layout"` (an id from `layouts.json`, or `"other: <why none fits>"`). Output that looks cut off was not
+read: read the file it names. A receipt shows that the text was printed, not that the page is good.
+
 ## The loop
 
 **1. Research and evidence** (no figure is ever typed by hand):
@@ -43,18 +60,29 @@ match its finish, not its layouts, palette, image choices or slide count.
   Pick the primary colour for the subject and the reader (a central bank deck, an energy deck and a credit deck should
   not look alike); never reuse a previous deck's identity by default.
 
-**3. Each slide** (load `cards/ROUTER.md` first, then only the cards in play):
+**Style:** load `cards/ST-style.md` (house style: type, colour roles, marks, the details that make a page finished) and
+`cards/DV-devices.md` (page and exhibit devices with plan syntax) before writing plans. They are the reproducible summary
+of the reference study. The private library holds the measurements and the reference images.
+
+**Choose the layout yourself.** The user need not name one. For every slide, write the claim, then ask:
+`.venv/bin/python app/server/deck.py layouts "<claim>" --items <n> --data <none|values|two dates|parts|...> --used <ids>`.
+It returns a few layouts that fit, with reasons, from `layouts.json`. Pick one, or explain a better choice. Pass the layouts
+already used, so a deck does not repeat itself. Open the named example only for its syntax.
+
+**Generalise, do not copy:** load `cards/GN-generalise.md` (principles, choosing the method from the claim, tested limits, signs of
+copying) before choosing recipes.
+
+**Learning and finishing:** load `cards/LM-learning.md` when studying a reference or adding a device, and run its richness test
+on every rendered page in step 5. A page that only shows its basic shape is not finished.
+
+**3. Each slide** (load `cards/ROUTER.md` first, then the guide of each chosen layout and any other card in play):
 analyse the claim → shortlist families from the router table → decide with the family cards → compose with a pattern
 card (P1–P7) and the modifier, anchor and device cards → list the assets (S1, S2, V10) → write the plan.
 
-**Look at the references before writing the plan.** The cards describe the techniques in words, and words lose the visual
-weight. Run `.venv/bin/python app/server/deck.py refs T13 T41 …` with the slide's technique ids. It lists:
-- the reference slides for each technique in the private library (open every image with Read);
-- the calibration comparisons;
-- the techniques that have no example (say so, and ask the user for one when it matters).
-
-Note what to match: mark weight, label size, the colour logic, how the conclusion is written on the exhibit, and how the
-exhibit fills its module.
+**Plan from the recorded knowledge; no reference image is needed.** Open `cards/PG-pages.md` for the page recipe
+(proportions, marks, details, what is not built) and start from the named plan in `examples/`. Change its evidence ids,
+words and identity; never reuse its figures or claims. Opening references is optional, when the private library exists:
+`.venv/bin/python app/server/deck.py refs T13 …`. Anything new you learn there goes into a card the same day.
 
 **4. Write the plan** `plans/<slide>.json` in the format of `PLANS.md` (frr-design JSON with figure tokens). Record the
 cards you used and why alternatives were rejected in `rationale`.
@@ -63,11 +91,12 @@ cards you used and why alternatives were rejected in `rationale`.
 ```bash
 .venv/bin/python app/server/deck.py build <pid>            # renders/<slide>.png, overview.png, report.md
 ```
-Then **look at every rendered PNG** (Read the images, not only the report), **beside the references you opened in step 3**,
+Then **look at every rendered PNG** (Read the images, not only the report), **against the page recipe (`cards/PG-pages.md`) and the richness test (`cards/LM-learning.md`)**,
 and critique against `cards/R-refinement.md`:
 hard constraints first, then practice, then judgement. Typical defects: crowded columns, a title running to four lines,
 a map framed so the mechanism is cut off, labels over data, a card or legend over something that matters, weak focal
 point, empty fields. Revise the plan (not the engine) and rebuild with `--only <slide>`; at most two rounds per slide.
+A page marked `NOT FINISHED` in `report.md` is not delivered: add what it names. Passing is the minimum, not proof of quality.
 `report.md` lists QA errors, missing assets and **deck checks**:
 - runs of one composition;
 - too many commentary panels;
@@ -86,9 +115,8 @@ integrity checks and export apply). Show the user the overview and the individua
 
 ## Visual weight (calibrated to the references)
 
-The detailed style specification is `frr-design-library/reports/style-study/STYLE-SPEC-*.md` (private). It was measured from
-the user's 20 reference slides, 50 library pages at full size, and the type and colour of 884 library pages read from their
-XML. Read it before designing a deck. In short:
+The style rules are in `cards/ST-style.md` and the page recipes in `cards/PG-pages.md`; both are complete without the
+private library, which only keeps the raw measurements. In short:
 - headlines are a very bold serif in near-black (never the brand colour);
 - figures in text are bold in the text's colour;
 - body text 12.5–14 pt, value and axis labels 12 pt regular in black, exhibit headers bold 14 pt;
@@ -97,7 +125,7 @@ XML. Read it before designing a deck. In short:
 - big figures in the bold serif, in the focus colour.
 - dark pages: `"tone": "dark"` in a plan (deep paper with a gradient, white text, the accent for focus and figures).
 
-**Design devices, not only colours** (`frr-design-library/reports/style-study/DESIGN-DEVICES-*.md`): the references vary the
+**Design devices, not only colours** (`cards/DV-devices.md`): the references vary the
 *kind* of exhibit and page.
 - **Covers:** white pages with a large serif title, a line fan and a corner photograph (`cover` `paper`, `art: corner`, `pattern: fan`).
 - **Closings:** a split title and photograph.
@@ -146,6 +174,7 @@ palette (structure, accent, soft accent, grey) after `deck.py identity`. For red
 - **Flags** beside countries in tables and rankings and on country figures; **logos** for companies and agencies (identification
   only); **icons** for findings, process steps, lead-ins and watch items. Don't decorate: one marker per row or block, and
   none where it adds nothing.
+- **Illustrations** for covers, dividers, closings and idea pages: `deck.py art "<idea>"` (rules in `cards/S2-imagery.md`).
 - **Finding an icon:** never guess names and never read a catalogue. Ask the local index:
   `.venv/bin/python app/server/deck.py icons "<concept>" -k 5 [--set ph] [--weight duotone|bold|fill]`.
   - It searches about 3,000 icons (Phosphor in six weights, and Lucide) by name, the publishers' tags and a finance
@@ -168,6 +197,7 @@ it loses**. An empty field, an omitted map or a plain table is never a silent fa
 - `cards/`: the design knowledge (router, 16 families, modifiers, patterns, devices, anchors, assets, conventions,
   refinement R1–R14, deck). The full technique catalogue (T01–T84), its refinement and the reference mappings are in the
   private library (`frr-design-library/reports/`); the cards cite them by id.
+- `examples/`: one working plan per built device or chart, from our own validation decks.
 - `PLANS.md`: the plan format.
 - `knowledge/principles.json`, `modules/`, `design_library.retrieve`: the earlier recipe catalogue used by the in-app
   agent's `design_slide` tool (single slides from recipes); still valid for quick in-app redesigns.

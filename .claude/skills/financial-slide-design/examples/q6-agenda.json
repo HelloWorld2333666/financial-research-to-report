@@ -1,0 +1,60 @@
+{
+ "id": "q6-agenda",
+ "objective": "x",
+ "claim": "Today's agenda",
+ "tone": "dark",
+ "composition": {
+  "kind": "agendalist",
+  "params": {
+   "current": 2
+  }
+ },
+ "objects": [
+  {
+   "id": "headline",
+   "kind": "text",
+   "role": "headline",
+   "text": "Today's agenda"
+  },
+  {
+   "id": "t1",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "How much is owed",
+   "step": {
+    "k": 1,
+    "icon": "ph-stack"
+   }
+  },
+  {
+   "id": "t2",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "When it falls due",
+   "step": {
+    "k": 2,
+    "icon": "ph-calendar"
+   }
+  },
+  {
+   "id": "t3",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "What it costs",
+   "step": {
+    "k": 3,
+    "icon": "ph-percent"
+   }
+  },
+  {
+   "id": "t4",
+   "kind": "text",
+   "role": "exhibit",
+   "text": "What to watch",
+   "step": {
+    "k": 4,
+    "icon": "ph-binoculars"
+   }
+  }
+ ]
+}
