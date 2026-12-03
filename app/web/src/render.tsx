@@ -114,7 +114,8 @@ export function RenderView() {
         const planJson = await r0.json()
         // visual assets first (pictures, maps, flags, icons): layout uses them synchronously
         const missing = await prepareAssets(planAssets(s.project, planJson))
-        if (params.get('page')) planJson.page = Number(params.get('page'))
+        // a preview shows its number in the report; the live field would count the slides already in the project
+        if (params.get('page')) { planJson.page = Number(params.get('page')); planJson.composition = { ...planJson.composition, params: { ...planJson.composition?.params, fixedPage: true } } }
         const c = resolvePlan(s.project, planJson)
         if (c.problems.length) throw new Error(`plan ${plan} is not valid: ${c.problems.join('; ')}`)
         const r = s.exec({ kind: 'design.apply', design: c.design }, { actor: 'ai' })

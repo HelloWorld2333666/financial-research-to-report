@@ -497,7 +497,7 @@ export function composeLayout(d: SlideDesign, m: FontMetricsProvider): ComposedL
           if ((o as any).__inlined) continue
           const mw = ow - (markOf(o) ? MARK : 0)
           if (o.kind === 'viz' || o.kind === 'map' || (o.kind === 'image' && o.role === 'photo')) items.push({ o: [o], h: 0, fill: true, slot: sl })
-          else if (o.kind === 'image') items.push({ o: [o], h: 34, fill: false, slot: sl })
+          else if (o.kind === 'image') items.push({ o: [o], h: o.role === 'logo' ? 64 : 34, fill: false, slot: sl })
           else if (o.kind === 'kpi' && o.variant === 'circle') items.push({ o: [o], h: Math.min(mw, 170), fill: false, slot: sl })
           else if (o.kind === 'kpi') items.push({ o: [o], h: Math.ceil(lineH(L.type[o.variant === 'hero' ? 'hero' : 'heroSmall']) * 1.04) + 8 + height(o.label, L.type[((o as any).__cap ?? 'caption') as keyof Language['type']], mw) + (o.context ? height(o.context.text, L.type.bodySmall, mw) + 4 : 0), fill: false, slot: sl })
           else if (isCard(o)) items.push({ o: [o], h: cardTextH(o, ow - 32) + 22, fill: false, slot: sl })
@@ -564,7 +564,7 @@ export function composeLayout(d: SlideDesign, m: FontMetricsProvider): ComposedL
         else if (it.fill && it.o[0]!.kind === 'shape') { for (const a of it.o) asset(a as any, { x: ox, y: cy, w: ow, h: share }); cy += share }
         else if (it.fill && o.kind === 'map') { placeMap(o, { x: ox, y: cy, w: ow, h: share }); cy += share }
         else if (it.fill && o.kind === 'image') { const b0 = { x: ox, y: cy, w: ow, h: share }; pic(o.id, o.asset, b0, { fit: o.fit ?? 'cover', focus: o.focus, treatment: o.treatment }); boxes[o.id] = b0; cy += share }
-        else if (o.kind === 'image') { const b0 = { x: ox, y: cy, w: ow, h: 30 }; pic(o.id, o.asset, b0, { fit: 'contain', align: 'left' }); boxes[o.id] = b0; cy += 30 }
+        else if (o.kind === 'image') { const b0 = { x: ox, y: cy, w: ow, h: o.role === 'logo' ? 60 : 30 }; pic(o.id, o.asset, b0, { fit: 'contain', align: 'left' }); boxes[o.id] = b0; cy += b0.h }
         else if (it.fill) { const h = shareOf(it); placeChart(o, { x: ox, y: cy, w: ow, h }); cy += h }
         else if (o.kind === 'kpi' && o.variant === 'circle') {
           // a circled total (library s43): an outlined circle, the figure in the bold serif and its label inside it
@@ -1314,7 +1314,7 @@ export function composeLayout(d: SlideDesign, m: FontMetricsProvider): ComposedL
   // every content page is numbered at the foot, right, above any panel (rule); the field follows the slide if the order changes
   if (P.page && !['cover', 'divider', 'contents', 'levers', 'agenda', 'statement', 'section', 'agendalist'].includes(c.kind)) {
     const onDarkPanel = decor.some((q) => q.gradient && q.box.x + q.box.w >= W - 1)
-    decor.push({ id: 'page-number', kind: 'label', box: { x: W - M - 60, y: H - 32, w: 60, h: 16 }, text: String(P.page), field: 'slidenum', pt: 9, color: onDarkPanel || (L as any).dark ? '#FFFFFF' : L.color.ink, align: 'right' })
+    decor.push({ id: 'page-number', kind: 'label', box: { x: W - M - 60, y: H - 32, w: 60, h: 16 }, text: String(P.page), ...((P as any).fixedPage ? {} : { field: 'slidenum' }), pt: 9, color: onDarkPanel || (L as any).dark ? '#FFFFFF' : L.color.ink, align: 'right' })
   }
   return { boxes, sizes, roles, language: L, decor, notes, ...(background ? { background } : {}), zones: { header: { x: 0, y: 0, w: W, h: top0 }, content, footer: { x: M, y: footTop, w: W - 2 * M, h: H - footTop } } }
 }

@@ -13,6 +13,11 @@ own.** If a design needs something the engine cannot draw, follow "Renderer limi
 The Middle East deck (`renders/middle-east-deck-v2-…` in the private library) is a **quality benchmark, not a template**:
 match its finish, not its layouts, palette, image choices or slide count.
 
+## The whole process: six steps
+
+Brief, evidence, story, pages, check, deliver: [docs/PROCESS.md](../../../docs/PROCESS.md). Read it first. `deck.py status <pid>` says which step is
+next. **Never approve for the user:** write the brief or the story, show it, and wait for their answer. In a test, say so in `--by`.
+
 ## Reading path: five commands, in this order
 
 Run them from the repository root. You need not remember which card to open: the tool prints it and keeps a receipt.

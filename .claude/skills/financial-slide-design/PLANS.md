@@ -27,7 +27,7 @@ Use it for section-level pages, a summary or an outlook page. A deck that is mos
 | `{{num ds.xx.metric 2026 [long] [signed] [abs]}}` | a dataset value (`long`: "162.8% of GDP") |
 | `{{change ds.xx.metric 2023 2026 [abs]}}` | end − start (pp for percentages); `abs` writes its size without the sign ("cut by 26.9 pp") |
 | `{{gap ds.a ds.b 2026}}` / `{{spread ds.a ds.b 2026}}` | a − b / (a − b) × 100 bp |
-| `{{ev ev.some.id}}` | a sourced fact's value (`deck.py fact`) |
+| `{{ev ev.some.id [long]}}` | a sourced fact's value; `long` adds its unit (12.9%, €19 billion). Use it unless the unit is written beside it (`deck.py fact`) |
 | `{{fact ev.some.id}}` | a text fact written exactly as its evidence records it (a rating and outlook; `deck.py facts`); checked word for word |
 
 Ratings and outlooks shown in a table should be text facts, so a wrong letter is caught. Other facts without a value (an event) are written as words, and the source line names the source.

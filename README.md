@@ -34,6 +34,8 @@ Every slide below was drawn by this project. Data slides use Eurostat or IMF fig
 
 ## How it works
 
+A report takes six steps: brief, evidence, story, pages, check, deliver. [The process on one page](docs/PROCESS.md).
+
 ```mermaid
 flowchart LR
   A["Get data<br/>and facts"] --> B["Check<br/>sources"] --> C["Plan<br/>the story"] --> D["Pick layouts<br/>and draw"] --> E["Check<br/>every page"] --> F["Edit and<br/>export"]

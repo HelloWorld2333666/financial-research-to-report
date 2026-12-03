@@ -45,7 +45,13 @@ refs: [u19, u20, u18, u05]
 
 **Illustrations** (`art:` keys, private local library)
 - Search by idea: `deck.py art "<idea>" --used <keys already used>`. If it answers `none`, use no picture.
-- Use them on covers, dividers, closings and concept pages. Never on a page whose data could fill the space, never as filler.
+- **Decide for every page in the story** (`picture` in the storyboard): `{"use": "art:…", "shows": "…", "mood": "negative"}` or `{"none": "why not"}`.
+- **Use one only if all three are true:** the page has free space and no chart, map or table; a reader who skips the words still sees the
+  page's point; the mood fits (no smiling people beside a loss).
+- Consider first: covers, section pages, closings. May use: pages of ideas, causes or advice, and a summary with space. Not on data or dark
+  pages. A company page takes its logo first; a page about places takes a map first.
+- About one or two in a five-page report. Open the file named in `look` before choosing: the search matches words, not meaning.
+- Watch what is drawn in: dollars on a euro page, a phone on a page about banks.
 - At most one per page, and at most a third of the pages. Light pages only: dark clothes vanish on dark ones.
 - The engine removes the grey room, recolours the blue to the deck's colour and adds the credit. Do not add duotone or fades.
 - One style only (Rafiki). A picture must not say something the page does not: an arrow up beside a falling series is an error.
