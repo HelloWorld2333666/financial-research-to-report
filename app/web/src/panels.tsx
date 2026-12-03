@@ -11,6 +11,7 @@ import { cellText, derivationValue, effectiveObs, evidenceIndex, evidenceValue, 
 import type { Project } from './core/types'
 import { check, type Cell, type Projected } from './core/viz'
 import { Thumb } from './thumb'
+import { LogoPanel } from './logos'
 import * as Dialog from '@radix-ui/react-dialog'
 
 const when = (iso?: string) => localTime(iso)
@@ -318,6 +319,7 @@ export function TasksPanel({ store }: { store: Store }) {
   const act = async (t: any, what: 'cancel' | 'retry') => { await fetch(`/api/projects/${store.project.id}/tasks/${t.id}/${what}`, { method: 'POST' }); load() }
   return (
     <div className="tasks">
+      <LogoPanel pid={store.project.id} />
       <label className="upload"><span>Upload an agency PDF for rating actions</span>
         <input type="file" accept="application/pdf,.pdf" aria-label="Upload PDF" onChange={async (e) => {
           const file = e.target.files?.[0]; if (!file) return

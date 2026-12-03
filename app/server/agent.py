@@ -42,6 +42,7 @@ from design_library.retrieve import recipes, suggest
 from evidence import CURVES, EU27, GROUPS, MATURITY, METRICS, NAMES, measure_for
 from projects import ProjectStore
 import layouts
+import logos
 import reading
 import skill_knowledge
 
@@ -387,6 +388,7 @@ def create_agent(store: ProjectStore, model=None, get: Callable[[str], bytes] = 
                 "design_slide (plan and design a whole slide from verified data: purpose trend, comparison or risk, the countries, your one-sentence message, "
                 "density, and optionally a preferred layout; redesign=true redesigns the current slide and keeps what the user edited); "
                 "set_design_profile (change the visual style of the deck: institutional or editorial; data never changes); "
+                "find_logo (a company's logo: the user picks one or uploads a file; use it before slides about companies); "
                 "design_guidance then plan_slide (the design Skill: for any slide the fixed purposes of design_slide do not cover, or when the user asks for "
                 "a particular composition, map, cover or visual technique — FIRST call design_guidance with the slide's objective, its analytical intents and "
                 "its role; it returns the few design cards that apply, the hard rules, layouts that fit and the datasets you may cite; THEN call layout_guide for the "
@@ -666,8 +668,23 @@ def create_agent(store: ProjectStore, model=None, get: Callable[[str], bytes] = 
         datasets = [f"{m} ({v['unit']}): ds.<geo>.{m} for {','.join(sorted(v['geos']))}; periods {v['from']}–{v['to']}" for m, v in sorted(by.items())][:40]
         facts = [f"{e['id']}: {e.get('statement', '')[:90]}" for e in project["evidence"].values() if e.get("retrieval", {}).get("method") == "web"][:12]
         fit = [{k: r[k] for k in ("id", "name", "why", "compared_with_reference")} for r in layouts.suggest(objective, items, data, used)]
-        return {"kind": "design_guidance", **g, "layouts": fit, "datasets": datasets, "facts": facts,
+        return {"kind": "design_guidance", **g, "layouts": fit, "logos": logos.chosen(store.root / project["id"]), "datasets": datasets, "facts": facts,
                 "summary": f"Design guidance from the Skill: cards {', '.join(c['id'] for c in g['cards'])}. Layouts that fit: {', '.join(x['id'] for x in fit) or 'none'}. Next: layout_guide, then plan_slide."}
+
+    @agent.tool
+    def find_logo(ctx: RunContext[Deps], company: str) -> dict:
+        """Find a company's logo, before planning a slide about it. Shows the user the recorded logos and an upload box; the USER chooses.
+        Never pick a logo yourself and never use a similar one. The chosen keys come back from design_guidance as `logos`."""
+        project = project_of(ctx)
+        have = logos.chosen(store.root / project["id"])
+        if company in have:
+            return {"kind": "logo_request", "company": company, "chosen": have[company], "found": [], "summary": f"The project already has a logo for {company}."}
+        try:
+            found = logos.find(company)
+        except Exception:  # noqa: BLE001
+            found = []
+        return {"kind": "logo_request", "company": company, "found": found,
+                "summary": f"Choose the logo for {company}, or upload one." if found else f"No logo was found for {company}. Please upload one."}
 
     @agent.tool_plain
     def layout_guide(layout: str) -> dict:
@@ -689,6 +706,7 @@ def create_agent(store: ProjectStore, model=None, get: Callable[[str], bytes] = 
         dumbbell|slope|multiples|yield_curve|heatmap|scatter|..., "datasets": ["ds.br.inflation", ...], "at": "2026", "between": ["2019", "2026"],
         "from": "2019", "to": "2027"}, "emphasis": "ds.co.inflation", "draw": {"form": "rankTable"|"benchList", "flags": true, "band": {"from": "2026", "to": "2027"}}};
         image {"role": "photo", "asset": "commons:<File>"}; map {"map": {"view": [W, S, E, N], "regions": [{"geo": "BR", "tone": "focus"}], ...}}.
+        Company logos: image {"role": "logo", "asset": a key from design_guidance `logos`} in a slot, or "cell": {"logo": key}; only keys listed there.
         Markers: "mark": "flag:br" or "icon:ship" on a text or kpi. Compositions: columns (spans of 12, optional tint, dividers), statement, wide,
         bands, cover, and every other kind a layout_guide shows (its objects carry step, spoke, branch, spot, wheel or task instead of a slot; "tone": "dark"
         when the guide says so). layout: the id whose layout_guide you read. NEVER type a figure: write {{num ds.<geo>.<metric> <period>}}, {{change ds… <start> <end>}} or {{ev <evidence id>}}.

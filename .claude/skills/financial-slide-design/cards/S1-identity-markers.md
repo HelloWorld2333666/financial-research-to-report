@@ -35,6 +35,13 @@ refs: [u02, u09, u11, u16, u04, u01, u08, u14]
   - product images with a recorded licence.
 - Assets are cached outside git (`app/server/assets_cache/`); the manifest records source, licence, author and hash. Nothing licensed is committed to the public repository.
 
+**Getting a company logo:**
+1. `deck.py logo find "<company>"`. Take a row only if `what` describes the right company and `usable` is true. Prefer `vector`.
+2. None: a person saves the file from the company's press page, then `deck.py logo add "<company>" <file> --source <page>` cuts a plain
+   background and gives a `logo:` key. Add `--holes` when letters keep background inside.
+3. Look at the result. A logo in the wrong colours for the page (black on dark) needs another official version; never recolour it.
+4. Still none: write the name. Never use a similar logo.
+
 **Use them proactively:**
 - a country named in a table row, ranking, scorecard or KPI gets its flag (`draw.flags`, `cell.flag`, `mark: "flag:xx"`);
 - a company or agency column gets its logo (`cell.logo`, header row);

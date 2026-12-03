@@ -93,5 +93,5 @@ the ratio written large), `flags`, `order: desc`, `band: {from, to}`, `callout: 
 | `mark: "flag:xx" \| "icon:name" \| "trend:up\|down\|flat"` | text, kpi | an identifier at the object's left; a trend disc shows direction |
 
 ## Asset keys
-`art:<name>` (illustration, found with `deck.py art`), `flag:<iso2>` (any country), `icon:<lucide-name>` (https://lucide.dev/icons), `commons:<File name on Wikimedia Commons>`
+`logo:<name>` (company logo added with `deck.py logo add`), `art:<name>` (illustration, found with `deck.py art`), `flag:<iso2>` (any country), `icon:<lucide-name>` (https://lucide.dev/icons), `commons:<File name on Wikimedia Commons>`
 (photographs, logos; licence-checked), maps load their geometry themselves.

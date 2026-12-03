@@ -416,6 +416,7 @@ and development tooling and are not shipped in the application.
 | python | openai | 3.42.1 | Apache-2.0 |
 | python | opentelemetry-api | 1.45.2 | Apache-2.0 |
 | python | packaging | 26.3 | Apache-2.0 OR BSD-2-Clause |
+| python | pillow | 12.3.0 | MIT-CMU |
 | python | pluggy | 1.7.0 | MIT |
 | python | pydantic | 2.14.1 | MIT |
 | python | pydantic-ai-slim | 2.64.0 | MIT |
@@ -434,4 +435,4 @@ and development tooling and are not shipped in the application.
 | python | uvicorn | 0.54.0 | BSD-3-Clause |
 | font | Inter | 4.1 | OFL-1.1 |
 | font | Liberation Sans | 2.x | OFL-1.1 |
-| vendored | genoffice (292 files) | 36a509e8fc16 | Apache-2.0 |
+| vendored | genoffice (294 files) | 36a509e8fc16 | Apache-2.0 |

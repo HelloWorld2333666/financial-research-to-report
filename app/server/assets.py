@@ -138,7 +138,7 @@ def fetch(key: str, root: Path = ROOT, get: Callable = http_get) -> dict:
     """Fetch one asset into the cache (or return its cached entry). Refuses sources and licences outside the allowlist."""
     kind, _, name = key.partition(":")
     m = _manifest(root)
-    if key in m and (root / m[key]["file"]).exists():
+    if kind != "logo" and key in m and (root / m[key]["file"]).exists():  # an added logo may be replaced
         return m[key]
     now = datetime.now(timezone.utc).isoformat(timespec="seconds")
     if kind == "regions":
@@ -151,6 +151,10 @@ def fetch(key: str, root: Path = ROOT, get: Callable = http_get) -> dict:
     elif kind == "icon" and name.startswith("ph-"):
         body, url = phosphor_svg(name, get)
         ext, entry = "svg", {"license": "MIT (Phosphor Icons, Tobias Fried & Helena Zhang)", "attribution": "Phosphor Icons", "source_url": url}
+    elif kind == "logo":
+        import logos  # noqa: PLC0415
+        body, meta = logos.load(name)
+        ext, entry = "png", {k: meta[k] for k in ("license", "attribution", "source_url")}
     elif kind == "art":
         import illustrations  # noqa: PLC0415
         row, body = illustrations.load(name)
@@ -174,7 +178,7 @@ def fetch(key: str, root: Path = ROOT, get: Callable = http_get) -> dict:
         entry = {"license": info["license"], "attribution": f"{who} / Wikimedia Commons ({info['license']})" if who else f"Wikimedia Commons ({info['license']})",
                  "source_url": info["page"], "file_url": info["url"], "restrictions": info["restrictions"], "description": info["description"]}
     else:
-        raise ValueError(f"{key}: unknown asset kind (flag, icon, art, geo, regions, commons)")
+        raise ValueError(f"{key}: unknown asset kind (flag, icon, art, logo, geo, regions, commons)")
     rel = f"{kind}/{_slug(name)}.{ext}"
     (root / kind).mkdir(parents=True, exist_ok=True)
     (root / rel).write_bytes(body)

@@ -175,6 +175,7 @@ palette (structure, accent, soft accent, grey) after `deck.py identity`. For red
   only); **icons** for findings, process steps, lead-ins and watch items. Don't decorate: one marker per row or block, and
   none where it adds nothing.
 - **Illustrations** for covers, dividers, closings and idea pages: `deck.py art "<idea>"` (rules in `cards/S2-imagery.md`).
+- **Company logos:** `deck.py logo find "<company>"`, then `logo add` for a file with a plain background (steps in `cards/S1-identity-markers.md`).
 - **Finding an icon:** never guess names and never read a catalogue. Ask the local index:
   `.venv/bin/python app/server/deck.py icons "<concept>" -k 5 [--set ph] [--weight duotone|bold|fill]`.
   - It searches about 3,000 icons (Phosphor in six weights, and Lucide) by name, the publishers' tags and a finance

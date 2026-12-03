@@ -102,7 +102,7 @@ export function credits(keys: string[]): string {
   const who = (m: AssetMeta) => m.attribution.replace(/ \/ Wikimedia Commons \(.*\)$/, '').replace(/^(Unknown author)+$/, '').trim()
   const photos = [...new Set(loaded.filter((a) => !a!.svg).map((a) => `photograph: ${who(a!.meta) || 'unattributed'} (${a!.meta.license.toLowerCase()}, via Wikimedia Commons)`))]
   const logos = loaded.filter((a) => !!a!.svg), lic = [...new Set(logos.map((a) => a!.meta.license.toLowerCase()))].join(', ')
-  return [...photos, ...(logos.length ? [`logos: Wikimedia Commons (${lic})`] : []), ...(keys.some((k) => k.startsWith('art:')) ? ['illustrations by Storyset (storyset.com)'] : []), ...(keys.some((k) => k.startsWith('geo:')) ? ['map: Natural Earth (public domain)'] : [])].join('; ')
+  return [...photos, ...(logos.length ? [`logos: Wikimedia Commons (${lic})`] : []), ...(keys.some((k) => k.startsWith('logo:')) ? ['logos: trademarks of their owners'] : []), ...(keys.some((k) => k.startsWith('art:')) ? ['illustrations by Storyset (storyset.com)'] : []), ...(keys.some((k) => k.startsWith('geo:')) ? ['map: Natural Earth (public domain)'] : [])].join('; ')
 }
 export const provenance = (key: string) => { const m = ASSETS.get(key)?.meta; return m ? `${key} · ${m.attribution} · licence: ${m.license} · ${m.source_url}` : key }
 

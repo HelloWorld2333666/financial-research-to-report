@@ -9,6 +9,7 @@ import { AssistantRuntimeProvider, ComposerPrimitive, MessagePrimitive, ThreadPr
 import { useAgUiRuntime, useAgUiSetState } from '@assistant-ui/react-ag-ui'
 import { HttpAgent } from '@ag-ui/client'
 import { Thumb } from './thumb'
+import { LogoPicker } from './logos'
 import type { Store } from './core/store'
 import { summaryFor } from './core/wording'
 import { planSlide, PLAN_VERSION, type DesignCandidate, type DesignRequest } from './core/design/planner'
@@ -288,6 +289,14 @@ function GuidanceTool(props: any) {
     {(r.layouts ?? []).map((l: any) => <div key={l.id} className="muted" data-layout={l.id}>Layout <b>{l.id}</b> {l.name}: {l.why}</div>)}</details>
 }
 
+function LogoTool(props: any) {
+  const { store } = useContext(HostCtx)
+  const r = parse(props.result)
+  if (!r) return <Running what="Looking for the logo" />
+  if (r.kind !== 'logo_request') return <ErrorNote r={r} />
+  return <div className="proposal" data-logo-request><div className="p-title">{r.summary}</div>{!r.chosen && <LogoPicker pid={store.project.id} company={r.company} found={r.found} />}</div>
+}
+
 function LayoutGuideTool(props: any) {
   const r = parse(props.result)
   if (!r) return <Running what="Reading the layout's guide" />
@@ -333,7 +342,7 @@ function ProfileTool(props: any) {
 }
 
 const Fallback = (p: any) => <div className="muted small">tool {p.toolName}</div>
-const tools = { by_name: { compose_deck: DeckTool, add_comparison: SeriesTool, rewrite_text: RewriteTool, layout_suggestion: LayoutTool, start_research: ResearchTool, propose_visual: VisualTool, change_visual: ChangeVisualTool, design_slide: DesignTool, set_design_profile: ProfileTool, design_guidance: GuidanceTool, layout_guide: LayoutGuideTool, plan_slide: PlanTool }, Fallback }
+const tools = { by_name: { compose_deck: DeckTool, add_comparison: SeriesTool, rewrite_text: RewriteTool, layout_suggestion: LayoutTool, start_research: ResearchTool, propose_visual: VisualTool, change_visual: ChangeVisualTool, design_slide: DesignTool, set_design_profile: ProfileTool, design_guidance: GuidanceTool, layout_guide: LayoutGuideTool, find_logo: LogoTool, plan_slide: PlanTool }, Fallback }
 
 const UserMessage = () => <MessagePrimitive.Root className="msg-user"><MessagePrimitive.Parts components={{ Text }} /></MessagePrimitive.Root>
 function AssistantMessage() {
