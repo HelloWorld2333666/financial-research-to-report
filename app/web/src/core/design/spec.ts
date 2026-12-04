@@ -45,6 +45,8 @@ export type CompositionKind = 'rail' | 'statement' | 'wide' | 'bands' | 'lead_pa
   | 'agendalist' | 'figures' | 'questions'
   // a honeycomb with texts on leaders; an inverted funnel with texts beside its bands; rising boxes along two named axes
   | 'hexes' | 'funnel' | 'risers'
+  // a picture that is the argument: texts pinned by leaders to the parts of one large illustration
+  | 'scene'
   // a quarter wheel (u14, u15): groups as the outer band, categories inside it, cells by ambition; a highlight greys the rest
   | 'wheel'
 export const NAVIGATION: CompositionKind[] = ['agenda', 'divider']
@@ -159,7 +161,7 @@ export interface Placed { slot?: string
   /** text in a tinted column: a rounded card filled with the colour of part k of the stacked exhibit beside it (u02) */
   card?: number
   /** a step of a process composition (1-based), with the icon shown in its ring; also a stage of a `stages` composition */
-  step?: { k: number; icon?: string }
+  step?: { k: number; icon?: string; art?: string; pin?: [number, number]; side?: 'l' | 'r' }
   /** an actor of a `network` composition: its place (0 to 1 in the network's field), outlined or filled, the side its name
    *  stands on; the icon comes from `step.icon` */
   spot?: { id: string; x: number; y: number; outline?: boolean; side?: 'left' | 'right' | 'below'; big?: boolean }
@@ -182,7 +184,7 @@ export interface ChartDraw {
   /** named phases over a time axis: serif titles with arrows spanning each phase (words only) */
   phases?: { from: string; to: string; label: string }[]
   /** Gate E: a two-period spec drawn as a ranked table (rank, name, bar of the latest value, earlier value, change) */
-  form?: 'rankTable' | 'delta' | 'benchList' | 'grouped' | 'treemap' | 'rings' | 'squares' | 'nested' | 'area' | 'quadrant' | 'panels' | 'opened' | 'barTable' | 'pairs' | 'gauge' | 'cross' | 'staggered' | 'halfgauge' | 'heatTable' | 'radar'; titles?: string[]; keys?: string[]; notes?: { from: string; to: string; lead: string; text?: string; trend?: 'up' | 'down' | 'flat' }[]; good?: 'rise' | 'fall'; part?: 'accent' | 'dark'
+  form?: 'rankTable' | 'delta' | 'benchList' | 'grouped' | 'treemap' | 'rings' | 'squares' | 'nested' | 'area' | 'quadrant' | 'panels' | 'opened' | 'barTable' | 'pairs' | 'gauge' | 'cross' | 'staggered' | 'halfgauge' | 'heatTable' | 'radar' | 'arrows' | 'dueBars' | 'changeBars'; titles?: string[]; keys?: string[]; notes?: { from: string; to: string; lead: string; text?: string; trend?: 'up' | 'down' | 'flat' }[]; good?: 'rise' | 'fall'; part?: 'accent' | 'dark'
   /** category flags beside entity names (national flags drawn as native shapes) */
   flags?: boolean
   /** a sparkline in a matrix cell: no end labels (the cell's figures carry the values) */

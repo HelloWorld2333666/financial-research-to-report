@@ -37,7 +37,7 @@ function fill(w: Writer, s: string): string {
     if (op === 'gap') return w.gap(a[0]!, a[1]!, a[2]!, { long: has('long') })
     if (op === 'spread') return w.spread(a[0]!, a[1]!, a[2]!)
     if (op === 'fact') return w.fact(a[0]!)
-    return w.ev(a[0]!)
+    return w.ev(a[0]!, { long: has('long') })
   })
 }
 /** Typographic apostrophes, before any token is filled (a quoted fact keeps its own characters). */

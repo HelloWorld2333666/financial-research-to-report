@@ -436,7 +436,7 @@ function waterfall(g: G): Mark[] {
   for (let i = 0; i < n; i++) {
     const v = s.values[i], cell = s.cells[i]!, [a, b] = levels[i]!, cx = band * (i + 0.5), total = kinds[i] === 'total'
     const cat = total ? pr.categories[i]! : pr.categories[i]!.replace(/ change$/, '')
-    out.push(text(`frr-cat ${i}`, { x: cx - band / 2, y: y1 + 8, w: band, h: 18 }, cat, K.cat, L.color.ink, { align: 'ctr', bold: total, font: L.type.body.font }))
+    out.push(text(`frr-cat ${i}`, { x: cx - band / 2, y: y1 + 8, w: band, h: 18 }, total && i > 0 && cat === pr.categories[i - 1] ? 'Now' : cat, K.cat, L.color.ink, { align: 'ctr', bold: total, font: L.type.body.font }))
     if (v == null) { out.push(axisText(g, `frr-gap 0 ${i}`, { x: cx - band / 2, y: sy(a) - 18, w: band, h: 14 }, 'n/a', 'ctr')); continue }
     const ya = total && broken ? y1 : sy(a), top = Math.min(ya, sy(b)), h = Math.max(2, Math.abs(ya - sy(b)))
     const fill = total ? c.dark : (v >= 0) === (g.style.good !== 'fall') ? c.accent : c.fall
@@ -462,7 +462,7 @@ function waterfall(g: G): Mark[] {
     if (to > ry + 8) out.push(path(`frr-note line ${ni}`, q.b > q.a ? [[[lx, ry], [lx, to - 6]], [[bx0, to], [bx0, to - 6], [bx1, to - 6], [bx1, to]]] : [[[lx, ry], [mid, to]]], L.color.muted, 0.75))
   })
   out.push(path('frr-baseline', [[[0, broken ? y1 : sy(0)], [W, broken ? y1 : sy(0)]]], L.color.ink, 1))
-  out.push(axisText(g, 'frr-unit', { x: 0, y: H - 14, w: W, h: 14 }, `Levels in ${pr.unit}; changes in ${deltaUnit(pr.unit)}${broken ? '; level bars shortened (axis does not start at zero)' : ''}`))
+  out.push(axisText(g, 'frr-unit', { x: 0, y: H - 14, w: W, h: 14 }, `${W < 560 ? '' : 'Levels in ' + pr.unit + '; '}${W < 560 ? 'Changes' : 'changes'} in ${deltaUnit(pr.unit)}${broken ? `; level bars shortened${W < 560 ? ' (axis not from zero)' : ' (axis does not start at zero)'}` : ''}`))
   return out
 }
 
@@ -881,14 +881,104 @@ function barTable(g: G): Mark[] {
     if (v == null) out.push(axisText(g, `frr-gap ${i}`, { x: x0 + 6, y: yc - 7, w: 60, h: 14 }, 'n/a'))
     else {
       const t = fmt(p, v, B.cells[i]!), w = Math.max(1, sx(v) - x0), tw0 = lw(t, K.val) + 4, inside = w > tw0 + 8
-      out.push(rect(markName(1, i, v), { x: x0, y: yc - barH / 2, w, h: barH }, fill, `${pr.categories[i]}, ${B.name}: ${t}${unitShort(pr.unit)}`))
-      out.push(text(`frr-label 1 ${i}`, inside ? { x: x0, y: yc - 9, w, h: 18 } : { x: x0 + w + 6, y: yc - 9, w: tw0, h: 18 }, t, K.val, inside ? onFill(fill, L) : L.color.ink, { align: inside ? 'ctr' : 'l', bold: isF, font: L.type.dataLabel.font }))
+      const own = fe && !isF && style.part !== 'dark' && !(L as any).dark ? tint(fill, 0.5) : fill
+      out.push(rect(markName(1, i, v), { x: x0, y: yc - barH / 2, w, h: barH }, own, `${pr.categories[i]}, ${B.name}: ${t}${unitShort(pr.unit)}`))
+      out.push(text(`frr-label 1 ${i}`, inside ? { x: x0, y: yc - 9, w, h: 18 } : { x: x0 + w + 6, y: yc - 9, w: tw0, h: 18 }, t, K.val, inside ? onFill(own, L) : L.color.ink, { align: inside ? 'ctr' : 'l', bold: isF, font: L.type.dataLabel.font }))
     }
     const a = A.values[i], ct = a == null || v == null ? 'n/a' : `${fmt(p, v - a, B.cells[i]!, true)} ${deltaUnit(pr.unit)}`
     out.push(text(`frr-label change ${i}`, { x: W - chW, y: yc - 9, w: chW - 4, h: 18 }, ct, K.val, L.color.ink, { align: 'r', bold: isF, font: L.type.dataLabel.font }))
     if (r < idx.length - 1) out.push(path(`frr-rule ${i}`, [[[0, head + rowH * (r + 1)], [W, head + rowH * (r + 1)]]], L.color.hair, 0.75))
   })
   out.push(path('frr-zero', [[[x0, head], [x0, H - 4]]], L.color.ink, 1))
+  return out
+}
+
+/** From then to now: one arrow per entity on one scale, sorted by the change (largest rise first), the change large at the right.
+ *  For a claim about who moved most. The focus takes the accent, any entity above it the dark colour, the rest grey. */
+function arrowsChart(g: G): Mark[] {
+  const { pr, p, W, H, L } = g, out: Mark[] = [], [A, B] = pr.series as [Projected['series'][0], Projected['series'][0]], c = chartPalette(L), fe = focusEntity(g), dark = (L as any).dark
+  const ch = (i: number) => (A.values[i] == null || B.values[i] == null ? null : B.values[i]! - A.values[i]!), idx = pr.categories.map((_, i) => i).sort((a, b) => (ch(b) ?? -1e9) - (ch(a) ?? -1e9))
+  const grey = dark ? '#8A94A6' : '#A9B0B8', fi = idx.findIndex((i) => pr.categories[i] === fe), colOf = (r: number) => (r === fi ? c.accent : r < fi ? (dark ? '#FFFFFF' : c.dark) : grey)
+  const nameW = Math.min(W * 0.3, Math.max(...pr.categories.map((t) => lw(t, K.cat, true))) + 46), chW = 104, x0 = nameW + 34, x1 = W - chW - 40, top = 30, rowH = (H - top - 4) / idx.length
+  // entities far beyond the rest get their own stretch after a visible break, so the others keep their size
+  const span = idx.filter((i) => ch(i) != null).map((i) => ({ i, lo: Math.min(A.values[i]!, B.values[i]!), hi: Math.max(A.values[i]!, B.values[i]!) })).sort((a, b) => a.hi - b.hi)
+  let cut = span.length; for (let q = Math.max(3, span.length - 2); q < span.length; q++) { const mx = Math.max(...span.slice(0, q).map((z) => z.hi)), mn = Math.min(...span.slice(q).map((z) => z.lo)); if (mn > 1.6 * mx && mx > 0) { cut = q; break } }
+  const main = span.slice(0, cut), tail = span.slice(cut), far = new Set(tail.map((z) => z.i)), xb0 = tail.length ? x0 + (x1 - x0) * 0.66 : x1, xt0 = x0 + (x1 - x0) * 0.66 + 86
+  const sMain = scale(Math.min(...main.map((z) => z.lo)), Math.max(...main.map((z) => z.hi)), x0, xb0), sTail = tail.length ? scale(Math.min(...tail.map((z) => z.lo)), Math.max(...tail.map((z) => z.hi)), xt0, x1) : sMain
+  if (tail.length) { out.push(path('frr-break a', [[[xb0 + 34, top], [xb0 + 34, H - 4]]], L.color.muted, 0.75)); out.push(text('frr-note break', { x: xb0 + 38, y: 4, w: x1 - xb0, h: 18 }, 'other scale', K.small, L.color.muted, { font: L.type.body.font })) }
+  out.push(text('frr-colhead move', { x: x0 - 34, y: 4, w: (tail.length ? xb0 - x0 : x1 - x0) + 60, h: 18 }, `${sayPeriod(A.name)} (dot) to ${sayPeriod(B.name)} (arrow)`, K.small, L.color.ink, { bold: true, font: L.type.body.font }), text('frr-colhead change', { x: W - chW, y: 4, w: chW, h: 18 }, 'Change', K.small, L.color.ink, { bold: true, align: 'r', font: L.type.body.font }))
+  out.push(path('frr-rule head', [[[0, top - 4], [W, top - 4]]], L.color.muted, 1))
+  idx.forEach((i, r) => {
+    const yc = top + rowH * (r + 0.5), a = A.values[i], b = B.values[i], isF = r === fi, col = colOf(r), strong = r <= fi
+    if (isF) out.push(rect('frr-band focus', { x: 0, y: yc - rowH / 2 + 1, w: W, h: rowH - 2 }, L.color.surface))
+    const fl = flag(out, p, pr.categories[i]!, 4, yc - 9, 27, 18)
+    out.push(text(`frr-cat ${i}`, { x: fl ? 40 : 4, y: yc - 9, w: nameW - (fl ? 40 : 4), h: 18 }, pr.categories[i]!, K.cat, L.color.ink, { bold: strong, font: L.type.body.font }))
+    if (a == null || b == null) { out.push(axisText(g, `frr-gap ${i}`, { x: x0, y: yc - 7, w: 60, h: 14 }, 'n/a')); return }
+    const sx = far.has(i) ? sTail : sMain, xa = sx(a), xb = sx(b), d = xb >= xa ? 1 : -1, hd = Math.min(11, Math.max(5, Math.abs(xb - xa) * 0.6)), th = strong ? 5 : 3.5
+    if (Math.abs(xb - xa) > 1) out.push(path(`frr-stem ${i}`, [[[xa, yc], [xb - d * hd * 0.8, yc]]], col, th))
+    const tri: [number, number][] = [[xb, yc], [xb - d * hd, yc - 7], [xb - d * hd, yc + 7], [xb, yc]]
+    out.push({ name: markName(0, i, a), kind: 'ellipse', box: { x: xa - 5, y: yc - 5, w: 10, h: 10 }, fill: L.color.paper, stroke: col, strokeW: 2, title: `${pr.categories[i]}, ${A.name}: ${fmt(p, a, A.cells[i]!)}${unitShort(pr.unit)}` } as unknown as Mark)
+    out.push({ ...path(markName(1, i, b), [tri], col, 0.5), fill: col, title: `${pr.categories[i]}, ${B.name}: ${fmt(p, b, B.cells[i]!)}${unitShort(pr.unit)}` } as unknown as Mark)
+    const ta = fmt(p, a, A.cells[i]!), tb = fmt(p, b, B.cells[i]!), lab = (n: string, x: number, t: string, left: boolean, bold: boolean) => out.push(text(n, { x: left ? x - 44 : x, y: yc - 8, w: 44, h: 16 }, t, K.small, L.color.ink, { align: left ? 'r' : 'l', bold, font: L.type.dataLabel.font }))
+    lab(`frr-label 0 ${i}`, d > 0 ? xa - 9 : xa + 9, ta, d > 0, false); lab(`frr-label 1 ${i}`, d > 0 ? xb + 6 : xb - 6, tb, d < 0, strong)
+    out.push(text(`frr-label change ${i}`, { x: W - chW, y: yc - 11, w: chW - 2, h: 22 }, `${fmt(p, b - a, B.cells[i]!, true)} ${deltaUnit(pr.unit)}`, strong ? 15 : K.val, strong ? (isF ? c.focus : L.color.ink) : L.color.ink, { align: 'r', bold: strong, font: strong ? L.type.headline?.font ?? L.type.body.font : L.type.dataLabel.font }))
+    if (r < idx.length - 1) out.push(path(`frr-rule ${i}`, [[[0, top + rowH * (r + 1)], [W, top + rowH * (r + 1)]]], L.color.hair, 0.75))
+  })
+  return out
+}
+
+/** The change itself: one bar per entity from zero, right for a rise and left for a fall, sorted; both levels as text. For a claim about
+ *  the size of changes when the levels differ too much for one scale. */
+function changeBars(g: G): Mark[] {
+  const { pr, p, W, H, L } = g, out: Mark[] = [], [A, B] = pr.series as [Projected['series'][0], Projected['series'][0]], c = chartPalette(L), fe = focusEntity(g), dark = (L as any).dark
+  const ch = (i: number) => (A.values[i] == null || B.values[i] == null ? null : B.values[i]! - A.values[i]!), idx = pr.categories.map((_, i) => i).sort((a, b) => (ch(b) ?? -1e9) - (ch(a) ?? -1e9)), vals = idx.map(ch).filter((v): v is number => v != null)
+  const nameW = Math.min(W * (W < 480 ? 0.4 : 0.26), Math.max(...pr.categories.map((t) => lw(t, K.cat, true))) + 46), lvW = W < 480 ? 0 : 112, x0 = nameW + 12 + (vals.some((v) => v < 0) ? 60 : 0), x1 = W - lvW - (vals.some((v) => v > 0) || lvW ? 64 : 12), top = 30, rowH = (H - top - 4) / idx.length, barH = Math.min(26, rowH * 0.62)
+  const lo = Math.min(0, ...vals), hi = Math.max(0, ...vals, 1e-9), sx = scale(lo, hi, x0, x1), z = sx(0)
+  const hx = lvW ? z : nameW
+  out.push(text('frr-colhead change', { x: hx, y: 4, w: W - lvW - hx, h: 18 }, `Change, ${sayPeriod(A.name)} to ${sayPeriod(B.name)}`, K.small, L.color.ink, { bold: true, font: L.type.body.font }), ...(lvW ? [text('frr-colhead levels', { x: W - lvW, y: 4, w: lvW, h: 18 }, 'From and to', K.small, L.color.ink, { bold: true, align: 'r', font: L.type.body.font })] : []), path('frr-rule head', [[[0, top - 4], [W, top - 4]]], L.color.muted, 1))
+  idx.forEach((i, r) => {
+    const yc = top + rowH * (r + 0.5), isF = pr.categories[i] === fe, v = ch(i), a = A.values[i], b = B.values[i]
+    if (isF) out.push(rect('frr-band focus', { x: 0, y: yc - rowH / 2 + 1, w: W, h: rowH - 2 }, L.color.surface))
+    const fl = flag(out, p, pr.categories[i]!, 4, yc - 9, 27, 18)
+    out.push(text(`frr-cat ${i}`, { x: fl ? 40 : 4, y: yc - 9, w: nameW - (fl ? 40 : 4), h: 18 }, pr.categories[i]!, K.cat, L.color.ink, { bold: isF, font: L.type.body.font }))
+    if (v == null) { out.push(axisText(g, `frr-gap ${i}`, { x: z + 6, y: yc - 7, w: 60, h: 14 }, 'n/a')); return }
+    const x = Math.min(z, sx(v)), w = Math.max(1, Math.abs(sx(v) - z)), fill = isF ? c.accent : v < 0 ? (dark ? '#8A94A6' : '#A9B0B8') : c.dark, t = `${fmt(p, v, B.cells[i]!, true)}`
+    out.push(rect(markName(1, i, b!), { x, y: yc - barH / 2, w, h: barH }, fill, `${pr.categories[i]}: ${fmt(p, a!, A.cells[i]!)} in ${sayPeriod(A.name)}, ${fmt(p, b!, B.cells[i]!)} in ${sayPeriod(B.name)}, change ${t} ${deltaUnit(pr.unit)}`))
+    out.push(text(`frr-label change ${i}`, v < 0 ? { x: x - 60, y: yc - 9, w: 54, h: 18 } : { x: x + w + 6, y: yc - 9, w: 60, h: 18 }, t, K.val, L.color.ink, { bold: isF || r === 0, align: v < 0 ? 'r' : 'l', font: L.type.dataLabel.font }))
+    if (lvW) out.push(text(`frr-label 1 ${i}`, { x: W - lvW, y: yc - 9, w: lvW - 4, h: 18 }, `${fmt(p, a!, A.cells[i]!)} to ${fmt(p, b!, B.cells[i]!)}`, K.val, L.color.ink, { align: 'r', font: L.type.dataLabel.font }))
+    if (r < idx.length - 1) out.push(path(`frr-rule ${i}`, [[[0, top + rowH * (r + 1)], [W, top + rowH * (r + 1)]]], L.color.hair, 0.75))
+  })
+  out.push(path('frr-zero', [[[z, top - 2], [z, H - 4]]], L.color.ink, 1))
+  return out
+}
+
+/** How much falls due first: one bar per entity from its parts, the first ones (up to `reference`) in colour with their sum in
+ *  bold, the later parts pale; sorted by that sum. For a claim about the sum of the first parts. */
+function dueBars(g: G): Mark[] {
+  const { pr, p, W, H, L, style } = g, out: Mark[] = [], m = pr.series.length, c = chartPalette(L), fe = focusEntity(g), dark = (L as any).dark
+  const rb = style.reference ? ((p.datasets[style.reference] as any)?.measure?.bucket?.label as string | undefined) : undefined, k = Math.min(m - 2, Math.max(0, pr.series.findIndex((s) => s.name === rb)))
+  const first = k === 0 ? [c.accent] : pr.series.slice(0, k + 1).map((_, j) => (j === 0 ? c.dark : j === k ? c.accent : c.focus)), rest = dark ? '#3A4661' : '#E1E5EA'
+  const keyH = keyRow(out, L, W, [...first.map((q, j) => [capit(pr.series[j]!.name), q] as [string, string]), ['Later', rest] as [string, string]])
+  const sum = (i: number, n = k + 1) => pr.series.slice(0, n).reduce((a, s) => a + (s.values[i] ?? 0), 0), idx = pr.categories.map((_, i) => i).sort((a, b) => sum(b) - sum(a)), max = Math.max(...idx.map((i) => sum(i, m)), 0.0001)
+  const nameW = Math.min(W * 0.26, Math.max(...pr.categories.map((t) => lw(t, K.cat, true))) + 52), sumW = 78, x0 = nameW + sumW + 12, sx = (v: number) => (v / max) * (W - x0 - 2), top = keyH + 30, rowH = (H - top - 4) / idx.length, barH = Math.min(40, rowH * 0.66)
+  out.push(text('frr-colhead sum', { x: nameW, y: top - 24, w: sumW + 40, h: 18 }, 'Due first', K.small, L.color.ink, { bold: true, font: L.type.body.font }), path('frr-rule head', [[[0, top - 2], [W, top - 2]]], L.color.muted, 1))
+  idx.forEach((i, r) => {
+    const yc = top + rowH * (r + 0.5), isF = pr.categories[i] === fe
+    if (isF) out.push(rect('frr-band focus', { x: 0, y: yc - rowH / 2 + 1, w: W, h: rowH - 2 }, L.color.surface))
+    const fl = flag(out, p, pr.categories[i]!, 4, yc - 9, 27, 18)
+    out.push(text(`frr-cat ${i}`, { x: fl ? 40 : 4, y: yc - 9, w: nameW - (fl ? 40 : 4), h: 18 }, pr.categories[i]!, K.cat, L.color.ink, { bold: isF, font: L.type.body.font }))
+    const cell = pr.series[0]!.cells[i]!
+    out.push(text(`frr-label sum ${i}`, { x: nameW, y: yc - (isF ? 15 : 11), w: sumW, h: isF ? 30 : 22 }, fmt(p, sum(i), cell), isF ? 20 : 14, isF ? c.focus : L.color.ink, { bold: true, font: L.type.headline?.font ?? L.type.body.font }))
+    let x = x0
+    pr.series.forEach((s, si) => {
+      const v = s.values[i]; if (v == null) return
+      const w = sx(v), base = si <= k ? first[si]! : rest, fill = si <= k && !isF ? tint(base, dark ? 0.1 : 0.42) : base, t = fmt(p, v, s.cells[i]!)
+      if (v > 0) out.push({ ...rect(markName(si, i, v), { x, y: yc - barH / 2, w: Math.max(0.5, w), h: barH }, fill, `${pr.categories[i]}, ${s.name}: ${t}${unitShort(pr.unit)}`), stroke: L.color.paper, strokeW: 1 } as Mark)
+      if (si <= k && w >= lw(t, K.val) + 8) out.push(text(`frr-label ${si} ${i}`, { x, y: yc - 9, w, h: 18 }, t, K.val, onFill(fill, L), { align: 'ctr', bold: isF, font: L.type.dataLabel.font }))
+      x += w
+    })
+    if (r < idx.length - 1) out.push(path(`frr-rule ${i}`, [[[0, top + rowH * (r + 1)], [W, top + rowH * (r + 1)]]], L.color.hair, 0.75))
+  })
   return out
 }
 
@@ -940,7 +1030,7 @@ function pairsChart(g: G): Mark[] {
     const cx = headW + band * (i + 0.5), a = A.values[i], b = B.values[i], isF = cat === fe
     for (const [k, v, S, x, col] of [[0, a, A, cx - bw, c.dark], [1, b, B, cx, c.accent]] as [number, number | null, typeof A, number, string][]) {
       if (v == null) { out.push(axisText(g, `frr-gap ${k} ${i}`, { x, y: z - 18, w: bw, h: 14 }, 'n/a', 'ctr')); continue }
-      out.push(rect(markName(k, i, v), { x, y: Math.min(z, sy(v)), w: bw - 1, h: Math.max(0.5, Math.abs(sy(v) - z)) }, col, `${cat}, ${S.name}: ${fmt(p, v, S.cells[i]!)}${unitShort(pr.unit)}`))
+      out.push(rect(markName(k, i, v), { x, y: Math.min(z, sy(v)), w: bw - 1, h: Math.max(0.5, Math.abs(sy(v) - z)) }, k === 1 && g.style.emphasis && cat !== focusEntity(g) ? tint(c.accent, (L as any).dark ? 0 : 0.5) : col, `${cat}, ${S.name}: ${fmt(p, v, S.cells[i]!)}${unitShort(pr.unit)}`))
       out.push(text(`frr-label ${k} ${i}`, { x: x - 8, y: v >= 0 ? sy(v) - 21 : sy(v) + 4, w: bw + 16, h: 18 }, fmt(p, v, S.cells[i]!), K.val, L.color.ink, { align: 'ctr', font: L.type.dataLabel.font }))
     }
     const nw = lw(cat, K.cat, isF)
@@ -1308,7 +1398,7 @@ function squaresChart(g: G): Mark[] {
     textLines(out, `frr-cat ${i}`, { x: x + sd / 2 - (W / n) / 2 + 6, y: base + 8, w: W / n - 12 }, cat, K.cat, L.color.ink, { align: 'ctr', bold: isF, font: L.type.body.font })
     if (v == null || v <= 0) { out.push(axisText(g, `frr-gap ${i}`, { x: x - 30, y: base - 20, w: 60, h: 14 }, v == null ? 'no value' : 'not positive', 'ctr')); x += gap; return }
     out.push(rect(markName(0, i, v), { x, y: base - sd, w: sd, h: sd }, col, `${cat}: ${fmt(p, v, s.cells[i]!)}${unitShort(pr.unit)}`))
-    const t = `${fmt(p, v, s.cells[i]!)}${unitShort(pr.unit)}`, fits = sd > lw(t, K.val + 2) + 14 && sd > 34
+    const cur = /^(€|£|US\$|\$)\s*(bn|m|tn)$/.exec(pr.unit), nt = fmt(p, v, s.cells[i]!), t = cur ? `${cur[1]}${nt.replace(/\.0$/, '')} ${cur[2]}` : `${nt}${unitShort(pr.unit)}`, fits = sd > lw(t, K.val + 2) + 14 && sd > 34 // a sum of money has its sign first
     out.push(text(`frr-label 0 ${i}`, fits ? { x, y: base - sd / 2 - 10, w: sd, h: 20 } : { x: x + sd / 2 - 50, y: base - sd - 24, w: 100, h: 20 }, t, K.val + 2, fits ? onFill(col, L) : L.color.ink, { align: 'ctr', bold: isF, font: L.type.dataLabel.font }))
     x += sd + gap
   })
@@ -1429,11 +1519,12 @@ function quadrantChart(g: G): Mark[] {
   return out
 }
 
-const DRAW: Record<string, (g: G) => Mark[]> = { line, bar: (g) => (g.style.form === 'radar' && g.spec.subtype === 'percent' ? radarChart(g) : g.style.form === 'staggered' && g.spec.subtype === 'percent' ? staggeredChart(g) : g.style.form === 'halfgauge' && g.spec.subtype === 'percent' ? halfGauges(g) : g.style.form === 'heatTable' && g.spec.subtype === 'percent' ? heatTable(g) : g.style.form === 'gauge' && g.spec.subtype === 'percent' ? gaugeChart(g) : g.spec.subtype === 'stacked' || g.spec.subtype === 'percent' ? stackedChart(g) : g.style.form === 'rings' ? ringsChart(g) : g.style.form === 'cross' ? crossSquares(g) : g.style.form === 'squares' ? squaresChart(g) : rankBar(g)), column: (g) => (g.style.form === 'panels' && g.spec.subtype === 'stacked' && g.pr.periods?.length === 2 ? stackedPanels(g) : g.style.form === 'panels' && !stacked(g.spec) ? panelsChart(g) : g.style.form === 'area' && stacked(g.spec) ? areaChart(g) : g.spec.subtype === 'stacked' || g.spec.subtype === 'percent' ? stackedChart(g) : groupedChart(g)), multiples: multiplesChart, yield_curve: yieldChart, heatmap: heatmapChart, waterfall, doughnut: (g) => (g.style.form === 'opened' ? openedColumn(g) : g.style.form === 'treemap' ? treemapChart(g) : doughnut(g)), slope: slopeChart, dot: (g) => dotChart(g, false), lollipop: (g) => dotChart(g, true), range: rangeChart, rating_timeline: ratingChart, dumbbell: (g) => (g.style.form === 'pairs' ? pairsChart(g) : g.style.form === 'barTable' ? barTable(g) : g.style.form === 'quadrant' ? quadrantChart(g) : g.style.form === 'nested' ? nestedChart(g) : g.style.form === 'rankTable' ? rankTable(g) : g.style.form === 'delta' ? deltaColumns(g) : g.style.form === 'benchList' ? benchList(g) : dumbbell(g)) }
+const DRAW: Record<string, (g: G) => Mark[]> = { line, bar: (g) => (g.style.form === 'dueBars' && (g.spec.subtype === 'stacked' || g.spec.subtype === 'percent') ? dueBars(g) : g.style.form === 'radar' && g.spec.subtype === 'percent' ? radarChart(g) : g.style.form === 'staggered' && g.spec.subtype === 'percent' ? staggeredChart(g) : g.style.form === 'halfgauge' && g.spec.subtype === 'percent' ? halfGauges(g) : g.style.form === 'heatTable' && g.spec.subtype === 'percent' ? heatTable(g) : g.style.form === 'gauge' && g.spec.subtype === 'percent' ? gaugeChart(g) : g.spec.subtype === 'stacked' || g.spec.subtype === 'percent' ? stackedChart(g) : g.style.form === 'rings' ? ringsChart(g) : g.style.form === 'cross' ? crossSquares(g) : g.style.form === 'squares' ? squaresChart(g) : rankBar(g)), column: (g) => (g.style.form === 'panels' && g.spec.subtype === 'stacked' && g.pr.periods?.length === 2 ? stackedPanels(g) : g.style.form === 'panels' && !stacked(g.spec) ? panelsChart(g) : g.style.form === 'area' && stacked(g.spec) ? areaChart(g) : g.spec.subtype === 'stacked' || g.spec.subtype === 'percent' ? stackedChart(g) : groupedChart(g)), multiples: multiplesChart, yield_curve: yieldChart, heatmap: heatmapChart, waterfall, doughnut: (g) => (g.style.form === 'opened' ? openedColumn(g) : g.style.form === 'treemap' ? treemapChart(g) : doughnut(g)), slope: slopeChart, dot: (g) => dotChart(g, false), lollipop: (g) => dotChart(g, true), range: rangeChart, rating_timeline: ratingChart, dumbbell: (g) => (g.style.form === 'pairs' ? pairsChart(g) : g.style.form === 'barTable' ? barTable(g) : g.style.form === 'changeBars' ? changeBars(g) : g.style.form === 'arrows' ? arrowsChart(g) : g.style.form === 'quadrant' ? quadrantChart(g) : g.style.form === 'nested' ? nestedChart(g) : g.style.form === 'rankTable' ? rankTable(g) : g.style.form === 'delta' ? deltaColumns(g) : g.style.form === 'benchList' ? benchList(g) : dumbbell(g)) }
 
 /** What each colour of a drawing's data marks means, read from the marks themselves: one entry per colour. Empty when there is
  *  one colour, or when the drawing already explains itself (its own key, or names set directly at the marks' ends). */
 export function colourKey(g: G, marks: Mark[]): [string, string][] {
+  if (g.style.form === 'squares' && g.pr.categories.length <= 2) return [] // both names stand under their squares
   if (g.style.mini || g.style.spark || g.style.form === 'cross' || g.style.form === 'heatTable' || marks.some((m) => /^frr-(key|series) /.test(m.name) || /^frr-(colhead|rowhead) /.test(m.name))) return []
   const by = new Map<string, { s: Set<number>; c: Set<number> }>()
   for (const m of marks) {

@@ -19,6 +19,7 @@ those decisions, so no deck needs code of its own:
                                                                   for on the page (verified) or the fact is marked reported
     python app/server/deck.py identity <pid> --id teal-report --primary "#0F6E6E" [--type sans] [--base-language atlas] [--paper #FFFFFF]
                                                                   the deck's identity (one per project)
+    python app/server/deck.py status   <pid>                      the six steps of a report and what is missing (process.py)
     python app/server/deck.py start    <pid> --part 1|2|3         the rules every deck needs (read all three before planning)
     python app/server/deck.py guide    <pid> <layout>             everything about one layout: limits, recipe, card, example
     python app/server/deck.py build    <pid> [--out DIR] [--only m01,m03]
@@ -52,7 +53,11 @@ import httpx
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from projects import ProjectStore  # noqa: E402
+import floor  # noqa: E402
+import pick  # noqa: E402
+import process  # noqa: E402
 import reading  # noqa: E402
+import review  # noqa: E402
 import render_slides  # noqa: E402
 
 STORE = ProjectStore(HERE / "projects")
@@ -179,7 +184,25 @@ def _page_text(url: str) -> str:
     return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", t)))
 
 
+def excerpt_problem(excerpt: str, value: str | None) -> str | None:
+    """A quotation must be long enough to mean something, and must hold the value it proves."""
+    if len(re.findall(r"\w+", excerpt)) < 4 or not re.search(r"[^\W\d_]{3,}", excerpt):
+        return "the excerpt is too short to prove anything: quote at least four words around the figure"
+    if value is not None:
+        digits = re.sub(r"(?<=\d)[ ,\u00a0\u202f](?=\d{3}\b)", "", excerpt)
+        nums = {float(x.replace(",", ".")) for x in re.findall(r"\d+(?:[.,]\d+)?", digits)}
+        if not any(abs(n - abs(float(value))) < 1e-9 for n in nums):
+            return f"the excerpt does not contain {value}: quote the words that state it, in the same unit (record the figure as the page writes it)"
+    return None
+
+
+UNITS = {"€ billion": "€ bn", "eur bn": "€ bn", "eur billion": "€ bn", "€bn": "€ bn", "€ million": "€ m", "€m": "€ m", "€ trillion": "€ tn", "us$ billion": "US$ bn", "$ billion": "US$ bn", "percent": "%", "per cent": "%", "basis points": "bp"}
+
+
 def add_fact(pid: str, a) -> dict:
+    weak = excerpt_problem(a.excerpt, a.value)
+    if weak:
+        raise SystemExit(weak)
     b = _load(pid)
     p = b["project"]
     norm = lambda s: re.sub(r"[^a-z0-9.%$]+", " ", s.lower()).strip()  # noqa: E731
@@ -196,7 +219,7 @@ def add_fact(pid: str, a) -> dict:
          "retrieval": {"method": "web", "query_url": a.url, "retrieved_at": now.isoformat(timespec="seconds"), "content_sha256": None, "series_key": None,
                        "note": f"published {a.published}"}}
     if a.value is not None:
-        e.update({"value": float(a.value) if "." in a.value else int(a.value), "unit": a.unit, "period": a.period, "metric_id": a.id.split(".")[-2] if a.id.count(".") > 2 else a.id})
+        e.update({"value": float(a.value) if "." in a.value else int(a.value), "unit": UNITS.get((a.unit or "").strip().lower(), a.unit), "period": a.period, "metric_id": a.id.split(".")[-2] if a.id.count(".") > 2 else a.id})
     if getattr(a, "rating", None):  # a rating action: drawn by the rating timeline (agency, action, symbol, outlook, date)
         if not (a.agency and a.action and a.date and re.fullmatch(r"\d{4}(-\d{2}){0,2}", a.date)):
             raise SystemExit("a rating action needs --agency, --action and --date (YYYY-MM-DD, or YYYY-MM when the day is not known)")
@@ -538,24 +561,71 @@ def build(pid: str, out: Path, base: str, only: list[str] | None = None) -> dict
     f = STORE.root / pid / "built.json"  # what each plan looked like when it was last rendered, for `apply`
     built = json.loads(f.read_text()) if f.exists() else {}
     by = {p["id"]: p for p in plans}
-    built.update({s["slide"]: {"plan": plan_digest(by[s["slide"]]), "error": s["error"], "qa_errors": s["qa_errors"], "not_finished": s["not_finished"], "assets_missing": s["assets_missing"]} for s in slides})
+    built.update({s["slide"]: {"plan": plan_digest(by[s["slide"]], project), "error": s["error"], "qa_errors": s["qa_errors"], "not_finished": s["not_finished"], "assets_missing": s["assets_missing"]} for s in slides})
     f.write_text(json.dumps(built, indent=1, ensure_ascii=False))
     return report
 
 
-def plan_digest(plan: dict) -> str:
-    return reading.digest(json.dumps(plan, sort_keys=True))
+def choices(pid: str) -> dict:
+    """All drawn versions on one sheet, a row per page, so the person can choose the set."""
+    folder, out = STORE.root / pid, STORE.root / pid / "variants"
+    rows = []
+    for page, vs in sorted(process.read(folder / "variants.json").items()):
+        ok = [v["plan"] for v in vs if not v["error"] and not v["qa_errors"] and (out / f"{v['plan']}.png").exists()]
+        if ok:
+            rows.append((page, ok))
+    if not rows:
+        raise SystemExit("nothing drawn yet: deck.py variants <pid> <page>")
+    w, most = 560, max(len(v) for _, v in rows)
+    cell = lambda v: f'<div style="display:inline-block;margin:6px;vertical-align:top"><div style="color:#fff;font:bold 26px sans-serif;padding:4px 0">{html.escape(v.split(".")[0])} {v.split(".")[-1].upper()}</div><img src="{v}.png" width="{w}"></div>'  # noqa: E731
+    (out / "choices.html").write_text(f'<html><body style="margin:0;background:#2b2b2b;width:{most * (w + 12) + 12}px">' + "".join(f'<div style="white-space:nowrap">{"".join(map(cell, v))}</div>' for _, v in rows) + "</body></html>")
+    with tempfile.TemporaryDirectory() as prof:
+        subprocess.run([render_slides.CHROME, "--headless=new", "--disable-gpu", "--hide-scrollbars", "--allow-file-access-from-files", f"--user-data-dir={prof}",
+                        f"--window-size={most * (w + 12) + 12},{len(rows) * (round(w * 9 / 16) + 56) + 20}", f"--screenshot={out / 'choices.png'}", f"file://{out / 'choices.html'}"], capture_output=True, timeout=120)
+    return {"show_the_user": str(out / "choices.png"), "pages": {p: [x.split(".")[-1].upper() for x in v] for p, v in rows}, "then": "deck.py pick <pid> p1=a p2=b --by \"name\" (their answer, never yours)"}
 
 
-def blockers(pid: str, plans: list[dict]) -> list[str]:
-    """Why a deck may not be delivered: unread guidance, pages not rendered since they changed, errors, unfinished pages."""
+def variants(pid: str, page: str, base: str) -> dict:
+    """Draw every plans/<page>.<letter>.json and put them side by side: look, then copy the best to plans/<page>.json."""
+    folder, out = STORE.root / pid, STORE.root / pid / "variants"
+    out.mkdir(exist_ok=True)
+    rows = []
+    for f in sorted((folder / "plans").glob(f"{page}.?.json")):
+        p = json.loads(f.read_text())
+        r = render_slides.render(base, pid, f"plan:{f.stem}:1", out)
+        rows.append({"plan": f.stem, "layout": p.get("layout"), "error": r.get("error"), "qa_errors": [q for q in r.get("qa", []) if q.startswith("error")]})
+    ok = [x["plan"] for x in rows if not x["error"]]
+    if ok:
+        sheet(out, ok, 2, 760)
+        (out / "overview.png").replace(out / f"compare-{page}.png")
+    f = folder / "variants.json"
+    f.write_text(json.dumps({**process.read(f), page: rows}, indent=1))
+    return {"look_at": str(out / f"compare-{page}.png"), "versions": rows}
+
+
+def plan_digest(plan: dict, project: dict) -> str:
+    """A page and the data behind it: either one changing means it must be drawn again."""
+    return reading.digest(json.dumps([plan, process.values(project, plan)], sort_keys=True))
+
+
+def blockers(pid: str, plans: list[dict], whole: bool = True) -> list[str]:
+    """Why a deck may not be delivered: a step not done, unread guidance, pages not rendered since they changed, errors, unfinished pages."""
+    if not whole:
+        return page_blockers(pid, plans)
+    return [f"{s['step']}: {m}" for s in process.steps(STORE.root / pid, _load(pid)["project"], plans, page_blockers(pid, plans)) for m in s["missing"]]
+
+
+def page_blockers(pid: str, plans: list[dict]) -> list[str]:
     f = STORE.root / pid / "built.json"
-    built, out = (json.loads(f.read_text()) if f.exists() else {}), reading.unread(STORE.root / pid, plans)
+    built, out = (json.loads(f.read_text()) if f.exists() else {}), reading.unread(STORE.root / pid, plans) + [f"design floor: {x}" for x in floor.check(plans, STORE.root / pid) + pick.missing(STORE.root / pid, plans)]
+    project = _load(pid)["project"]
     for p in plans:
         b = built.get(p["id"])
-        if not b or b["plan"] != plan_digest(p):
-            out.append(f"{p['id']}: not rendered since the plan changed: deck.py build")
+        if not b or b["plan"] != plan_digest(p, project):
+            out.append(f"{p['id']}: not rendered since the plan or its data changed: deck.py build")
             continue
+        if not floor.is_open(p):
+            out += review.missing(STORE.root / pid, p["id"], b["plan"])
         out += [f"{p['id']}: {x}" for x in [b["error"], *b["qa_errors"], *[f"NOT FINISHED: {x}" for x in b["not_finished"]], *[f"asset missing: {x}" for x in b["assets_missing"]]] if x]
     return out
 
@@ -619,6 +689,13 @@ def main(argv: list[str]):
     b.add_argument("pid")
     b.add_argument("--out", default="")
     b.add_argument("--only", default="")
+    sub.add_parser("status", help="the step a report is at and what is missing").add_argument("pid")
+    av = sub.add_parser("approve"); av.add_argument("pid"); av.add_argument("what", choices=["brief", "story", "pages"]); av.add_argument("--by", required=True)
+    im = sub.add_parser("impact", help="which pages a change touches"); im.add_argument("pid"); im.add_argument("what")
+    sub.add_parser("choices", help="every version of every page on one sheet, for the person to choose").add_argument("pid")
+    pk = sub.add_parser("pick", help="record the person's choice"); pk.add_argument("pid"); pk.add_argument("choice", nargs="+"); pk.add_argument("--by", required=True)
+    rv = sub.add_parser("review", help="record a fresh look at a drawn page"); rv.add_argument("pid"); rv.add_argument("page"); rv.add_argument("--by", required=True); rv.add_argument("--score", type=float, required=True); rv.add_argument("--first", required=True); rv.add_argument("--proves", choices=["yes", "no"], required=True); rv.add_argument("--faults", default="")
+    va = sub.add_parser("variants", help="draw the versions of a page side by side"); va.add_argument("pid"); va.add_argument("page")
     ap_ = sub.add_parser("apply"); ap_.add_argument("pid"); ap_.add_argument("--accept", default="", help="why open findings are acceptable (the user agreed)")
     st = sub.add_parser("start", help="the rules every deck needs, in three parts"); st.add_argument("pid"); st.add_argument("--part", type=int, choices=[1, 2, 3], required=True)
     gu = sub.add_parser("guide", help="everything about one layout"); gu.add_argument("pid"); gu.add_argument("layout")
@@ -629,7 +706,19 @@ def main(argv: list[str]):
         print(text)
         reading.record(STORE.root / a.pid, name, text)
         return
-    if a.cmd == "new":
+    if getattr(a, "pid", None) and (STORE.root / a.pid).is_dir():  # when each step ran: the record of how a report was made
+        with (STORE.root / a.pid / "run-log.jsonl").open("a") as log:
+            log.write(json.dumps({"at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "cmd": a.cmd}) + "\n")
+    if a.cmd in ("status", "impact", "approve"):
+        folder, has = STORE.root / a.pid, (STORE.root / a.pid / "plans/deck.json").exists()
+        d = process.read(folder / "plans/deck.json")
+        plans = [p for p in (process.read(folder / f"plans/{n}.json") for n in d.get("slides") or []) if p]
+        if a.cmd == "status":
+            rows = process.steps(folder, _load(a.pid)["project"], plans, page_blockers(a.pid, plans) if has else ["nothing built yet"])
+            r = {"now": next((s["step"] for s in rows if s["missing"]), "done"), "steps": rows}
+        else:
+            r = process.impact(folder, plans, a.what) if a.cmd == "impact" else process.approve(folder, a.what, a.by)
+    elif a.cmd == "new":
         r = {"project": STORE.create("blank", a.title)["project"]["id"]}
     elif a.cmd == "eurostat":
         r = eurostat(a.pid, [g.strip().upper() for g in a.geos.split(",")], [m.strip() for m in a.metrics.split(",")], a.since)
@@ -649,6 +738,17 @@ def main(argv: list[str]):
     elif a.cmd == "art":
         import illustrations  # noqa: PLC0415
         r = illustrations.search(a.query, a.k, [x for x in a.used.split(",") if x], a.all) or {"none": "no picture fits: use no picture rather than a wrong one"}
+    elif a.cmd == "choices":
+        r = choices(a.pid)
+    elif a.cmd == "pick":
+        r = pick.pick(STORE.root / a.pid, a.choice, a.by)
+    elif a.cmd == "review":
+        b = process.read(STORE.root / a.pid / "built.json").get(a.page)
+        if not b:
+            raise SystemExit(f"{a.page} has not been built: deck.py build first")
+        r = review.add(STORE.root / a.pid, a.page, b["plan"], a.by, a.score, a.first, a.proves == "yes", [x.strip() for x in a.faults.split(";") if x.strip()])
+    elif a.cmd == "variants":
+        r = variants(a.pid, a.page, a.base)
     elif a.cmd == "logo":
         import logos  # noqa: PLC0415
         r = (logos.find(a.company, a.k) or {"none": "no recorded logo: use the company's press kit with `deck.py logo add`"}) if a.what == "find" else logos.add(a.company, a.file, a.source, a.holes)

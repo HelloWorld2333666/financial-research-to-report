@@ -220,3 +220,9 @@ select { padding: 4px 6px; }
 .logo-picker, .logos { display: grid; gap: 8px; margin: 8px 0; } .logo-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; } .logo-row input { flex: 1; min-width: 0; }
 .logo-img { width: 90px; height: 44px; object-fit: contain; background: #fff; border: 1px solid #ddd; padding: 4px; } .logo-test { padding: 8px; border: 1px solid #ddd; } .logo-test img { width: 76px; height: 40px; object-fit: contain; display: block; }
 .logo-drop { border: 1px dashed #9aa; padding: 10px; display: grid; gap: 6px; font-size: 12px; } .logo-drop input { max-width: 100%; }
+
+.choices-open { width: 100%; padding: 8px; margin-bottom: 6px; } .choices-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 90; }
+.choices { position: fixed; inset: 3vh 3vw; background: #fff; color: #14181f; z-index: 91; overflow: auto; padding: 18px 22px 0; border-radius: 10px; } .choices-head { display: flex; justify-content: space-between; align-items: center; }
+.choices section h3 { margin: 16px 0 6px; font-size: 14px; } .choices section h3 span { font-weight: 400; } .choices-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
+.choice > button[role=radio] { display: block; width: 100%; padding: 4px; border: 3px solid #d5dae1; background: #fff; color: inherit; text-align: left; border-radius: 6px; cursor: pointer; } .choice > button.on { border-color: #0b5fd0; } .choice img { width: 100%; display: block; }
+.choice .link { border: 0; background: none; color: #0b5fd0; font-size: 12px; padding: 4px 2px; } .choices-foot { position: sticky; bottom: 0; background: #fff; border-top: 1px solid #ddd; padding: 12px 0; margin-top: 16px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; } .choices-big img { width: 100%; max-width: 1280px; display: block; margin: 10px auto; }

@@ -102,12 +102,15 @@ export class Writer {
     return t
   }
   /** A sourced fact that is not part of a dataset (e.g. a figure quoted from an agency or authority release). */
-  ev(id: string): string {
+  /** `long` adds the unit the evidence records: 12.9%, €19 billion. */
+  ev(id: string, o: { long?: boolean } = {}): string {
     const e = this.p.evidence[id]
     if (!e || typeof e.value !== 'number') throw new Error(`no evidence value ${id}`)
-    const t = String(e.value)
-    this.refs.push({ text: t, evidence: id })
-    return t
+    const u = o.long ? String(e.unit ?? '').trim() : ''
+    const t = String(e.value) + (u.startsWith('%') ? '%' : '')
+    this.refs.push({ text: u === 'bp' || u === 'pp' ? `${t} ${u}` : t, evidence: id })
+    const m = /^(€|US\$|\$|£)\s*(bn|m|tn)$/.exec(u)
+    return m ? `${m[1]}${t} ${{ bn: 'billion', m: 'million', tn: 'trillion' }[m[2]!]}` : u.startsWith('%') ? t + u.slice(1) : u ? `${t} ${u}` : t
   }
   /** A sourced text fact (a rating and outlook, a status) written exactly as its evidence records it, and bound to it. */
   fact(id: string): string {

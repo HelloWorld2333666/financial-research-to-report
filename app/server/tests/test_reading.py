@@ -69,7 +69,12 @@ def test_unread_missing_wrong_and_changed_are_reported(tmp_path):
 def test_apply_refuses_until_clear_or_accepted(tmp_path, monkeypatch):
     class S:
         root = tmp_path
+        load = staticmethod(lambda pid: {"project": {"datasets": {}, "evidence": {}}})
     monkeypatch.setattr(deck, "STORE", S)
+    monkeypatch.setattr(deck.pick, "missing", lambda *a: [])
+    monkeypatch.setattr(deck.review, "missing", lambda *a: [])
+    monkeypatch.setattr(deck.floor, "check", lambda *a: [])  # has its own tests
+    monkeypatch.setattr(deck, "blockers", deck.page_blockers)  # the steps before the pages have their own tests
     folder, p = tmp_path / "x", plan()
     (folder / "plans").mkdir(parents=True)
     (folder / "plans/deck.json").write_text(json.dumps({"slides": ["a"]}))
@@ -79,7 +84,7 @@ def test_apply_refuses_until_clear_or_accepted(tmp_path, monkeypatch):
     assert deck.apply("x", "b")["error"] == "not applied" and not called
     read_all(folder)
     assert any("not rendered" in x for x in deck.apply("x", "b")["fix_first"])
-    ok = {"plan": deck.plan_digest(p), "error": None, "qa_errors": [], "not_finished": ["thin"], "assets_missing": []}
+    ok = {"plan": deck.plan_digest(p, {}), "error": None, "qa_errors": [], "not_finished": ["thin"], "assets_missing": []}
     (folder / "built.json").write_text(json.dumps({"a": ok}))
     assert "NOT FINISHED" in deck.apply("x", "b")["fix_first"][0] and not called
     (folder / "built.json").write_text(json.dumps({"a": {**ok, "not_finished": []}}))

@@ -27,7 +27,7 @@ Use it for section-level pages, a summary or an outlook page. A deck that is mos
 | `{{num ds.xx.metric 2026 [long] [signed] [abs]}}` | a dataset value (`long`: "162.8% of GDP") |
 | `{{change ds.xx.metric 2023 2026 [abs]}}` | end − start (pp for percentages); `abs` writes its size without the sign ("cut by 26.9 pp") |
 | `{{gap ds.a ds.b 2026}}` / `{{spread ds.a ds.b 2026}}` | a − b / (a − b) × 100 bp |
-| `{{ev ev.some.id}}` | a sourced fact's value (`deck.py fact`) |
+| `{{ev ev.some.id [long]}}` | a sourced fact's value; `long` adds its unit (12.9%, €19 billion). Use it unless the unit is written beside it (`deck.py fact`) |
 | `{{fact ev.some.id}}` | a text fact written exactly as its evidence records it (a rating and outlook; `deck.py facts`); checked word for word |
 
 Ratings and outlooks shown in a table should be text facts, so a wrong letter is caught. Other facts without a value (an event) are written as words, and the source line names the source.
@@ -43,6 +43,7 @@ Ratings and outlooks shown in a table should be text facts, so a wrong letter is
 | `agendalist` | `current` | a dark agenda |
 | `figures` | (none) | a dark list of big figures with a photo |
 | `questions` | `tag?` | a central point with icon discs and boxes |
+| `scene` | `tag?` | texts pinned to the parts of one large illustration: `step: {k, pin: [x, y], side: l|r}`; `conclusion` large figure, `exhibit` name, `body` sentence |
 | `hexes` | `tag?` | a honeycomb: an `exhibit` without `step` is the centre |
 | `funnel` | `tag?` | a narrowing in three to five bands |
 | `risers` | `axes`, `tag?` | rising boxes; `label` is the phrase, `lead` the points |
@@ -77,7 +78,7 @@ where it dominates.
 `draw.phases: [{from, to, label}]` names phases over a designed line chart (serif titles with arrows; words only).
 A matrix (`matrix` or `matrices`) takes `figure: 'large'` to set its KPI cells as big serif figures (a big-figure list).
 An `exhibit` followed by its `unit` is set on one line when it fits.
-`draw` (designed charts): `form: radar`, `form: staggered`, `form: halfgauge`, `form: heatTable` (parts of several entities), `notes` (on a waterfall: short notes over columns), `form: gauge` (share rings per country, with `titles` and `keys`), `form: pairs` (two-period `dumbbell` as paired columns over rows of changes), `good: rise|fall` (which way is better), `form: opened` (one whole as a column with a bracket to the tables beside it), `form: barTable` (two-period `dumbbell` as a table of bars with the change), `form: panels` (`column` of several countries' maturity buckets: one small chart per country), `form: rankTable|delta|benchList|grouped` (two-period and column families), `treemap` (on a
+`draw` (designed charts): `form: changeBars` (two-period `dumbbell`: the change itself as bars from zero, for levels too far apart for one scale), `form: arrows` (two-period `dumbbell`: who moved most, sorted by the change), `form: dueBars` (`bar`, `percent`, maturity parts of several countries, drawn in their own unit: the parts up to `reference` summed and sorted), `form: radar`, `form: staggered`, `form: halfgauge`, `form: heatTable` (parts of several entities), `notes` (on a waterfall: short notes over columns), `form: gauge` (share rings per country, with `titles` and `keys`), `form: pairs` (two-period `dumbbell` as paired columns over rows of changes), `good: rise|fall` (which way is better), `form: opened` (one whole as a column with a bracket to the tables beside it), `form: barTable` (two-period `dumbbell` as a table of bars with the change), `form: panels` (`column` of several countries' maturity buckets: one small chart per country), `form: rankTable|delta|benchList|grouped` (two-period and column families), `treemap` (on a
 `doughnut`: a mosaic of parts sized by share), `rings` (on a `bar` of percentages: one ring gauge per entity), `squares`
 (on a `bar`: proportional squares), `nested` (on a two-period `dumbbell`: the later value's circle around the earlier one,
 the ratio written large), `flags`, `order: desc`, `band: {from, to}`, `callout: max|min`,

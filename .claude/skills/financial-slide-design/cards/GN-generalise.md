@@ -33,7 +33,7 @@ storyboard step.
 
 ## Choose the method from the claim
 
-Use `deck.py layouts "<claim>" ...` (catalogue: `layouts.json`, 56 layouts with the claims they suit, item ranges, the data
+Use `deck.py layouts "<claim>" ...` (catalogue: `layouts.json`, 57 layouts with the claims they suit, item ranges, the data
 they need, and how sober they are). If two fit, take the one the deck has not used. If none fits, use a plain chart well; do
 not force a showy one. The search matches words, so reword the claim when the answers look wrong: it does not understand
 meaning. `NO MATCH` means its answers are not recommendations: decide the relation yourself first.

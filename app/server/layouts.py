@@ -55,7 +55,7 @@ def suggest(claim: str, items: int | None = None, data: str = "none", used: list
             why.append(f"uses your data ({data})")
         elif data != "none" and r["needs"] == "none":
             score -= 1.5  # a page with figures should show them
-        score += 0.25 * r["sober"]
+        score += 0.25 * r["sober"] + (0.5 if r["recipe"] else 0)  # a tie-break only: the fit to the message and data decides
         n = used.count(r["id"])
         if n:
             score -= 3 * n

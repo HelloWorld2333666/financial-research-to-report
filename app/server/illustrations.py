@@ -45,26 +45,32 @@ def load(name: str) -> tuple[dict, bytes]:
     return row, body
 
 
+# words that say little about a picture: alone they are no match
+WEAK = set("government country bank risk rising rise high low cost check before decide deciding new big change france french market company page report show data".split())
+
+
 def stems(text: str) -> list[str]:
     return [icons._stem(w) for w in icons._words(text)]
 
 
 def search(query: str, k: int = 5, used: list[str] | None = None, everything: bool = False) -> list[dict]:
-    q = {w: 1.0 for w in stems(query)}
+    weak = {icons._stem(w) for w in WEAK}
+    q = {w: 0.3 if w in weak else 1.0 for w in stems(query)}
     for w in re.findall(r"[a-z]+", query.lower()):
         for x in stems(SAME.get(w, "")):
-            q.setdefault(x, 0.6)
+            q.setdefault(x, 0.3 if x in weak else 0.6)
     rows = []
     for r in index():
         if r["use"] != "core" and not everything:
             continue
         name, tags, cat = set(stems(r["name"])), set(stems(" ".join(r["tags"]))), set(stems(r["category"]))
         hit = {w for w in q if w in name | tags | cat}
-        if not hit:
+        if not hit or hit <= weak:
             continue
         score = sum(q[w] * (3 * (w in name) + 2 * (w in tags) + 0.4 * (w in cat)) for w in hit) - 4 * (r["key"] in (used or []))
         if score < 1:  # a shared category or a loose word alone is not a match
             continue
-        rows.append({"key": r["key"], "name": r["name"], "category": r["category"], "fits": sorted(hit), "score": round(score, 2), "use": r["use"],
+        rows.append({"key": r["key"], "name": r["name"], "category": r["category"], "fits": sorted(hit), "score": round(score, 2), "use": r["use"], "mood": r.get("mood", "neutral"), **({"currency": r["currency"]} if r.get("currency") else {}), "look": str(root() / r["file"]),
                      **({"note": f"has {r['baked']} drawn into it"} if r["baked"] else {}), **({"reserve_because": r["reason"]} if r["reason"] else {})})
+    # the planner must look: words cannot tell whether a picture says the same thing as the page
     return sorted(rows, key=lambda x: (-x["score"], x["key"]))[:k]
