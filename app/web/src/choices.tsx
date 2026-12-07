@@ -54,10 +54,11 @@ export function ChoicesPanel({ store }: { store: Store }) {
     } catch (e: any) { setErr(String(e?.message ?? e)) } finally { setBusy(false) }
   }
   if (!pages.length) return null
+  const todo = pages.length - pages.filter((p) => p.picked && slideOfPage(store, p.page)).length
   const src = (n: string) => `/api/projects/${pid}/choices/${n}.png`
   return (
     <Dialog.Root onOpenChange={(o) => { if (o) load(); setSaved(false); setBig(null) }}>
-      <Dialog.Trigger asChild><button className="choices-open" data-choices-open>Choose page designs ({pages.filter((p) => p.picked).length} of {pages.length} chosen)</button></Dialog.Trigger>
+      <Dialog.Trigger asChild><button className={todo ? 'primary choices-open' : 'ghost choices-open'} data-choices-open title="See every version of each page and pick one">{todo ? `Choose page designs (${todo} to do)` : 'Page designs'}</button></Dialog.Trigger>
       <Dialog.Portal><Dialog.Overlay className="choices-overlay" /><Dialog.Content className="choices" data-choices aria-describedby={undefined}>
         <div className="choices-head"><Dialog.Title>Choose a design for each page</Dialog.Title><Dialog.Close asChild><button aria-label="Close">Close</button></Dialog.Close></div>
         {big ? <div className="choices-big"><button onClick={() => setBig(null)}>Back to all pages</button><img src={src(big)} alt={`Large view of ${big}`} /></div> : pages.map((p) => <section key={p.page} data-choice-page={p.page}>
