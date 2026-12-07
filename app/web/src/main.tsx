@@ -5,6 +5,7 @@ import { createRoot } from 'react-dom/client'
 import { SlideCanvas } from '@genoffice-slides/renderer/SlideCanvas'
 import { TextEditOverlay } from '@genoffice-slides/renderer/TextEditOverlay'
 import { loadFonts } from './core/fonts'
+import { ChoicesPanel } from './choices'
 import { Store } from './core/store'
 import { durableOfSource, findEl, render, sourceIdsFor, textOf } from './core/deck'
 import { integrity } from './core/integrity'
@@ -42,12 +43,25 @@ function Picker({ onOpen }: { onOpen: (s: Store) => void }) {
   const [list, setList] = useState<any[] | null>(null)
   const [busy, setBusy] = useState(false)
   useEffect(() => { fetch('/api/projects').then((r) => r.json()).then(setList).catch(() => setList([])) }, [])
+  const [q, setQ] = useState('')
   const create = async (seed: string, title: string) => { setBusy(true); const s = await Store.create(seed, title); history.replaceState(null, '', `?project=${s.project.id}`); onOpen(s) }
   return (
     <div className="picker">
       <div className="picker-head"><span className="brand-mark">R</span><h1>Research-to-Report</h1></div>
       <div className="row"><button className="primary" disabled={busy} onClick={() => create('france', 'France sovereign credit')}>New France project (verified Eurostat data)</button><button disabled={busy} onClick={() => create('blank', 'Untitled project')}>New blank project</button></div>
-      {list?.length ? <ul className="project-grid">{list.map((p) => <li key={p.id}><a className="project-card" href={`?project=${p.id}`}><b>{p.title}</b><span>{p.slides ?? 0} slides · {p.journal} journal entries</span><span>Saved {localTime(p.saved)}</span></a></li>)}</ul> : <p className="muted">{list ? 'No projects yet.' : 'Loading…'}</p>}
+      {list?.length ? (() => {
+        // newest first; a search box; test copies apart; the id tells projects with one name apart
+        const hit = (p: any) => !q.trim() || `${p.title} ${p.id}`.toLowerCase().includes(q.trim().toLowerCase())
+        const sorted = [...list].filter(hit).sort((a, b) => String(b.saved ?? '').localeCompare(String(a.saved ?? '')))
+        const test = (p: any) => /-test-|validation|blind-test|free-test/.test(p.id), main = sorted.filter((p) => !test(p)), tests = sorted.filter(test)
+        const card = (p: any) => <li key={p.id}><a className="project-card" href={`?project=${p.id}`}><b>{p.title}</b>
+          <span>{p.slides ? `${p.slides} slide${p.slides > 1 ? 's' : ''}` : <em className="muted">No slides in the editor yet</em>}</span><span className="muted small">Saved {localTime(p.saved)} · {p.id}</span></a></li>
+        return <>
+          <input className="project-search" type="search" placeholder="Search projects" aria-label="Search projects" value={q} onChange={(e) => setQ(e.target.value)} />
+          {main.length ? <ul className="project-grid">{main.map(card)}</ul> : <p className="muted">No project matches.</p>}
+          {tests.length > 0 && <details className="project-tests"><summary>Test copies ({tests.length})</summary><ul className="project-grid">{tests.map(card)}</ul></details>}
+        </>
+      })() : <p className="muted">{list ? 'No projects yet.' : 'Loading…'}</p>}
     </div>
   )
 }
@@ -220,7 +234,10 @@ function Workspace({ store }: { store: Store }) {
     ]
   }, [store.revision, selId])
   const saveVersion = async () => { const v = await store.saveVersion(`Version ${new Date().toLocaleString()}`); say(`Saved version ${v.version}`); loadVersions() }
-  const canDraft = slides.length === 1 && !store.deck.deck.slides[0]!.elements.length && Object.keys(store.project.datasets).length > 0
+  const empty = slides.length === 1 && !store.deck.deck.slides[0]!.elements.length
+  const [hasPlans, setHasPlans] = useState(false) // a project made with the design workflow has page designs to choose; the old one-click draft is hidden there
+  useEffect(() => { fetch(`/api/projects/${store.project.id}/choices`).then((r) => (r.ok ? r.json() : [])).then((x) => setHasPlans(Array.isArray(x) && x.length > 0)).catch(() => {}) }, [store.project.id])
+  const canDraft = empty && !hasPlans && Object.keys(store.project.datasets).length > 0
   const reprojectable = ig.mismatch.some((m) => !m.startsWith('text says'))
   const openTab = (t: typeof tab) => { setTab(t); setPanelOpen(true) }
   const primary = [['chat', 'Chat', 'chat'], ['evidence', 'Evidence', 'evidence'], ['data', 'Data', 'data'], ['tasks', 'Tasks', 'tasks']] as const
@@ -249,12 +266,13 @@ function Workspace({ store }: { store: Store }) {
         </div>
         <span className="spacer" />
         <div className="top-actions">
+          <ChoicesPanel store={store} />
           {canDraft && <button className="primary" onClick={draftDeck}><span className="label">Draft deck from evidence</span></button>}
           <Menu trigger={<button className="ghost" aria-label="Versions"><span style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}><Icon name="history" /><span className="label">Versions</span></span></button>}
             items={[{ label: 'Save version now', icon: 'check', onSelect: saveVersion, testId: 'save-version' }, { separator: true, label: '' }, { heading: true, label: versions.length ? 'Saved versions' : 'No versions yet' },
               ...[...versions].reverse().slice(0, 6).map((v) => ({ label: `${v.version}. ${v.label}`, disabled: true }))]} />
           <IconButton icon={isDark(theme) ? 'sun' : 'moon'} label={isDark(theme) ? 'Light chrome' : 'Dark chrome'} onClick={() => setTheme(isDark(theme) ? 'light' : 'dark')} />
-          <IconButton icon="panel" label={panelOpen ? 'Hide panel' : 'Show panel'} on={panelOpen} onClick={() => setPanelOpen(!panelOpen)} />
+          <button className="ghost panel-toggle" aria-pressed={panelOpen} onClick={() => setPanelOpen(!panelOpen)} title="Chat, evidence, data and tasks"><span style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}><Icon name="panel" /><span className="label">{panelOpen ? 'Hide panel' : 'Show panel'}</span></span></button>
           <button className="primary" onClick={() => setExporting(true)} disabled={!store.deck.deck.slides[0]?.elements.length}><span style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}><Icon name="export" />Export</span></button>
         </div>
       </header>
@@ -265,6 +283,7 @@ function Workspace({ store }: { store: Store }) {
             <div className="thumb"><div className="thumb-canvas" style={{ transform: `scale(${136 / t.widthPx})` }}><SlideCanvas slide={t} selectedIds={[]} images={images} zoom={1} onSelect={() => {}} onEditText={() => {}} onTransform={() => {}} onEditTableCell={() => {}} onContextMenu={() => {}} onTableColResize={() => {}} /></div></div>
           </div>))}</aside>
         <section className="stage" ref={stageRef}>
+          {empty && <div className="stage-empty" data-stage-empty>{hasPlans ? <>This project has no pages in the editor yet. Use <b>Choose page designs</b> at the top to pick a version of each page; they then appear here, ready to edit.</> : canDraft ? <>No pages yet. <b>Draft deck from evidence</b> makes a first draft from this project’s data.</> : <>No pages yet. Ask in <b>Chat</b> for a slide, or add data first.</>}</div>}
           {notice && <div className="notice" role="status">{notice}</div>}
           <div className="sheet" style={{ width: fit, height: (fit * 9) / 16 }}>
             <SlideCanvas slide={slide} selectedIds={sourceIdsFor(slide, store.selection)} images={images} zoom={1}

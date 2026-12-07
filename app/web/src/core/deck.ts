@@ -8,11 +8,23 @@ export interface Found { el: any; index: number; group?: any }
 export const slideList = (deck: OpenedPptx) => deck.deck.slides.map((s, index) => ({ id: slideDurableId(s), index }))
 export const slideIndex = (deck: OpenedPptx, id: string) => deck.deck.slides.findIndex((s) => slideDurableId(s) === id)
 
+// A group child's durable id is read from the group's saved XML with a regular expression. Charts and maps are groups of
+// hundreds of shapes, and every lookup walks every child, so without this memo one click cost seconds (December 2026).
+// It is kept per child and dropped when the group's XML or the child's own id changes.
+const childIds = new WeakMap<object, { xml: unknown; nv: unknown; id: string | null }>()
+function childId(group: any, child: any): string | null {
+  const xml = group?.anchor?.originalXml, nv = child?.nvId, hit = childIds.get(child)
+  if (hit && hit.xml === xml && hit.nv === nv) return hit.id
+  const id = groupChildDurableId(group, child)
+  childIds.set(child, { xml, nv, id })
+  return id
+}
+
 export function* walk(deck: OpenedPptx): Generator<Found & { durable: string | null }> {
   for (const [index, s] of deck.deck.slides.entries())
     for (const el of (s as any).elements) {
       yield { el, index, durable: elementDurableId(el) }
-      if (el.type === 'group') for (const c of el.children ?? []) yield { el: c, index, group: el, durable: groupChildDurableId(el, c) }
+      if (el.type === 'group') for (const c of el.children ?? []) yield { el: c, index, group: el, durable: childId(el, c) }
     }
 }
 
