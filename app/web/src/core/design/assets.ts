@@ -91,6 +91,7 @@ export function assetKeys(objects: any[], geoOf: (ds: string) => string | undefi
     if (o.step?.icon) out.add(`icon:${o.step.icon}`)
     if (o.step?.art) out.add(o.step.art)
     if (o.spoke?.icon) out.add(`icon:${o.spoke.icon}`)
+    for (const k of Object.values(o.draw?.icons ?? {})) out.add(`icon:${k}`)
     if (o.draw?.flags) for (const ds of [...(o.request?.datasets ?? []), ...vizDs(o.viz)]) { const g = geoOf(ds); if (g) out.add(`flag:${g.toLowerCase()}`) }
   }
   return [...out]

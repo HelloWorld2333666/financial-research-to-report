@@ -414,7 +414,7 @@ export function composeLayout(d: SlideDesign, m: FontMetricsProvider): ComposedL
     let y = header(M, top0 + (split ? 30 : 0), headW, split ? 5 : fullPanel ? 3 : 2, split || fullPanel ? headW : cols(10)) + 14
     if (L.frame.titleRule !== false && !split) rule('title-rule', { x: M, y, w: W - 2 * M, h: 0.75 }, (L.color.rule ?? L.color.ink))
     const titleEnd = y
-    const y0 = split ? top0 + 30 : y + (L.frame.titleRule !== false ? 22 : 26), bottom = Math.min(footTop - 12, fullPanel && source ? H - 18 - height(textOf(source), L.type.footnote, panelX - 24 - M) - 22 : Infinity)
+    const y0s = split ? top0 + 30 : y + (L.frame.titleRule !== false ? 22 : 26), bottom = Math.min(footTop - 12, fullPanel && source ? H - 18 - height(textOf(source), L.type.footnote, panelX - 24 - M) - 22 : Infinity)
     if (split && source) { // the source line sits under the content, beside the field
       const sx = fieldW + 40, sw = W - M - sx, h = height(textOf(source), L.type.footnote, sw)
       boxes[source.id] = { x: sx, y: H - 18 - h, w: sw, h }
@@ -429,6 +429,24 @@ export function composeLayout(d: SlideDesign, m: FontMetricsProvider): ComposedL
     const cardN = Math.max(0, ...d.objects.map((o) => ((o as any).card ?? -1) + 1)), cardCols = stackViz?.viz.view.transform === 'buckets' ? rampColors(L, cardN) : partColors(L, cardN)
     const isCard = (o: DesignObject | undefined) => o?.kind === 'text' && typeof (o as any).card === 'number'
     const cardTextH = (o: DesignObject, w: number) => { const it = itemsOf(o as any)[0]!; return height(it.lead ?? '', L.type.exhibit, w) + height(it.text, L.type.lead, w) }
+    let y0 = y0s
+    // chevron banners (u15): each column opens with its title on a deep arrow-shaped band, the first pointing into the next,
+    // the later ones notched to receive it; for a before/after or two-view comparison. The banner is the column's first
+    // exhibit text, set white and bold; the column's content starts under the tallest banner
+    if (P.banners && !split && columns.length > 1) {
+      const cpB = chartPalette(L), tip = 18
+      let bx = M
+      const bs = columns.map((col) => { const w = cols(col.span), x0 = bx; bx += w + G; const o = col.slots.flatMap((sl) => d.objects.filter((q) => (q as any).slot === sl)).find((q) => q.kind === 'text' && q.role === 'exhibit') as any; return { x0, w, o } })
+      const tw = (b: typeof bs[number], i: number) => b.w + (i < bs.length - 1 ? G - 4 : 0) - (i ? tip + 14 : 0) - tip - 18
+      const bh = Math.max(44, ...bs.map((b, i) => b.o ? height(textOf(b.o), { ...L.type.exhibit, bold: true }, tw(b, i)) + 20 : 0))
+      bs.forEach((b, i) => {
+        const x0 = b.x0, x1 = b.x0 + b.w + (i < bs.length - 1 ? G - 4 : 0), yb = y0
+        const pts: [number, number][] = [[x0, yb], [x1 - tip, yb], [x1, yb + bh / 2], [x1 - tip, yb + bh], [x0, yb + bh], ...(i ? [[x0 + tip, yb + bh / 2] as [number, number]] : []), [x0, yb]]
+        decor.push({ id: `banner-${i}`, kind: 'graphic', box: { x: x0, y: yb, w: x1 - x0, h: bh }, name: `frr-banner ${i}`, marks: [{ kind: 'path', name: `frr-banner ${i}`, paths: [pts], box: { x: x0, y: yb, w: x1 - x0, h: bh }, stroke: cpB.dark, width: 0.01, fill: cpB.dark, closed: true } as any] })
+        if (b.o) { const th = height(textOf(b.o), { ...L.type.exhibit, bold: true }, tw(b, i)); setText(b.o, 'exhibit', x0 + (i ? tip + 14 : 16), yb + (bh - th) / 2, tw(b, i)); b.o.tone = 'onDark'; b.o.__banner = true }
+      })
+      y0 += bh + 18
+    }
     for (const col of columns) {
       const w = cols(col.span), last = col === columns[columns.length - 1], first = col === columns[0]
       // in a split layout the content columns sit right of the field
@@ -484,7 +502,7 @@ export function composeLayout(d: SlideDesign, m: FontMetricsProvider): ComposedL
       const seq = col.slots.flatMap((sl) => d.objects.filter((o) => (o as any).slot === sl))
       seq.forEach((o, i) => {
         const n = seq[i + 1]
-        if (o.kind !== 'text' || o.role !== 'exhibit' || n?.kind !== 'text' || n.role !== 'unit' || (o as any).mark) return
+        if (o.kind !== 'text' || o.role !== 'exhibit' || n?.kind !== 'text' || n.role !== 'unit' || (o as any).mark || (o as any).__banner) return
         const t = L.type.exhibit, whole = `${textOf(o)}, ${textOf(n)}`
         if (m.measure(whole, { fontFamily: t.font, fontSizePx: px(t.pt), bold: true, italic: false }) + 8 <= ow) { (o as any).__unit = textOf(n); (n as any).__inlined = true; boxes[n.id] = { x: 0, y: 0, w: 0, h: 0 } }
       })
@@ -494,7 +512,7 @@ export function composeLayout(d: SlideDesign, m: FontMetricsProvider): ComposedL
         if (so.some(isMatrix) || so.some((o) => !!(o as any).node)) { items.push({ o: so, h: 0, fill: true, slot: sl }); continue }
         if (so.every((o) => o.kind === 'shape' && (o as any).role === 'asset')) { items.push({ o: so, h: 0, fill: true, slot: sl }); continue }
         for (const o of so) {
-          if ((o as any).__inlined) continue
+          if ((o as any).__inlined || (o as any).__banner) continue
           const mw = ow - (markOf(o) ? MARK : 0)
           if (o.kind === 'viz' || o.kind === 'map' || (o.kind === 'image' && o.role === 'photo')) items.push({ o: [o], h: 0, fill: true, slot: sl })
           else if (o.kind === 'image') items.push({ o: [o], h: o.role === 'logo' ? 64 : 34, fill: false, slot: sl })
@@ -948,6 +966,37 @@ export function composeLayout(d: SlideDesign, m: FontMetricsProvider): ComposedL
         if (yy > footTop) notes.push('the texts of the scene do not fit: use fewer words')
       })
     }
+  } else if (k === 'petals') {
+    // a petal radial (five-petal template): three to six petals around a small centre ring, each a soft-tinted band with a
+    // heavy coloured edge along its inner arc, its icon, title and text set inside it; parts of one subject, words only
+    const y0 = header(M, top0, W - 2 * M, 2) + 14, cp = chartPalette(L), steps = [...new Set(d.objects.map((o) => (o as any).step?.k).filter((x): x is number => typeof x === 'number'))].sort((a, b) => a - b).slice(0, 6), n = Math.max(3, steps.length)
+    const cx = W / 2, cy = (y0 + footTop - 8) / 2, R = Math.min((footTop - 8 - y0) / 2, 300), r0 = R * 0.3, gapA = 0.035, sx = Math.min(1.12, (W / 2 - M) / R) // a near-round flower; a flat ellipse reads as a pie
+    const ptAt = (r: number, a: number) => [cx + r * sx * Math.cos(a), cy + r * Math.sin(a)] as [number, number]
+    const ring0 = Array.from({ length: 73 }, (_, j) => ptAt(r0 * 0.78, (2 * Math.PI * j) / 72))
+    decor.push({ id: 'petal-core', kind: 'graphic', box: { x: cx - r0 * sx, y: cy - r0, w: 2 * r0 * sx, h: 2 * r0 }, name: 'frr-petal core', marks: [{ kind: 'path', name: 'frr-petal core', paths: [ring0], box: { x: cx - r0 * sx, y: cy - r0, w: 2 * r0 * sx, h: 2 * r0 }, stroke: L.color.muted, width: 2, dash: true } as any] })
+    const core = one((o) => o.kind === 'text' && o.role === 'exhibit' && !(o as any).step)
+    if (core) { (core as any).__center = true; (core as any).__color = cp.focus; const cw0 = r0 * sx * 1.3, h = height(textOf(core), L.type.exhibit, cw0); setText(core, 'exhibit', cx - cw0 / 2, cy - h / 2, cw0) }
+    const pal = [cp.focus, cp.dark, cp.accent, cp.dark, cp.focus, cp.accent]
+    steps.forEach((sk, i) => {
+      const am = -Math.PI / 2 + (2 * Math.PI * i) / n, a0 = am - Math.PI / n + gapA, a1 = am + Math.PI / n - gapA, col = pal[i % pal.length]!
+      const arc = (r: number, from: number, to: number) => Array.from({ length: 25 }, (_, j) => ptAt(r, from + ((to - from) * j) / 24))
+      const shape = [...arc(r0, a0, a1), ...arc(R, a1, a0)]; shape.push(shape[0]!)
+      const xs = shape.map((q) => q[0]), ys = shape.map((q) => q[1]), b = { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) }
+      decor.push({ id: `petal-${sk}`, kind: 'graphic', box: b, name: `frr-petal ${sk}`, marks: [{ kind: 'path', name: `frr-petal ${sk}`, paths: [shape], box: b, stroke: tintHex(col, i % 2 ? 0.9 : 0.82), width: 0.01, fill: tintHex(col, i % 2 ? 0.9 : 0.82), closed: true } as any] })
+      const side = (a: number) => Array.from({ length: 6 }, (_, j) => ptAt(r0 + 3 + (R - r0) * 0.45 * (j / 5), a)), edge = arc(r0 + 4, a0 + 0.02, a1 - 0.02), eb = { x: Math.min(...edge.map((q) => q[0])), y: Math.min(...edge.map((q) => q[1])), w: Math.max(...edge.map((q) => q[0])) - Math.min(...edge.map((q) => q[0])) + 1, h: Math.max(...edge.map((q) => q[1])) - Math.min(...edge.map((q) => q[1])) + 1 }
+      decor.push({ id: `petal-edge-${sk}`, kind: 'graphic', box: eb, name: `frr-petal edge ${sk}`, marks: [{ kind: 'path', name: `frr-petal edge ${sk}`, paths: [edge], box: eb, stroke: col, width: 8 } as any] })
+      // the text block: centred on the petal's middle radius, as wide as the petal's chord there
+      const rm = (r0 + R) / 2 + R * 0.04, [mx, my] = ptAt(rm, am), tw = Math.min(260, 2 * rm * Math.sin(Math.min(Math.PI / n - gapA, 1.1)) * sx * 0.8)
+      const objs = d.objects.filter((o) => (o as any).step?.k === sk), ic = (objs.find((o) => (o as any).step?.icon) as any)?.step.icon
+      const head = objs.find((o) => o.kind === 'text' && o.role === 'exhibit'), rest = objs.filter((o) => o !== head && o.kind === 'text')
+      const hh = (head ? height(textOf(head as any), L.type.exhibit, tw) + 4 : 0) + rest.reduce((a, o) => a + height(textOf(o as any), L.type.body, tw) + 3, 0) + (ic ? 40 : 0)
+      let ty = my - hh / 2
+      if (ic) { icon(`petal-ic-${sk}`, `icon:${ic}`, { x: mx - 16, y: ty, w: 32, h: 32 }, col); ty += 40 }
+      if (head) { (head as any).__center = true; ty = setText(head, 'exhibit', mx - tw / 2, ty, tw) + 4 }
+      for (const o of rest) { (o as any).__center = true; ty = setText(o, 'body', mx - tw / 2, ty, tw) + 3 }
+      if (hh > (R - r0) * 0.95) notes.push(`petal ${sk}: its words do not fit the petal; shorten them`)
+    })
+    if (steps.length < 3) notes.push('a petal radial needs three to six steps')
   } else if (k === 'hexes') {
     // a honeycomb: a coloured centre cell with the subject, up to six cells around it with an icon in a white disc, each text
     // beside the comb under a thin rule joined to its cell by a bent leader

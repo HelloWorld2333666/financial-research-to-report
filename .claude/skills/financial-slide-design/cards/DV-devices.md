@@ -32,6 +32,8 @@ should normally use:
 | **Numbered columns** | `kind: numbered`; `exhibit` + `body` per `step`; `params: {rows: true}` gives full-width rows that fill the page (prefer it for short texts) | three to five parallel points |
 | **Winding path, actor network, dark numbered list** | `kind: path`, `network`, `levers` (see `PG-pages.md`) | a four-step story; who does what to whom; three to six questions or levers |
 | **Caveat tag** | any composition with a title: `params: {tag: "Illustrative"}` (words only) | concepts and partial lists |
+| **Petal radial** | `composition: {kind: petals}`; a centre `exhibit` text without step; per petal an `exhibit` + `body` with `step: {k, icon}` (three to six) | parts of one subject described in words |
+| **Chevron banners** | `columns` with `params: {banners: true}`: each column's first `exhibit` text sits on a deep arrow band | before and after, or two views of one question side by side |
 | **Process timeline** | `composition: {kind: process}`; per step an `exhibit` text and a `body` text with `step: {k, icon}` (icon on one of them) | method, workflow, roadmap with three to six steps |
 
 ## Panels and annotation
@@ -54,6 +56,11 @@ should normally use:
 | **Nested circles** | two-period `dumbbell` + `draw: {form: nested}` | growth between two dates, with the ratio |
 | **Stacked area** | stacked or 100% `column` over time + `draw: {form: area}` | how the parts of a whole shift over time |
 | **Then-and-now scatter** | two-period `dumbbell` + `draw: {form: quadrant}` | who rose and who fell, against the line of no change |
+| **Down arrows** | one-series `bar` (often maturity buckets) + `draw: {form: downArrows}`; several on one page share a scale with `draw.max` | three to six values that clearly differ; near-equal values read better as plain bars |
+| **Icons in bars** | one-series `bar` + `draw: {form: iconBars, icons: {"<category>": "ph-…"}}` | eight to twenty categories a reader finds faster by picture (spending functions, sectors) |
+| **Dot timeline** | `line` over years + `draw: {form: dotRows, threshold, below?, groups?}`; the request may need `accept: [many_lines]` | how often and how widely a line was crossed, year by year |
+| **Row stripes** | ranking `bar` + `draw: {groups: {"<name>": "<group>"}}`: a coloured stripe and key per group | a ranking whose rows belong to groups the claim is about |
+| **Radar with icon discs** | `radar` + `draw: {icons: {"<axis>": "ph-…"}}` | profiles whose axes are concrete things; avoid when one axis dwarfs the rest |
 | **Donut with centre figure** | `doughnut` + `emphasis` | one focus share of a whole |
 
 ## Maps and icons
@@ -75,8 +82,5 @@ should normally use:
 `LM-learning.md` lists the faults still open on the scatter, numbered columns, contents, pyramid and tree pages.
 
 **Not yet built:**
-- down-arrow survey shares;
-- mini-sketch scenario grid;
-- chevron header banners;
-- icons on bars;
-- row-coloured survey bars.
+- mini-sketch scenario grid (needs survey shares per scenario);
+- quote panel with a quote-mark disc (needs a real, sourced quote).

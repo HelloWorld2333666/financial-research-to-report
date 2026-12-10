@@ -106,7 +106,8 @@ it here, never into that page.
 - **Every figure from evidence;** words only on maps, diagrams, conceptual curves and roadmaps.
 
 **Not built yet (seen in references):**
-- petal radials;
-- icons inside bars;
 - an infinity loop joining three pillars;
 - icon rings around a central question.
+
+Built in batches 5 and 6 (10 December 2026): petal radials (`petals`), icons inside bars (`iconBars`), chevron banners,
+down arrows (`downArrows`), dot timelines (`dotRows`), row stripes and icon discs on radars; see `DV-devices.md`.
