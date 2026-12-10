@@ -49,6 +49,15 @@ MEASURES = {
 for _i, (_k, _code, _label) in enumerate(MATURITY):
     MEASURES[_k] = {"kind": "debt_by_maturity", "of": "GDP", "signed": False, "additive_parts_of": "{geo}.debt_by_maturity", "scale": "interval",
                     "bucket": {"order": _i, "label": _label}}
+# Government spending by function (COFOG, gov_10a_exp): the ten divisions are parts of ONE country's total spending
+COFOG = [("exp_gf01", "GF01", "General public services"), ("exp_gf02", "GF02", "Defence"), ("exp_gf03", "GF03", "Public order and safety"),
+         ("exp_gf04", "GF04", "Economic affairs"), ("exp_gf05", "GF05", "Environmental protection"), ("exp_gf06", "GF06", "Housing and community"),
+         ("exp_gf07", "GF07", "Health"), ("exp_gf08", "GF08", "Recreation and culture"), ("exp_gf09", "GF09", "Education"), ("exp_gf10", "GF10", "Social protection")]
+for _i, (_k, _code, _label) in enumerate(COFOG):
+    METRICS[_k] = ("gov_10a_exp", {"sector": "S13", "na_item": "TE", "unit": "PC_GDP", "cofog99": _code}, f"Government spending on {_label.lower()}", "% of GDP")
+    MEASURES[_k] = {"kind": "spending_by_function", "of": "GDP", "signed": False, "additive_parts_of": "{geo}.spending_by_function", "scale": "interval",
+                    "bucket": {"order": _i, "label": _label}}
+GROUPS["spending"] = [k for k, *_ in COFOG]
 MEASURES["rmd_total"] = {"kind": "debt_by_maturity_total", "of": "GDP", "signed": False, "additive_parts_of": None, "scale": "interval"}
 
 

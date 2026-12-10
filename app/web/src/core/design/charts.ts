@@ -9,6 +9,7 @@ import type { Projected, VizSpec } from '../viz'
 import type { ElementStyle, Project } from '../types'
 import { deepOf, isAmber, languageOf, vividAt, type Language } from './language'
 import { NOTCHES } from '../ratings'
+import { iconMarks } from './assets'
 
 /** Families the design engine draws itself; anything else stays a native chart or a standard composite. */
 // (a column chart is not redrawn as a line: that would override the user's choice of encoding)
@@ -155,13 +156,15 @@ const tint = (h: string, t: number) => '#' + [1, 3, 5].map((i) => Math.round(par
 function rankBar(g: G): Mark[] {
   const { pr, p, W, H, L, style } = g, out: Mark[] = [], s = pr.series[0]!, n = pr.categories.length
   const focusName = style.emphasis ? p.datasets[style.emphasis]?.entity : undefined
-  const flagW = style.flags ? 30 : 0, np = 12, vp = L.type.dataLabel.pt, pad = style.panel ? 18 : 0, rankW = style.ranks ? 30 : 0
+  const flagW = style.flags ? 30 : 0, np = 12, vp = L.type.dataLabel.pt, pad = style.panel ? 18 : (style as any).groups ? 12 : 0, rankW = style.ranks ? 30 : 0
   if (style.panel) out.push(rect('frr-panel', { x: 0, y: 0, w: W, h: H }, L.color.surface))
   const nameW = pad + rankW + flagW + Math.max(...pr.categories.map((c) => lw(c, np, c === focusName))) + 18
   const vals = s.values.map((v, i) => (v == null ? 'n/a' : `${fmt(p, v, s.cells[i]!)}${unitShort(pr.unit)}`))
   const valW = Math.max(...vals.map((v) => lw(v, vp, true))) + 14
   const neg = s.values.some((v) => v != null && v < 0), pos = s.values.some((v) => v != null && v > 0)
-  const top = 6 + pad, bot = H - 6 - pad, rowH = (bot - top) / n, barH = rowH * L.chart.barHeight
+  // row stripes by group (survey bars): a colour key over the rows says what each stripe means
+  const gr = (style as any).groups as Record<string, string> | undefined, keyH = gr ? keyRow(out, L, W, [...new Set(Object.values(gr))].map((q) => [q, groupCol(L, gr, q)] as [string, string])) : 0
+  const top = 6 + pad + keyH, bot = H - 6 - pad, rowH = (bot - top) / n, barH = rowH * L.chart.barHeight
   const x0 = nameW + (neg ? valW : 0), x1 = W - pad - (pos ? valW : 4)
   const d = domain(s.values, true, 0.02), sx = scale(d[0], d[1], x0, x1), z = sx(0)
   pr.categories.forEach((c, i) => {
@@ -169,6 +172,8 @@ function rankBar(g: G): Mark[] {
     if (isF) out.push(rect('frr-band focus', { x: pad ? pad / 2 : 0, y: top + rowH * i + 1, w: W - pad, h: rowH - 2 }, style.panel ? L.color.surfaceDeep : L.color.surface))
     if (rankW) out.push(text(`frr-rank ${i}`, { x: pad, y: yc - 9, w: rankW - 6, h: 18 }, String(i + 1), np, isF ? L.color.navy : L.color.muted, { align: 'l', bold: isF, font: L.type.dataLabel.font }))
     const fl = style.flags ? flag(out, p, c, pad + rankW, yc - 7, 21, 14) : false
+    const grp = (style as any).groups?.[c]
+    if (grp) out.push(rect(`frr-stripe ${i}`, { x: 0, y: top + rowH * i + rowH * 0.1, w: 6, h: rowH * 0.8 }, groupCol(L, (style as any).groups, grp)))
     out.push(text(`frr-cat ${i}`, { x: pad + rankW + (fl ? flagW : 0), y: yc - 9, w: nameW - 12 - pad - rankW - (fl ? flagW : 0), h: 18 }, c, np, isF ? L.color.navy : L.color.ink, { align: fl ? 'l' : 'r', bold: isF, font: L.type.body.font }))
     if (v == null) { out.push(axisText(g, `frr-gap ${i}`, { x: x0, y: yc - 7, w: 80, h: 14 }, 'no value')); return }
     const a = Math.min(z, sx(v)), b = Math.max(z, sx(v))
@@ -1144,9 +1149,13 @@ function radarChart(g: G): Mark[] {
   for (let k = 0; k < m; k++) out.push(path(`frr-spoke ${k}`, [[[cx, cy], pt(k, max)]], dark ? '#6C7782' : '#B7BDC4', 0.75))
   for (const i of order) { const q = sh[i]; if (!q) continue; const poly = q.map((v, k) => pt(k, v)); out.push({ ...path(`frr-shape ${i}`, [[...poly, poly[0]!]], colOf(i), 3), closed: false } as Mark) }
   for (const i of order) sh[i]?.forEach((v, k) => { const val = pr.series[k]!.values[i]!, q = pt(k, v); out.push(dot(markName(k, i, val), q[0], q[1], 5.5, colOf(i), `${pr.categories[i]}, ${pr.series[k]!.name}: ${fmt(p, val, pr.series[k]!.cells[i]!)}${unitShort(pr.unit)}`)) })
-  for (let q = 1; q <= rings; q++) out.push(text(`frr-tick ${q}`, { x: cx + 4, y: cy - (R * q) / rings + 1, w: 40, h: 14 }, `${Math.round((max * q) / rings)}%`, K.small - 1, L.color.muted, { font: L.type.axis.font }))
+  for (let q = 1; q <= rings - (hasIcTicks(style, pr) ? 1 : 0); q++) out.push(text(`frr-tick ${q}`, { x: cx + 4, y: cy - (R * q) / rings + 1, w: 40, h: 14 }, `${Math.round((max * q) / rings)}%`, K.small - 1, L.color.muted, { font: L.type.axis.font }))
+  // icon discs on the outer ring at each axis (capability ring): one per axis named in draw.icons, the label pushed past it
+  const icons = (style as any).icons ?? {}, dr = Math.min(20, R * 0.13), hasIc = pr.series.some((q) => icons[q.name])
+  if (hasIc) pr.series.forEach((q, k) => { const key = icons[q.name]; if (!key) return; const [x, y] = pt(k, max); out.push({ name: `frr-icdisc ${k}`, kind: 'ellipse', box: { x: x - dr, y: y - dr, w: 2 * dr, h: 2 * dr }, fill: dark ? '#FFFFFF' : c.dark, stroke: dark ? c.dark : '#FFFFFF', strokeW: 2 } as Mark); const mk = iconMarks(`icon:${key}`, { x: x - dr * 0.58, y: y - dr * 0.58, w: dr * 1.16, h: dr * 1.16 }, dark ? c.dark : '#FFFFFF'); if (mk) out.push(...mk) })
+  const off = hasIc ? dr + 10 : 14
   pr.series.forEach((s, k) => {
-    const a = (2 * Math.PI * k) / m - Math.PI / 2, ex = cx + (R + 14) * Math.cos(a), ey = cy + (R + 14) * Math.sin(a), side = Math.abs(Math.cos(a)) < 0.25 ? 'ctr' : Math.cos(a) > 0 ? 'l' : 'r', bx = side === 'ctr' ? ex - labW / 2 : side === 'l' ? ex : ex - labW, up = Math.sin(a) < -0.6, by = up ? ey - 36 : Math.sin(a) > 0.6 ? ey : ey - 18
+    const a = (2 * Math.PI * k) / m - Math.PI / 2, ex = cx + (R + off) * Math.cos(a), ey = cy + (R + off) * Math.sin(a), side = Math.abs(Math.cos(a)) < 0.25 ? 'ctr' : Math.cos(a) > 0 ? 'l' : 'r', bx = side === 'ctr' ? ex - labW / 2 : side === 'l' ? ex : ex - labW, up = Math.sin(a) < -0.6, by = up ? ey - 36 : Math.sin(a) > 0.6 ? ey : ey - 18
     out.push(text(`frr-cat ${k}`, { x: bx, y: by, w: labW, h: 18 }, capit(s.name), K.cat, L.color.ink, { align: side, bold: true, font: L.type.body.font }))
     out.push(text(`frr-label ${k}`, { x: bx, y: by + 18, w: labW, h: 18 }, [...order].reverse().map((i) => (sh[i] ? `${Math.round(sh[i]![k]!)}%` : 'n/a')).join('  |  '), K.val, L.color.ink, { align: side, font: L.type.dataLabel.font }))
   })
@@ -1406,6 +1415,88 @@ function squaresChart(g: G): Mark[] {
   return out
 }
 
+/** Down arrows hanging from one rule (survey shares): the answer above the rule, a slim arrow whose length follows the value
+ *  (one scale for every arrow on the page: \`draw.max\`), the figure large in serif beside its tip. Three to six answers; the
+ *  key one in the focus colour, the rest in a quiet structure tint so the eye goes to it. */
+function downArrows(g: G): Mark[] {
+  const { pr, p, W, H, L } = g, out: Mark[] = [], s = pr.series[0]!, n = pr.categories.length, c = chartPalette(L), fe = focusEntity(g)
+  if (n < 2 || n > 7 || s.values.some((v) => v == null || v < 0)) return rankBar({ ...g, style: { ...g.style, form: undefined } as any })
+  const vals = s.values.map((v) => v!), mx = Math.max((g.style as any).max ?? 0, ...vals, 1e-9), top = vals.indexOf(Math.max(...vals)), cw = W / n
+  const catL = Math.min(4, linesNeeded(pr.categories, K.cat + 1, cw - 14)), ruleY = catL * PX(K.cat + 1) * 1.3 + 12
+  const longest = Math.max(...vals.map((v, i) => `${fmt(p, v, s.cells[i]!)}${unitShort(pr.unit)}`.length)), big = Math.min(40, Math.max(16, (cw - 16) / (longest * 0.62) * 0.75)), figH = PX(big) * 1.2, room = (H - ruleY - figH - 10) * 0.9, shaft = Math.min(40, cw * 0.26), head = Math.min(cw * 0.6, shaft * 2.1), headH = head * 0.5
+  const dark = (L as any).dark, quiet = dark ? '#FFFFFF' : tint(c.dark, 0.78)
+  out.push(path('frr-rule', [[[0, ruleY], [W, ruleY]]], dark ? '#FFFFFF' : L.color.ink, 1.5))
+  pr.categories.forEach((cat, i) => {
+    const v = vals[i]!, x0 = cw * i + 7, ax = cw * i + cw / 2, len = headH + 8 + (room - headH - 8) * (v / mx), isF = fe ? cat === fe : i === top, col = isF ? c.focus : quiet
+    textLines(out, `frr-cat ${i}`, { x: x0, y: 4, w: cw - 14 }, cat, K.cat + 1, L.color.ink, { align: 'ctr', bold: isF, font: L.type.body.font })
+    const y1 = ruleY + 6 + len, ys = y1 - headH, yt = ruleY + 6
+    const pts: [number, number][] = [[ax - shaft / 2, yt], [ax + shaft / 2, yt], [ax + shaft / 2, ys], [ax + head / 2, ys], [ax, y1], [ax - head / 2, ys], [ax - shaft / 2, ys], [ax - shaft / 2, yt]]
+    const t = `${fmt(p, v, s.cells[i]!)}${unitShort(pr.unit)}`
+    out.push({ ...path(markName(0, i, v), [pts], col, 0.01, false, `${cat}: ${t}`), fill: col, closed: true } as Mark)
+    // the figure sits under the tip, centred on the arrow (the reference); room for it is kept below the longest arrow
+    out.push(text(`frr-label 0 ${i}`, { x: ax - cw / 2 + 2, y: y1 + 2, w: cw - 4, h: figH }, t, big, isF ? c.focus : L.color.ink, { align: 'ctr', bold: isF, font: serif(L) }))
+  })
+  return out
+}
+
+/** Columns with an icon inside each (icons in columns): one bar per category, largest first, rounded at the top, its icon
+ *  in the head of the bar, its value above, its name under the baseline between thin dividers. For eight to twenty
+ *  categories a reader finds faster by picture; icons from \`draw.icons\` by category name. Bars are a pale structure tint
+ *  with dark icons; the focus (or the largest) is solid with a white icon. */
+function iconBars(g: G): Mark[] {
+  const { pr, p, W, H, L, style } = g, out: Mark[] = [], s = pr.series[0]!, c = chartPalette(L), fe = focusEntity(g), icons = (style as any).icons ?? {}
+  if (s.values.some((v) => v == null || v < 0)) return rankBar({ ...g, style: { ...g.style, form: undefined } as any })
+  const order = pr.categories.map((_, i) => i).sort((a, b) => s.values[b]! - s.values[a]!), n = order.length, cw = W / n
+  const catL = Math.min(4, linesNeeded(pr.categories, K.cat - 1, cw - 6)), base = H - catL * PX(K.cat - 1) * 1.25 - 14, valH = PX(K.val) * 1.3
+  const mx = Math.max(...s.values.map((v) => v!), 1e-9), bw = Math.min(cw * 0.7, 70), ic = Math.min(bw * 0.6, 36), r = Math.min(10, bw * 0.18)
+  const dark = (L as any).dark, pale = dark ? '#FFFFFF' : tint(c.dark, 0.86), icPale = c.dark
+  order.forEach((i, j) => {
+    const cat = pr.categories[i]!, v = s.values[i]!, h = Math.max(ic + 22, (base - valH - 6) * (v / mx)), x = cw * j + (cw - bw) / 2, isF = fe ? cat === fe : j === 0, col = isF ? c.focus : pale
+    const t = `${fmt(p, v, s.cells[i]!)}${unitShort(pr.unit)}`, y = base - h
+    const arc = (cx: number, cy: number, a0: number, a1: number) => Array.from({ length: 7 }, (_, q) => [cx + r * Math.cos(a0 + ((a1 - a0) * q) / 6), cy + r * Math.sin(a0 + ((a1 - a0) * q) / 6)] as [number, number])
+    const shape: [number, number][] = [[x, base], ...arc(x + r, y + r, Math.PI, 1.5 * Math.PI), ...arc(x + bw - r, y + r, 1.5 * Math.PI, 2 * Math.PI), [x + bw, base], [x, base]]
+    out.push({ ...path(markName(0, i, v), [shape], col, 0.01, false, `${cat}: ${t}`), fill: col, closed: true } as Mark)
+    out.push(text(`frr-label 0 ${i}`, { x: cw * j, y: y - valH - 2, w: cw, h: valH }, t, K.val, isF ? c.focus : L.color.ink, { align: 'ctr', bold: true, font: L.type.dataLabel.font }))
+    const key = icons[cat], mk = key ? iconMarks(`icon:${key}`, { x: x + (bw - ic) / 2, y: y + 10, w: ic, h: ic }, isF ? '#FFFFFF' : icPale) : null
+    if (mk) out.push(...mk)
+    textLines(out, `frr-cat ${i}`, { x: cw * j + 2, y: base + 8, w: cw - 4 }, cat, K.cat - 1, L.color.ink, { align: 'ctr', bold: isF, font: L.type.body.font })
+    if (j) out.push(path(`frr-divider ${j}`, [[[cw * j, base + 4], [cw * j, H - 2]]], L.color.hair, 0.75))
+  })
+  out.push(path('frr-baseline', [[[0, base], [W, base]]], L.color.ink, 1))
+  return out
+}
+
+const hasIcTicks = (style: any, pr: Projected) => pr.series.some((q) => style.icons?.[q.name])
+/** The colour of a group (row stripes, dot rows): groups take the deep shade, the focus and the accent in their first order. */
+function groupCol(L: Language, groups: Record<string, string>, g: string): string {
+  const c = chartPalette(L), names = [...new Set(Object.values(groups))]
+  return [tint(c.dark, 0.6), c.focus, c.accent, '#8A929C'][Math.max(0, names.indexOf(g)) % 4]!
+}
+
+/** A dot timeline (dot rows): one row per period, one dot per entity that crossed a line that period (\`draw.threshold\`,
+ *  \`draw.below\` for values under it), the entity's code inside its dot, the count at the row's end. Shows how often and how
+ *  widely a rule was broken, year by year; colours by \`draw.groups\` when given. */
+function dotRows(g: G): Mark[] {
+  const { pr, p, W, H, L, style } = g, out: Mark[] = [], c = chartPalette(L), th = (style as any).threshold as number | undefined, below = !!(style as any).below, groups = (style as any).groups as Record<string, string> | undefined
+  if (th == null) return line({ ...g, style: { ...style, form: undefined } as any })
+  const keyH = groups ? keyRow(out, L, W, [...new Set(Object.values(groups))].map((q) => [q, groupCol(L, groups, q)] as [string, string])) : 0
+  const rows = pr.categories.map((per, i) => ({ per, hit: pr.series.map((s, k) => ({ k, v: s.values[i] })).filter((q) => q.v != null && (below ? q.v < th : q.v > th)).sort((a, b) => (below ? a.v! - b.v! : b.v! - a.v!)) }))
+  const n = rows.length, perW = Math.max(...pr.categories.map((q) => lw(sayPeriod(q), K.cat))) + 14, top = keyH + 8, rowH = Math.min(40, (H - top - 4) / n), r = Math.min(13, rowH * 0.4)
+  const maxHit = Math.max(1, ...rows.map((q) => q.hit.length)), step = Math.min(2 * r + 8, (W - perW - 70) / maxHit)
+  rows.forEach((row, i) => {
+    const y = top + rowH * (i + 0.5)
+    out.push(text(`frr-cat ${i}`, { x: 0, y: y - 9, w: perW - 10, h: 18 }, sayPeriod(row.per), K.cat, L.color.ink, { align: 'r', font: L.type.body.font }))
+    out.push(path(`frr-row ${i}`, [[[perW, y], [W - 50, y]]], L.color.hair, 0.75))
+    row.hit.forEach((h, j) => {
+      const s = pr.series[h.k]!, ds = p.datasets[s.dataset as string] as any, code = String(ds?.geo ?? s.name.slice(0, 2)).toUpperCase(), col = groups?.[s.name] ? groupCol(L, groups, groups[s.name]!) : s.dataset === style.emphasis ? c.focus : c.dark, x = perW + 10 + r + j * step
+      out.push(dot(markName(h.k, i, h.v!), x, y, r, col, `${row.per}, ${s.name}: ${fmt(p, h.v!, s.cells[i]!)}${unitShort(pr.unit)}`))
+      if (r >= 9) out.push(text(`frr-code ${h.k} ${i}`, { x: x - r, y: y - 7, w: 2 * r, h: 14 }, code, K.small - 1, onFill(col, L), { align: 'ctr', bold: true, font: L.type.dataLabel.font }))
+    })
+    out.push(text(`frr-label ${i}`, { x: W - 46, y: y - 9, w: 46, h: 18 }, String(row.hit.length), K.val, L.color.ink, { align: 'r', bold: true, font: L.type.dataLabel.font }))
+  })
+  return out
+}
+
 /** Four proportional squares meeting at a thin cross (u10): areas to one scale, the value inside, the name outside. */
 function crossSquares(g: G): Mark[] {
   const { pr, p, W, H, L } = g, s = pr.series[0]!, c = chartPalette(L)
@@ -1519,13 +1610,13 @@ function quadrantChart(g: G): Mark[] {
   return out
 }
 
-const DRAW: Record<string, (g: G) => Mark[]> = { line, bar: (g) => (g.style.form === 'dueBars' && (g.spec.subtype === 'stacked' || g.spec.subtype === 'percent') ? dueBars(g) : g.style.form === 'radar' && g.spec.subtype === 'percent' ? radarChart(g) : g.style.form === 'staggered' && g.spec.subtype === 'percent' ? staggeredChart(g) : g.style.form === 'halfgauge' && g.spec.subtype === 'percent' ? halfGauges(g) : g.style.form === 'heatTable' && g.spec.subtype === 'percent' ? heatTable(g) : g.style.form === 'gauge' && g.spec.subtype === 'percent' ? gaugeChart(g) : g.spec.subtype === 'stacked' || g.spec.subtype === 'percent' ? stackedChart(g) : g.style.form === 'rings' ? ringsChart(g) : g.style.form === 'cross' ? crossSquares(g) : g.style.form === 'squares' ? squaresChart(g) : rankBar(g)), column: (g) => (g.style.form === 'panels' && g.spec.subtype === 'stacked' && g.pr.periods?.length === 2 ? stackedPanels(g) : g.style.form === 'panels' && !stacked(g.spec) ? panelsChart(g) : g.style.form === 'area' && stacked(g.spec) ? areaChart(g) : g.spec.subtype === 'stacked' || g.spec.subtype === 'percent' ? stackedChart(g) : groupedChart(g)), multiples: multiplesChart, yield_curve: yieldChart, heatmap: heatmapChart, waterfall, doughnut: (g) => (g.style.form === 'opened' ? openedColumn(g) : g.style.form === 'treemap' ? treemapChart(g) : doughnut(g)), slope: slopeChart, dot: (g) => dotChart(g, false), lollipop: (g) => dotChart(g, true), range: rangeChart, rating_timeline: ratingChart, dumbbell: (g) => (g.style.form === 'pairs' ? pairsChart(g) : g.style.form === 'barTable' ? barTable(g) : g.style.form === 'changeBars' ? changeBars(g) : g.style.form === 'arrows' ? arrowsChart(g) : g.style.form === 'quadrant' ? quadrantChart(g) : g.style.form === 'nested' ? nestedChart(g) : g.style.form === 'rankTable' ? rankTable(g) : g.style.form === 'delta' ? deltaColumns(g) : g.style.form === 'benchList' ? benchList(g) : dumbbell(g)) }
+const DRAW: Record<string, (g: G) => Mark[]> = { line: (g) => (g.style.form === 'dotRows' ? dotRows(g) : line(g)), bar: (g) => (g.style.form === 'downArrows' && !g.spec.subtype?.match(/stacked|percent/) ? downArrows(g) : g.style.form === 'iconBars' && !g.spec.subtype?.match(/stacked|percent/) ? iconBars(g) : g.style.form === 'dueBars' && (g.spec.subtype === 'stacked' || g.spec.subtype === 'percent') ? dueBars(g) : g.style.form === 'radar' && g.spec.subtype === 'percent' ? radarChart(g) : g.style.form === 'staggered' && g.spec.subtype === 'percent' ? staggeredChart(g) : g.style.form === 'halfgauge' && g.spec.subtype === 'percent' ? halfGauges(g) : g.style.form === 'heatTable' && g.spec.subtype === 'percent' ? heatTable(g) : g.style.form === 'gauge' && g.spec.subtype === 'percent' ? gaugeChart(g) : g.spec.subtype === 'stacked' || g.spec.subtype === 'percent' ? stackedChart(g) : g.style.form === 'rings' ? ringsChart(g) : g.style.form === 'cross' ? crossSquares(g) : g.style.form === 'squares' ? squaresChart(g) : rankBar(g)), column: (g) => (g.style.form === 'panels' && g.spec.subtype === 'stacked' && g.pr.periods?.length === 2 ? stackedPanels(g) : g.style.form === 'panels' && !stacked(g.spec) ? panelsChart(g) : g.style.form === 'area' && stacked(g.spec) ? areaChart(g) : g.spec.subtype === 'stacked' || g.spec.subtype === 'percent' ? stackedChart(g) : groupedChart(g)), multiples: multiplesChart, yield_curve: yieldChart, heatmap: heatmapChart, waterfall, doughnut: (g) => (g.style.form === 'opened' ? openedColumn(g) : g.style.form === 'treemap' ? treemapChart(g) : doughnut(g)), slope: slopeChart, dot: (g) => dotChart(g, false), lollipop: (g) => dotChart(g, true), range: rangeChart, rating_timeline: ratingChart, dumbbell: (g) => (g.style.form === 'pairs' ? pairsChart(g) : g.style.form === 'barTable' ? barTable(g) : g.style.form === 'changeBars' ? changeBars(g) : g.style.form === 'arrows' ? arrowsChart(g) : g.style.form === 'quadrant' ? quadrantChart(g) : g.style.form === 'nested' ? nestedChart(g) : g.style.form === 'rankTable' ? rankTable(g) : g.style.form === 'delta' ? deltaColumns(g) : g.style.form === 'benchList' ? benchList(g) : dumbbell(g)) }
 
 /** What each colour of a drawing's data marks means, read from the marks themselves: one entry per colour. Empty when there is
  *  one colour, or when the drawing already explains itself (its own key, or names set directly at the marks' ends). */
 export function colourKey(g: G, marks: Mark[]): [string, string][] {
   if (g.style.form === 'squares' && g.pr.categories.length <= 2) return [] // both names stand under their squares
-  if (g.style.mini || g.style.spark || g.style.form === 'cross' || g.style.form === 'heatTable' || marks.some((m) => /^frr-(key|series) /.test(m.name) || /^frr-(colhead|rowhead) /.test(m.name))) return []
+  if (g.style.mini || g.style.spark || g.style.form === 'cross' || g.style.form === 'heatTable' || g.style.form === 'downArrows' || g.style.form === 'iconBars' || g.style.form === 'dotRows' || marks.some((m) => /^frr-(key|series) /.test(m.name) || /^frr-(colhead|rowhead) /.test(m.name))) return []
   const by = new Map<string, { s: Set<number>; c: Set<number> }>()
   for (const m of marks) {
     const q = /^frr-mark (\d+) (\d+) /.exec(m.name)

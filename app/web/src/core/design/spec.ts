@@ -44,7 +44,7 @@ export type CompositionKind = 'rail' | 'statement' | 'wide' | 'bands' | 'lead_pa
   // icon discs and boxes around it
   | 'agendalist' | 'figures' | 'questions'
   // a honeycomb with texts on leaders; an inverted funnel with texts beside its bands; rising boxes along two named axes
-  | 'hexes' | 'funnel' | 'risers'
+  | 'hexes' | 'funnel' | 'risers' | 'petals'
   // a picture that is the argument: texts pinned by leaders to the parts of one large illustration
   | 'scene'
   // a quarter wheel (u14, u15): groups as the outer band, categories inside it, cells by ambition; a highlight greys the rest
@@ -91,6 +91,8 @@ export interface Composition {
     /** a caveat under the title, words only ("Illustrative", "Not exhaustive") */
     tag?: string
     curve?: 'rise-fall' | 'rise' | 'fall' | 'cycle'; periods?: string[]
+    /** columns: each column's first exhibit text on a deep chevron banner (u15), for a before/after or two-view comparison */
+    banners?: boolean
   }
   /** the recipe (recipes.json) this composition was built from, for the rationale and for retrieval feedback */
   recipe?: string
@@ -184,7 +186,7 @@ export interface ChartDraw {
   /** named phases over a time axis: serif titles with arrows spanning each phase (words only) */
   phases?: { from: string; to: string; label: string }[]
   /** Gate E: a two-period spec drawn as a ranked table (rank, name, bar of the latest value, earlier value, change) */
-  form?: 'rankTable' | 'delta' | 'benchList' | 'grouped' | 'treemap' | 'rings' | 'squares' | 'nested' | 'area' | 'quadrant' | 'panels' | 'opened' | 'barTable' | 'pairs' | 'gauge' | 'cross' | 'staggered' | 'halfgauge' | 'heatTable' | 'radar' | 'arrows' | 'dueBars' | 'changeBars'; titles?: string[]; keys?: string[]; notes?: { from: string; to: string; lead: string; text?: string; trend?: 'up' | 'down' | 'flat' }[]; good?: 'rise' | 'fall'; part?: 'accent' | 'dark'
+  form?: 'rankTable' | 'delta' | 'benchList' | 'grouped' | 'treemap' | 'rings' | 'squares' | 'nested' | 'area' | 'quadrant' | 'panels' | 'opened' | 'barTable' | 'pairs' | 'gauge' | 'cross' | 'staggered' | 'halfgauge' | 'heatTable' | 'radar' | 'arrows' | 'dueBars' | 'changeBars' | 'downArrows' | 'iconBars' | 'dotRows'; titles?: string[]; keys?: string[]; /** iconBars: an icon key (ph-…) per category name */ icons?: Record<string, string>; /** downArrows: one scale shared by several charts on a page */ max?: number; /** dotRows: the line a value must cross, and whether under it counts */ threshold?: number; below?: boolean; /** row stripes / dot colours: a group name per category or series name */ groups?: Record<string, string>; notes?: { from: string; to: string; lead: string; text?: string; trend?: 'up' | 'down' | 'flat' }[]; good?: 'rise' | 'fall'; part?: 'accent' | 'dark'
   /** category flags beside entity names (national flags drawn as native shapes) */
   flags?: boolean
   /** a sparkline in a matrix cell: no end labels (the cell's figures carry the values) */
