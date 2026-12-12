@@ -386,9 +386,22 @@ export function composeLayout(d: SlideDesign, m: FontMetricsProvider): ComposedL
     groups.forEach((g, i) => {
       const num = one((o) => o.kind === 'text' && o.role === 'label' && (o as any).group === g), name = one((o) => o.kind === 'text' && o.role !== 'label' && (o as any).group === g)
       const yy = y0 + i * step
-      if (num) setText(num, 'navNumber', nx, yy, 64)
-      if (name) setText(name, 'navItem', nx + 84, yy + 8, W - nx - 84 - M)
-      if (i === (P.current ?? -1)) rule(`agenda-mark-${g}`, { x: panelX, y: yy + 4, w: 6, h: 34 }, L.color.gold)
+      const lit = i === (P.current ?? -1), hasIc = groups.some((q) => String((one((o) => o.kind === 'text' && o.role !== 'label' && (o as any).group === q) as any)?.mark ?? '').startsWith('icon:'))
+      const mk = (name as any)?.mark as string | undefined, ix = mk?.startsWith('icon:') ? 76 : 0
+      // with icons (today's-agenda page): the number inside an outlined circle, a large line icon, the section in large type;
+      // the current section bright white, the others muted, so the eye lands on where we are
+      const dim = P.current != null && !lit ? '#7F8BA6' : '#FFFFFF'
+      if (hasIc) {
+        const r = 24, ccx = nx + r, ccy = yy + 22, pts = Array.from({ length: 49 }, (_, q) => [ccx + r * Math.cos((2 * Math.PI * q) / 48), ccy + r * Math.sin((2 * Math.PI * q) / 48)] as [number, number])
+        decor.push({ id: `agenda-circle-${g}`, kind: 'graphic', box: { x: ccx - r, y: ccy - r, w: 2 * r, h: 2 * r }, name: `frr-agenda circle ${g}`, marks: [{ kind: 'path', name: `frr-agenda circle ${g}`, paths: [pts], box: { x: ccx - r, y: ccy - r, w: 2 * r, h: 2 * r }, stroke: dim, width: 1.5 } as any] })
+        if (num) { (num as any).__center = true; (num as any).__color = dim; (num as any).__pt = 20; setText(num, 'navNumber', ccx - r, ccy - 15, 2 * r); (num as any).tone = 'onDark' }
+        if (ix) icon(`agenda-ic-${g}`, mk!, { x: nx + 2 * r + 30, y: yy - 4, w: 52, h: 52 }, dim)
+        if (name) { (name as any).tone = 'onDark'; (name as any).__color = dim; (name as any).__noMark = true; setText(name, 'navItem', nx + 2 * r + 30 + (ix ? 52 + 34 : 0), yy + 8, W - nx - 2 * r - 30 - (ix ? 86 : 0) - M) }
+      } else {
+        if (num) { setText(num, 'navNumber', nx, yy, 64); (num as any).tone = 'onDark'; if (lit) (num as any).__color = L.color.gold }
+        if (name) { (name as any).tone = 'onDark'; setText(name, 'navItem', nx + 84, yy + 8, W - nx - 84 - M) }
+      }
+      if (i === (P.current ?? -1) && !hasIc) rule(`agenda-mark-${g}`, { x: panelX, y: yy + 4, w: 6, h: 34 }, L.color.gold)
     })
   } else if (k === 'divider') {
     // R9: a full navy slide; the section numeral in gold, its title in the display face, one line on what it answers
@@ -997,6 +1010,95 @@ export function composeLayout(d: SlideDesign, m: FontMetricsProvider): ComposedL
       if (hh > (R - r0) * 0.95) notes.push(`petal ${sk}: its words do not fit the petal; shorten them`)
     })
     if (steps.length < 3) notes.push('a petal radial needs three to six steps')
+  } else if (k === 'ring') {
+    // an icon ring around a central question (cyber ecosystem page, studied at full size): a large central circle framed by
+    // two partial arcs; a thin arc hugging its lower half with a node per item; a layered icon disc just outside each node
+    // (coloured ring, pale tint, inner disc with the icon, a pointer toward its card); cards close to their discs, staggered
+    // (upper pair further out, lower pair pulled in, an odd one centred below), pale grey, centred text, the title in the
+    // disc's colour and a thick coloured foot rule. Five shades of one hue family, one per item. Words only.
+    const y0 = header(M, top0, W - 2 * M, 2) + 6, cp = chartPalette(L), steps = [...new Set(d.objects.map((o) => (o as any).step?.k).filter((x): x is number => typeof x === 'number'))].sort((a, b) => a - b).slice(0, 5), n = steps.length
+    const mix = (a: string, b: string, t: number) => '#' + [1, 3, 5].map((q) => Math.round(parseInt(a.slice(q, q + 2), 16) * (1 - t) + parseInt(b.slice(q, q + 2), 16) * t).toString(16).padStart(2, '0')).join('')
+    const shades = [cp.accent, mix(cp.focus, cp.accent, 0.5), cp.focus, mix(cp.dark, cp.focus, 0.5), cp.dark]
+    const pal = n === 5 ? shades : n === 4 ? [shades[0]!, shades[1]!, shades[3]!, shades[4]!] : [shades[0]!, shades[2]!, shades[4]!]
+    const area = footTop - 8 - y0, Rc = Math.min(110, area * 0.24), cx = W / 2, cy = y0 + Rc + 14, Rn = Rc + 16, Rd = Math.min(42, area * 0.095), Rdisc = Rn + Rd + 12
+    const arcAt = (id: string, r: number, a0: number, a1: number, col: string, w: number) => { const pts = Array.from({ length: 41 }, (_, j) => [cx + r * Math.cos(a0 + ((a1 - a0) * j) / 40), cy + r * Math.sin(a0 + ((a1 - a0) * j) / 40)] as [number, number]); const xs = pts.map((q) => q[0]), ys = pts.map((q) => q[1]), b = { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs) + 1, h: Math.max(...ys) - Math.min(...ys) + 1 }; decor.push({ id, kind: 'graphic', box: b, name: `frr-${id}`, marks: [{ kind: 'path', name: `frr-${id}`, paths: [pts], box: b, stroke: col, width: w } as any] }) }
+    const dg = Math.PI / 180
+    // the centre: a white circle with a hairline, two partial arcs above it as a frame
+    decor.push({ id: 'ring-core', kind: 'badge', box: { x: cx - Rc, y: cy - Rc, w: 2 * Rc, h: 2 * Rc }, fill: L.color.paper, text: '' })
+    arcAt('ring-core-line', Rc, 0, 2 * Math.PI, tintHex(cp.accent, 0.35), 2.5)
+    arcAt('ring-frame-l', Rc + 14, 195 * dg, 255 * dg, cp.accent, 3); arcAt('ring-frame-r', Rc + 14, 285 * dg, 345 * dg, cp.dark, 3)
+    const core = one((o) => o.kind === 'text' && !(o as any).step && o.role !== 'headline' && o.role !== 'source' && o.role !== 'standfirst')
+    if (core) { (core as any).__center = true; (core as any).__color = cp.focus; const w0 = Rc * 1.45, h = height(textOf(core), L.type.exhibit, w0); setText(core, 'exhibit', cx - w0 / 2, cy - h / 2, w0) }
+    // the node arc under the centre and the item angles (20 to 160 degrees, as in the reference)
+    const angs = steps.map((_, i) => (n === 1 ? 90 : 160 - (140 * i) / (n - 1)) * dg)
+    arcAt('ring-node-arc', Rn, 15 * dg, 165 * dg, mix(cp.focus, '#FFFFFF', 0.45), 1.5)
+    const cardW = Math.min(300, W * 0.235), discs: { x: number; y: number }[] = []
+    steps.forEach((sk, i) => {
+      const a = angs[i]!, col = pal[i % pal.length]!, nx = cx + Rn * Math.cos(a), ny = cy + Rn * Math.sin(a), dx = cx + Rdisc * Math.cos(a), dy = cy + Rdisc * Math.sin(a); discs.push({ x: dx, y: dy })
+      decor.push({ id: `ring-node-${sk}`, kind: 'badge', box: { x: nx - 8, y: ny - 8, w: 16, h: 16 }, fill: L.color.paper, stroke: col, text: '' } as any, { id: `ring-node-in-${sk}`, kind: 'badge', box: { x: nx - 4.5, y: ny - 4.5, w: 9, h: 9 }, fill: col, text: '' })
+      // the layered disc: coloured ring, pale tint, inner lighter disc with the icon in the colour
+      decor.push({ id: `ring-disc-${sk}`, kind: 'badge', box: { x: dx - Rd, y: dy - Rd, w: 2 * Rd, h: 2 * Rd }, fill: col, text: '' }, { id: `ring-gap-${sk}`, kind: 'badge', box: { x: dx - Rd + 5, y: dy - Rd + 5, w: 2 * Rd - 10, h: 2 * Rd - 10 }, fill: L.color.paper, text: '' }, { id: `ring-tint-${sk}`, kind: 'badge', box: { x: dx - Rd + 9, y: dy - Rd + 9, w: 2 * Rd - 18, h: 2 * Rd - 18 }, fill: tintHex(col, 0.72), text: '' }, { id: `ring-in-${sk}`, kind: 'badge', box: { x: dx - Rd * 0.58, y: dy - Rd * 0.58, w: Rd * 1.16, h: Rd * 1.16 }, fill: tintHex(col, 0.9), text: '' })
+      const ic = (d.objects.find((o) => (o as any).step?.k === sk && (o as any).step?.icon) as any)?.step.icon
+      if (ic) icon(`ring-ic-${sk}`, `icon:${ic}`, { x: dx - Rd * 0.42, y: dy - Rd * 0.42, w: Rd * 0.84, h: Rd * 0.84 }, col)
+    })
+    // cards: left items on the left, right on the right, the middle of an odd set below; outer pair high, inner pair low
+    const order = steps.map((_, i) => i), mid = n % 2 ? (n - 1) / 2 : -1
+    const chOf = (i: number) => { const objs = d.objects.filter((o) => (o as any).step?.k === steps[i]), head = objs.find((o) => o.kind === 'text' && o.role === 'exhibit'), tw = cardW - 36
+      return Math.max(118, (head ? height(textOf(head as any), { ...L.type.exhibit, bold: true }, tw) + 6 : 0) + objs.filter((o) => o !== head && o.kind === 'text').reduce((q, o) => q + height(textOf(o as any), L.type.body, tw) + 3, 0) + 40) }
+    order.forEach((i) => {
+      const sk = steps[i]!, col = pal[i % pal.length]!, { x: dx, y: dy } = discs[i]!, objs = d.objects.filter((o) => (o as any).step?.k === sk)
+      const head = objs.find((o) => o.kind === 'text' && o.role === 'exhibit'), rest = objs.filter((o) => o !== head && o.kind === 'text'), tw = cardW - 36
+      const hh = (head ? height(textOf(head as any), { ...L.type.exhibit, bold: true }, tw) + 6 : 0) + rest.reduce((q, o) => q + height(textOf(o as any), L.type.body, tw) + 3, 0), ch = Math.max(118, hh + 40)
+      const left = i < n / 2 && i !== mid, below = i === mid
+      // each side stacks its cards with a gap: the outer card high at the margin, the inner one under it pulled inward
+      const outer = i === 0 || i === n - 1, sideIdx = left ? [0, 1].filter((q) => q < n && q !== mid) : [n - 1, n - 2].filter((q) => q >= 0 && q !== mid), inSide = sideIdx.length
+      const stackH = sideIdx.reduce((q, z) => q + chOf(z), 0) + 22 * (inSide - 1), stackTop = Math.max(y0 + 8, Math.min(footTop - 8 - stackH, (discs[sideIdx[0]!]!.y + discs[sideIdx[inSide - 1]!]!.y) / 2 - stackH / 2))
+      const kx = below ? cx - cardW / 2 : left ? M + (outer ? 0 : Math.min(100, Math.max(0, dx - Rd - 22 - cardW - M))) : W - M - cardW - (outer ? 0 : Math.min(100, Math.max(0, W - M - cardW - (dx + Rd + 22))))
+      const ky = below ? Math.min(footTop - 4 - ch, dy + Rd + 22) : outer || inSide === 1 ? stackTop : stackTop + chOf(sideIdx[0]!) + 22
+      decor.push({ id: `ring-card-${sk}`, kind: 'rule', box: { x: kx, y: ky, w: cardW, h: ch }, fill: '#F5F6F7' }, { id: `ring-foot-${sk}`, kind: 'rule', box: { x: kx, y: ky + ch - 4, w: cardW, h: 4 }, fill: col })
+      // a small pointer from the disc toward its card
+      const px = below ? dx : left ? dx - Rd : dx + Rd, py = below ? dy + Rd : dy, s0 = 9, tri: [number, number][] = below ? [[px - s0, py - 2], [px + s0, py - 2], [px, py + s0], [px - s0, py - 2]] : left ? [[px + 2, py - s0], [px + 2, py + s0], [px - s0, py], [px + 2, py - s0]] : [[px - 2, py - s0], [px - 2, py + s0], [px + s0, py], [px - 2, py - s0]]
+      const tb = { x: Math.min(...tri.map((q) => q[0])), y: Math.min(...tri.map((q) => q[1])), w: 2 * s0 + 2, h: 2 * s0 + 2 }
+      decor.push({ id: `ring-ptr-${sk}`, kind: 'graphic', box: tb, name: `frr-ring pointer ${sk}`, marks: [{ kind: 'path', name: `frr-ring pointer ${sk}`, paths: [tri], box: tb, stroke: col, width: 0.01, fill: col, closed: true } as any] })
+      let ty = ky + (ch - 4 - hh) / 2
+      if (head) { (head as any).__center = true; (head as any).__color = col === cp.accent ? mix(cp.accent, cp.dark, 0.25) : col; ty = setText(head, 'exhibit', kx + 18, ty, tw) + 6 }
+      for (const o of rest) { (o as any).__center = true; ty = setText(o, 'body', kx + 18, ty, tw) + 3 }
+    })
+    if (n < 3) notes.push('an icon ring needs three to five items')
+  } else if (k === 'loop') {
+    // a chain of loops (gen-AI success factors page, studied at full size): the headline large in the left third; across the
+    // top of the right two thirds a ribbon of three (two to four) eye-shaped loops in a row, round at the ends, crossing in
+    // an X between cells and woven (the strand passing under breaks), one colour per loop; a solid disc with a white icon at
+    // each loop's centre; under each loop its name large and bold, a thin rule, then its items as rows that line up across
+    // the columns. Words only.
+    const cp = chartPalette(L), steps = [...new Set(d.objects.map((o) => (o as any).step?.k).filter((x): x is number => typeof x === 'number'))].sort((a, b) => a - b).slice(0, 4), n = Math.max(1, steps.length)
+    const leftW = cols(4) - 10
+    // the headline is the left third's only content: set it as large as fits in up to five lines (the reference's ~48 pt)
+    const hpt = [48, 44, 40, 36, 32].find((pt) => height(textOf(headline), { ...L.type.headline, pt }, leftW * 0.86) <= (pt * 96 / 72) * 1.25 * 4 && !textOf(headline).split(" ").some((w) => height(w, { ...L.type.headline, pt }, leftW * 0.86) > (pt * 96 / 72) * 1.3)) ?? 32; (headline as any).__pt = hpt
+    const hy = header(M, top0 + 40, leftW, 6, leftW)
+    void hy
+    const xR = M + cols(4) + G + 20, cellW = (W - M - xR) / n, loopH = Math.min(105, cellW * 0.42), cy = top0 + 34 + loopH, cols3 = [cp.dark, cp.accent, cp.focus, cp.dark]
+    const f = (u: number, pL: number, pR: number) => Math.pow(Math.max(0, Math.sin(Math.PI * u)), u < 0.5 ? pL : pR)
+    steps.forEach((sk, k) => {
+      const x0 = xR + k * cellW, col = cols3[k % cols3.length]!, pL = k === 0 ? 0.42 : 0.95, pR = k === n - 1 ? 0.42 : 0.95, gap = 0.06
+      for (const [nm, sgn, u0, u1] of [['up', -1, k === 0 ? 0 : gap, 1], ['down', 1, 0, k === n - 1 ? 1 : 1 - gap]] as const) {
+        const pts = Array.from({ length: 61 }, (_, q) => { const u = u0 + ((u1 - u0) * q) / 60; return [x0 + u * cellW, cy + sgn * loopH * f(u, pL, pR)] as [number, number] })
+        const xs = pts.map((q) => q[0]), ys = pts.map((q) => q[1]), b = { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs) + 1, h: Math.max(...ys) - Math.min(...ys) + 1 }
+        decor.push({ id: `loop-${nm}-${sk}`, kind: 'graphic', box: b, name: `frr-loop ${nm} ${sk}`, marks: [{ kind: 'path', name: `frr-loop ${nm} ${sk}`, paths: [pts], box: b, stroke: col, width: 6 } as any] })
+      }
+      const Rd = Math.min(loopH * 0.52, 54), dx = x0 + cellW / 2, ic = (d.objects.find((o) => (o as any).step?.k === sk && (o as any).step?.icon) as any)?.step.icon
+      if (ic) disc(`loop-ic-${sk}`, `icon:${ic}`, { x: dx - Rd, y: cy - Rd, w: 2 * Rd, h: 2 * Rd }, col, '#FFFFFF')
+      else decor.push({ id: `loop-disc-${sk}`, kind: 'badge', box: { x: dx - Rd, y: cy - Rd, w: 2 * Rd, h: 2 * Rd }, fill: col, text: '' })
+    })
+    // names, rules and item rows aligned across the columns
+    const tx = (k: number) => xR + k * cellW + 14, tw = cellW - 34, ny = cy + loopH + 22
+    const heads = steps.map((sk) => d.objects.find((o) => (o as any).step?.k === sk && o.kind === 'text' && o.role === 'exhibit'))
+    const items = steps.map((sk, k) => d.objects.filter((o) => (o as any).step?.k === sk && o.kind === 'text' && o !== heads[k]))
+    const nh = Math.max(...heads.map((h) => (h ? height(textOf(h as any), { ...L.type.exhibit, pt: 24, bold: true }, tw) : 0)))
+    heads.forEach((h, k) => { if (h) { (h as any).__pt = 24; setText(h, 'exhibit', tx(k), ny, tw) } decor.push({ id: `loop-rule-${k}`, kind: 'rule', box: { x: tx(k), y: ny + nh + 16, w: tw, h: 1.5 }, fill: cp.focus }) })
+    const rows = Math.max(1, ...items.map((q) => q.length)), iy = ny + nh + 40, rowH = Math.min(100, (footTop - 10 - iy) / rows)
+    items.forEach((q, k) => q.forEach((o, r) => setText(o, 'body', tx(k), iy + r * rowH, tw)))
+    if (steps.length < 2) notes.push('a chain of loops needs two to four pillars')
   } else if (k === 'hexes') {
     // a honeycomb: a coloured centre cell with the subject, up to six cells around it with an icon in a white disc, each text
     // beside the comb under a thin rule joined to its cell by a bent leader
@@ -1387,6 +1489,8 @@ export function composeLayout(d: SlideDesign, m: FontMetricsProvider): ComposedL
   for (const o of d.objects) if (!boxes[o.id] && !(o === section && !showTracker) && !(o.kind === 'shape' && (o as any).role === 'asset')) notes.push(`${o.id} has no place in a ${k} composition`)
   const content: Box = { x: M, y: top0, w: W - 2 * M, h: footTop - top0 }
   // dark evidence pages are one solid deep field, as the references'; the gradient is kept for openers and lists (rule)
+  // an accent rule at the left of each commentary item (Outlook panel): `params.leadRules`
+  if (P.leadRules && k === 'columns') for (const o of d.objects) if (o.kind === 'text' && o.role === 'lead' && boxes[o.id]?.h) { const b = boxes[o.id]!; decor.push({ id: `lead-rule-${o.id}`, kind: 'rule', box: { x: b.x - 14, y: b.y + 2, w: 3, h: b.h - 4 }, fill: chartPalette(L).accent }) }
   if ((L as any).dark && k === 'columns' && !background && d.objects.some((o) => o.kind === 'viz' || o.kind === 'map')) background = L.color.paper
   // every content page is numbered at the foot, right, above any panel (rule); the field follows the slide if the order changes
   if (P.page && !['cover', 'divider', 'contents', 'levers', 'agenda', 'statement', 'section', 'agendalist'].includes(c.kind)) {
