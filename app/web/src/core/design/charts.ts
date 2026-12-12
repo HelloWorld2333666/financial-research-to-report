@@ -537,11 +537,11 @@ function stackedChart(g: G): Mark[] {
   }
   if (!horiz) {
     const delta = style.annotate === 'change' && !pctMode && n >= 2
-    const nameW = Math.min(W * 0.3, Math.max(...pr.series.map((s) => lw(nameOf(s), vp, true))) + 18)
+    const nameW = Math.min(W * 0.34, Math.max(...pr.series.map((s) => lw(nameOf(s), vp, true))) + 18 + ((style as any).trends ? 26 : 0))
     const catL = linesNeeded(pr.categories, K.cat, (W - nameW) / n - 6)
     const x0 = 0, x1 = W - nameW, y0 = pctMode ? 8 : delta ? 30 + PX(K.big) * 1.3 : 28, y1 = H - 12 - catL * PX(K.cat) * 1.25, band = (x1 - x0) / n, bw = Math.min(96, band * K.band)
     const sy = scale(lo, hi, y1, y0)
-    const mids: number[] = new Array(m).fill(NaN), tops: number[] = []
+    const mids: number[] = new Array(m).fill(NaN), tops: number[] = [], segMid: number[][] = []
     pr.categories.forEach((cat, i) => {
       const cx = x0 + band * (i + 0.5); let up = 0, down = 0
       textLines(out, `frr-cat ${i}`, { x: cx - band / 2 + 3, y: y1 + 6, w: band - 6 }, cat, K.cat, L.color.ink, { align: 'ctr', font: L.type.body.font })
@@ -552,6 +552,7 @@ function stackedChart(g: G): Mark[] {
         out.push(rect(markName(si, i, v), { x: cx - bw / 2, y: top, w: bw, h: Math.max(0.5, h) }, colors[si]!, `${s.name}, ${cat}: ${fmt(p, v, s.cells[i]!)}${unitShort(pr.unit)}`))
         if (h >= PX(vp) + 5 && bw >= lw(label(si, i), vp) + 6) out.push(text(`frr-label ${si} ${i}`, { x: cx - bw / 2, y: top + h / 2 - 9, w: bw, h: 18 }, label(si, i), vp, onFill(colors[si]!, L), { align: 'ctr', font: L.type.dataLabel.font }))
         if (i === n - 1) mids[si] = top + h / 2
+        ;(segMid[i] ??= [])[si] = top + h / 2
       })
       tops.push(sy(up))
       if (!pctMode) out.push(text(`frr-label total ${i}`, { x: cx - band / 2, y: sy(up) - 22, w: band, h: 18 }, fmt(p, tot[i]! + neg[i]!, pr.series[0]!.cells[i] ?? null), K.val, L.color.ink, { align: 'ctr', bold: true, font: L.type.dataLabel.font }))
@@ -562,7 +563,27 @@ function stackedChart(g: G): Mark[] {
     }
     out.push(path('frr-baseline', [[[x0, sy(0)], [x1, sy(0)]]], L.color.ink, 1))
     const ys = spread(mids.map((y) => (Number.isNaN(y) ? -1e6 : y)), PX(vp) * 1.35, y0, y1), lx = x1 - band / 2 + bw / 2 + 12
-    pr.series.forEach((s, si) => { if (!Number.isNaN(mids[si]!)) out.push(text(`frr-series ${si}`, { x: lx, y: ys[si]! - 9, w: W - lx, h: 18 }, nameOf(s), vp, L.color.ink, { bold: si === fi, font: L.type.dataLabel.font })) })
+    // trend arrows (mobility survey page, D3): beside every part of every column that has an earlier column of the same
+    // entity ("Spain, 2025" after "Spain, 2020"), a plain arrow saying which way that part moved; neutral grey-ink unless
+    // `good` says which way is better; a key over the chart names the comparison
+    const tr = !!(style as any).trends && n >= 2, pre = (q: string) => q.split(', ')[0]!, aw = 20
+    if (tr) {
+      let any = false
+      pr.categories.forEach((cat, i) => {
+        const j0 = pr.categories.findIndex((q) => pre(q) === pre(cat)); if (j0 < 0 || j0 >= i) return
+        const ax = x0 + band * (i + 0.5) + bw / 2 + 6
+        pr.series.forEach((s, si) => {
+          const v0 = s.values[j0], v1 = s.values[i], y = segMid[i]?.[si]; if (v0 == null || v1 == null || y == null) return
+          const dd = valueOf(v1, i) - valueOf(v0, j0), dir = Math.abs(dd) < 0.5 ? 0 : dd > 0 ? 1 : -1, good = style.good && dir ? ((dir > 0) === (style.good === 'rise') ? 1 : -1) : 0
+          const col = good > 0 ? '#2E8B57' : good < 0 ? '#C8102E' : dir === 0 ? '#8A929C' : c.dark, q = 7
+          const pts: [number, number][][] = dir === 0 ? [[[ax, y], [ax + aw - 4, y]], [[ax + aw - 10, y - 5], [ax + aw - 4, y], [ax + aw - 10, y + 5]]] : [[[ax + aw / 2 - 3, y + dir * q], [ax + aw / 2 - 3, y - dir * q]], [[ax + aw / 2 - 8, y - dir * (q - 5)], [ax + aw / 2 - 3, y - dir * q], [ax + aw / 2 + 2, y - dir * (q - 5)]]]
+          out.push({ ...path(`frr-trend ${si} ${i}`, pts, col, 2), descr: `${nameOf(s)}, ${cat}: ${dir > 0 ? 'up' : dir < 0 ? 'down' : 'flat'}` } as Mark); any = true
+        })
+      })
+      if (any) { const since = pr.categories[0]!.split(', ')[1] ?? pr.categories[0]!, t = `Change since ${since}`; out.push(path('frr-trend key', [[[W - lw(t, vp) - 26, 10], [W - lw(t, vp) - 26, 0]], [[W - lw(t, vp) - 30, 4], [W - lw(t, vp) - 26, 0], [W - lw(t, vp) - 22, 4]]], c.dark, 1.5), text('frr-trend key text', { x: W - lw(t, vp) - 16, y: -3, w: lw(t, vp) + 16, h: 16 }, t, vp, L.color.ink, { font: L.type.dataLabel.font })) }
+    }
+    const lx2 = lx + (tr ? aw + 4 : 0)
+    pr.series.forEach((s, si) => { if (!Number.isNaN(mids[si]!)) out.push(text(`frr-series ${si}`, { x: lx2, y: ys[si]! - 9, w: W - lx2, h: 18 }, nameOf(s), vp, L.color.ink, { bold: si === fi, font: L.type.dataLabel.font })) })
   } else {
     const keyH = keyRow(out, L, W, pr.series.map((q, si) => { const t0 = nameOf(q); return [t0.charAt(0).toUpperCase() + t0.slice(1), colors[si]!] as [string, string] }))
     const flagW = style.flags ? 30 : 0, nameW = Math.max(...pr.categories.map((cat) => lw(cat, K.cat))) + 18 + flagW

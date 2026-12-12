@@ -28,11 +28,14 @@ should normally use:
 | **Roadmap** | `composition: {kind: roadmap, params: {periods}}`; phases `step`; tasks `task: {row, from, to}` | reform plans, issuance calendars, programmes |
 | **Driver tree** | `kind: tree`; texts or kpis with `branch: {id, parent?}` | what a figure is made of |
 | **Building-block pyramid** | `composition: {kind: pyramid}`; `exhibit` texts with `step: {k}` as the row, apex first | foundations that support a goal |
+| **Agenda with icons** | `kind: agenda`; a section's text takes `mark: icon:ph-…` | a contents page whose sections are concrete topics |
 | **Contents page** | `kind: contents, params: {current}`; one `exhibit` per `step` | openers; repeat with the current section lit |
 | **Numbered columns** | `kind: numbered`; `exhibit` + `body` per `step`; `params: {rows: true}` gives full-width rows that fill the page (prefer it for short texts) | three to five parallel points |
 | **Winding path, actor network, dark numbered list** | `kind: path`, `network`, `levers` (see `PG-pages.md`) | a four-step story; who does what to whom; three to six questions or levers |
 | **Caveat tag** | any composition with a title: `params: {tag: "Illustrative"}` (words only) | concepts and partial lists |
 | **Petal radial** | `composition: {kind: petals}`; a centre `exhibit` text without step; per petal an `exhibit` + `body` with `step: {k, icon}` (three to six) | parts of one subject described in words |
+| **Icon ring around a question** | `composition: {kind: ring}`; the question as a text without step; per item an `exhibit` + `body` with `step: {k, icon}` (three to six) | the questions or factors around one central question |
+| **Infinity loop** | `composition: {kind: loop}`; a short `exhibit` line without step; exactly three pillars, each `exhibit` + `body` with `step: {k, icon}` | three things that only work together |
 | **Chevron banners** | `columns` with `params: {banners: true}`: each column's first `exhibit` text sits on a deep arrow band | before and after, or two views of one question side by side |
 | **Process timeline** | `composition: {kind: process}`; per step an `exhibit` text and a `body` text with `step: {k, icon}` (icon on one of them) | method, workflow, roadmap with three to six steps |
 
@@ -42,6 +45,8 @@ should normally use:
 |---|---|---|
 | **Dark gradient figures panel** | last column `tint: "dark"`, with `kpi` objects (hero + stats); text turns white, figures take the accent | two or three headline figures beside a chart |
 | **Light implications panel with link disc** | last column `tint: true` | "key implications" beside an exhibit |
+| **Accent rule per commentary item** | `columns` `params: {leadRules: true}`: a thin accent rule left of every `lead` | a panel of three or four separate points |
+| **Trend discs on stacked parts** | stacked `column` + `draw: {trends: true}` (`good` colours them): beside each part's name, last column against the same entity's first | which parts of a whole grew or shrank |
 | **Circled total** | `kpi` `variant: circle` | one total that frames the exhibit ("415 assets in total") |
 | **Trend discs** | `mark: "trend:up" \| "trend:down" \| "trend:flat"` on a lead text or kpi | callouts that say which way something moved |
 | **Value bubbles on a map** | `kpi` with `anchor: {map, lon, lat, bubble: true}` | a level by place; circle area from the figure itself |

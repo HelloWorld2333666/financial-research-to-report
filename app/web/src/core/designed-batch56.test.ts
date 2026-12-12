@@ -50,3 +50,18 @@ describe('batch 5 and 6 forms', () => {
     inside(m, 620)
   })
 })
+
+describe('batch 7: trend discs on stacked parts', () => {
+  it('compares the last column with the same entity, not the first column', () => {
+    const p: any = { datasets: {}, evidence: {}, derivations: {} }
+    const L = ['short', 'long']
+    for (const [g, e, a, b] of [['IT', 'Italy', [30, 10], [20, 12]], ['ES', 'Spain', [10, 20], [15, 20]]] as const) L.forEach((k, i) => { p.datasets[`ds.${g}.${k}`] = ds(`ds.${g}.${k}`, e, g, [ob('2020', a[i]!), ob('2025', b[i]!)], { bucket: { order: i, label: k }, additive_parts_of: `${g}.t` }) })
+    const s: VizSpec = { schema: VIZ_SCHEMA, id: 'viz_x', title: 't', family: 'column', subtype: 'stacked', view: { datasets: Object.keys(p.datasets), transform: 'buckets', between: ['2020', '2025'] } } as any
+    const pr = assess(p, s).pr!
+    const m = designedLayout(p, s, pr, { w: 700, h: 400 }, { render: 'designed', trends: true } as any)
+    if (!m) return
+    const d = m.filter((x) => x.name.startsWith('frr-trend 0 ')).map((x: any) => x.descr).join(' | ')
+    expect(d).toMatch(/Spain[^|]*: up/) // Spain short 10 -> 15, although Italy 2020 had 30
+    expect(d).toMatch(/Italy[^|]*: down/)
+  })
+})
