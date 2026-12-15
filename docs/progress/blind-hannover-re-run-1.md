@@ -57,3 +57,21 @@ No paid services.
   the checklist finds.
 - Cite the Solvency II requirement from the directive.
 - Try the agency releases again, or ask the user for access.
+
+## Run 2 (2026-12-15, not blind: search terms changed after run 1)
+
+- **Search terms per regime** (`checklist.py`, no issuer named; tested): Solvency II ratio and SCR coverage,
+  "Group net income", "return on investment", listings by exchange and ISIN, combined-ratio table rows, regional
+  breakdowns, subsidiary lists.
+- **Candidate pages:**
+  - Hannover Re: items with no candidate page fell from 7 to 1. The one left is the capital rule, which by design
+    comes from the regulation, not the filing.
+  - China Re: 3 left (stake, agency rating, rule). Its covered items are unchanged.
+- **Wrong candidates show why `find` never records a value.** GDP by region and employees by region came up for
+  "country split", and market-wide catastrophe losses for "one-offs".
+- **Rule cited:** Solvency II Directive 2009/138/EC, Article 100: "hold eligible own funds covering the Solvency
+  Capital Requirement". The recital calibrates the requirement to 99.5% over 12 months. EUR-Lex refuses scripted
+  downloads, so the passages were copied verbatim from the page as read in a browser, and the record says so.
+- **Agency release:** still not accessible (Business Wire 403 in the browser as well). The user could supply it.
+- **Score:** 18 of 18 confirmed; coverage 12 evidenced, 8 gaps, 1 missing (agency confirmation), against
+  10 / 10 / 1 in run 1.

@@ -51,3 +51,10 @@ def test_controller_name_and_stake_are_separate_items():
     rec = {"evidence": [{"id": "e1", "item": "entity.controller"}]}
     q1 = checklist.coverage(rec, T)["questions"][1]
     assert "entity.controller" in q1["evidenced"] and "entity.controller_stake" in q1["missing"]
+
+
+def test_terms_cover_solvency_ii_and_continental_wording():
+    pages = {"r": ["Solvency ratio (Solvency II) 256 %", "Group net income 2,641.5", "Return on investment 3.7 %", "Combined ratio (property and casualty reinsurance) 86.0 %", "listed on the Frankfurt Stock Exchange"]}
+    h = checklist.find(pages, T)
+    assert [x["page"] for x in h["capital.solvency_group"]] == [1] and [x["page"] for x in h["earn.net_profit"]] == [2]
+    assert [x["page"] for x in h["inv.yield"]] == [3] and [x["page"] for x in h["mix.combined_ratio"]] == [4] and [x["page"] for x in h["entity.listing"]] == [5]

@@ -18,30 +18,30 @@ ISSUER, AGENCY, REGULATOR, STATS = "issuer filing", "rating agency release", "re
 
 INSURANCE: list[dict] = [
     # 1 entity and group
-    {"id": "entity.listing", "q": 1, "label": "legal name, listing venue and code", "scope": "issuer", "where": [ISSUER], "find": [r"listed on the Main Board|Stock Code|stock code"]},
+    {"id": "entity.listing", "q": 1, "label": "legal name, listing venue and code", "scope": "issuer", "where": [ISSUER], "find": [r"listed on the Main Board|Stock Code|stock code", r"listed on the [A-Z][\w ]+(Stock )?Exchange|stock exchange listing|\bISIN\b"]},
     {"id": "entity.controller", "q": 1, "label": "controlling shareholder (name)", "scope": "issuer", "where": [ISSUER], "find": [r"controlling shareholder"]},
     {"id": "entity.controller_stake", "q": 1, "label": "controlling shareholder's stake in per cent", "scope": "issuer", "where": [ISSUER], "find": [r"holds? (approximately )?[\d.]+% of (the )?(total )?(issued )?shares", r"[\d.]+% of the (total )?(issued )?share capital"]},
-    {"id": "entity.subsidiaries", "q": 1, "label": "main operating subsidiaries and the group's holdings", "scope": "subsidiary", "where": [ISSUER], "find": [r"a subsidiary of the Company", r"holds [\d.]+% of its shares"]},
+    {"id": "entity.subsidiaries", "q": 1, "label": "main operating subsidiaries and the group's holdings", "scope": "subsidiary", "where": [ISSUER], "find": [r"a subsidiary of the Company", r"holds [\d.]+% of its shares", r"(main|major|principal) subsidiaries", r"list of shareholdings|subsidiaries and participating interests"]},
     # 2 ratings
     # a rating counts only from the agency's own release; a rating the issuer merely mentions is a claim to confirm
     {"id": "rating.by_agency", "q": 2, "label": "each rating from the agency's own release: rated entity, scale, rating, outlook, date", "scope": "agency", "where": [AGENCY], "find": [r"Financial Strength Rating|Issuer Credit Rating"], "per_agency": True},
     # 3 capital
-    {"id": "capital.solvency_group", "q": 3, "label": "group core and comprehensive solvency, latest and prior", "scope": "group", "periods": ["latest", "prior"], "where": [ISSUER], "find": [r"Core solvency\s+adequacy ratio", r"solvency\s+adequacy ratio"]},
-    {"id": "capital.solvency_units", "q": 3, "label": "solvency of the main operating units", "scope": "subsidiary", "where": [ISSUER], "find": [r"Core capital", r"Minimum capital"]},
+    {"id": "capital.solvency_group", "q": 3, "label": "group core and comprehensive solvency, latest and prior", "scope": "group", "periods": ["latest", "prior"], "where": [ISSUER], "find": [r"Core solvency\s+adequacy ratio", r"solvency\s+adequacy ratio", r"Solvency II ratio|solvency ratio \(Solvency II\)|Solvency ratio", r"SCR (coverage|ratio)|coverage of the solvency capital requirement"]},
+    {"id": "capital.solvency_units", "q": 3, "label": "solvency of the main operating units", "scope": "subsidiary", "where": [ISSUER], "find": [r"Core capital", r"Minimum capital", r"solvency ratio of (the )?(subsidiar|legal entit)"]},
     {"id": "capital.rule", "q": 3, "label": "the regulatory minimum, from the rule itself", "scope": "regulator", "where": [REGULATOR], "find": []},
     # 4 earnings
-    {"id": "earn.net_profit", "q": 4, "label": "net profit attributable to the parent, latest full year and half year, with change", "scope": "group", "periods": ["FY", "H1"], "where": [ISSUER], "find": [r"Net profit attributable"]},
+    {"id": "earn.net_profit", "q": 4, "label": "net profit attributable to the parent, latest full year and half year, with change", "scope": "group", "periods": ["FY", "H1"], "where": [ISSUER], "find": [r"Net profit attributable", r"Group net income|net income attributable|profit attributable to (shareholders|owners)"]},
     {"id": "earn.roe", "q": 4, "label": "return on equity and its basis", "scope": "group", "where": [ISSUER], "find": [r"return on\s+equity"]},
     {"id": "earn.insurance_service", "q": 4, "label": "insurance service result (IFRS 17) by segment", "scope": "segment", "where": [ISSUER], "find": [r"insurance service (result|performance)"]},
     {"id": "earn.one_offs", "q": 4, "label": "one-off items and catastrophe losses named by the issuer", "scope": "group", "where": [ISSUER], "find": [r"catastrophe", r"one-off|non-recurring"]},
     # 5 business mix and underwriting
     {"id": "mix.segment_revenue", "q": 5, "label": "insurance revenue by segment and for the group", "scope": "segment", "where": [ISSUER], "find": [r"Insurance revenue by business segment|Insurance revenue"]},
-    {"id": "mix.combined_ratio", "q": 5, "label": "combined ratio of each P&C (re)insurance segment, latest and prior", "scope": "segment", "periods": ["latest", "prior"], "where": [ISSUER], "find": [r"[Cc]ombined ratio( was|\s*\(%\))"]},
+    {"id": "mix.combined_ratio", "q": 5, "label": "combined ratio of each P&C (re)insurance segment, latest and prior", "scope": "segment", "periods": ["latest", "prior"], "where": [ISSUER], "find": [r"[Cc]ombined ratio( was|\s*\(%\)| of \d| \d| \(property)"]},
     # 6 geography
     {"id": "geo.overseas", "q": 6, "label": "overseas business amount or share", "scope": "segment", "where": [ISSUER], "find": [r"overseas", r"Chaucer|international"]},
-    {"id": "geo.by_country", "q": 6, "label": "split by country or region, only as disclosed", "scope": "group", "where": [ISSUER], "find": [r"by geographical|geographical (area|segment|information)"]},
+    {"id": "geo.by_country", "q": 6, "label": "split by country or region, only as disclosed", "scope": "group", "where": [ISSUER], "find": [r"by geographical|geographical (area|segment|information)", r"by region|regional (breakdown|distribution|origin)"]},
     # 7 investments
-    {"id": "inv.yield", "q": 7, "label": "total and net investment yield", "scope": "group", "where": [ISSUER], "find": [r"investment yield"]},
+    {"id": "inv.yield", "q": 7, "label": "total and net investment yield", "scope": "group", "where": [ISSUER], "find": [r"investment yield", r"return on investment"]},
     {"id": "inv.mix", "q": 7, "label": "investment portfolio by asset class", "scope": "group", "where": [ISSUER], "find": [r"investment portfolio|by investment category|asset allocation"]},
     # 8 events
     {"id": "event.rating_actions", "q": 8, "label": "rating actions before the cut-off", "scope": "agency", "where": [AGENCY], "find": [r"affirm|upgrade|downgrade|outlook"]},
