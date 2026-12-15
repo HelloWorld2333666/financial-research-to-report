@@ -70,8 +70,15 @@ Read this first in a new session. Update it at the end of every round.
 - Real check (read-only, local): the original counterparty workbook has 249 cells, all text (204 plain strings, 45
   inline strings), not one numeric cell; the figures sit inside bullet paragraphs. The reader finds 335 located
   candidates, each with its company (row) and topic (column header). Mapping candidates to metrics is not built yet.
-- China Re: inputs and scoring frozen in `docs/progress/china-re-blind-run.md`; the run waits for permission to
-  download public filings.
+- China Re blind run 1 done (2026-12-15, user allowed the downloads): `docs/progress/china-re-blind-run-1.md`.
+  - 23 located evidence items, all found verbatim on their page, 4 recomputed; 6 gaps; 1 wrong-company document
+    caught.
+  - Compared with the old pack only afterwards. One open conflict: 31 Dec 2025 group solvency is 155/189 in the
+    annual results and 153/188 when restated in the interim announcement.
+  - Run 1 missed the segment combined ratios.
+  - `sources.check_record` checks any run record against its saved files.
+- Next in M2: a per-question metric checklist (sector templates) that drives extraction and reports coverage;
+  cite the C-ROSS minimums; run 2 on China Re to measure the gain; then the France sovereign case.
 
 ## Commands to reproduce
 

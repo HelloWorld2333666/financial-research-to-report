@@ -98,3 +98,23 @@ def test_figures_inside_text_cells_become_located_candidates():
     c = sources.candidates(sources.read_xlsx(book(xml)))
     assert [(x["text"], x["value"], x["row_label"], x["header"]) for x in c] == [("13.5%", 13.5, "X Re", "Performance"), ("US$1.2bn", 1.2, "X Re", "Performance")]
     assert c[0]["span"] == [16, 21] and "Net profit fell" in c[0]["context"]
+
+
+def test_check_record_confirms_excerpts_on_their_page_and_recomputes(tmp_path):
+    import hashlib, json
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    import integrity  # noqa: F401 (puts the shared formula code on the path)
+    (tmp_path / "doc.pdf").write_bytes(b"%PDF fake")
+    (tmp_path / "doc.pages.json").write_text(json.dumps(["Title page", "Core capital 120 Minimum capital 80 Core ratio (%) 150 160"]))
+    rec = {"sources": {"s1": {"file": "doc.pdf", "pages": "doc.pages.json", "publisher": "X Re", "url": "https://example.org/x.pdf",
+                              "sha256": hashlib.sha256(b"%PDF fake").hexdigest()}},
+           "evidence": [{"id": "a", "source": "s1", "page": 2, "excerpt": "Core ratio (%)  150 160", "value": 150,
+                         "derived": {"formula": "c / m * 100", "inputs": {"c": 120, "m": 80}}},
+                        {"id": "b", "source": "s1", "page": 1, "excerpt": "Core ratio (%) 150", "value": 150},
+                        {"id": "c", "source": "s1", "page": 2, "excerpt": "Core ratio (%) 150", "value": 151, "derived": {"formula": "c / m * 100", "inputs": {"c": 120, "m": 80}}}]}
+    s = sources.check_record(rec, tmp_path)
+    assert s["excerpt_found"] == 2 and s["excerpt_missing"] == ["b"]  # right words, wrong page
+    assert s["recomputed"] == 1 and s["recompute_failed"] == ["c"] and s["sources_ok"]
+    assert rec["evidence"][0]["facets"]["cross_source"]["status"] == "unknown"  # not claimed
+    rec["sources"]["s1"]["sha256"] = "0" * 64
+    assert sources.check_record(rec, tmp_path)["sources_ok"] is False

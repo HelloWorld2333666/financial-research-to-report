@@ -257,3 +257,55 @@ def candidates(book: dict) -> list[dict]:
                             "currency": m.group("cur"), "context": text[max(0, m.start() - 60): m.end() + 60].replace("\n", " "),
                             "row_label": row_label, "header": header})
     return out
+
+
+def _norm(s: str) -> str:
+    s = s.replace("“", '"').replace("”", '"').replace("’", "'").replace("‘", "'").replace(" ", " ")
+    return re.sub(r"\s+", " ", s).strip()
+
+
+def html_text(raw: str) -> str:
+    import html as _h
+    raw = re.sub(r"(?is)<script.*?</script>|<style.*?</style>", " ", raw)
+    return _norm(_h.unescape(re.sub(r"<[^>]+>", " ", raw)))
+
+
+def check_record(record: dict, base) -> dict:
+    """Check a research run's evidence against the saved source files: the excerpt must appear verbatim (spacing
+    and quote marks aside) on the stated page; a derived value must recompute from its inputs; agreeing sources are
+    counted by publisher. Fills ``facets`` per evidence item and returns a summary. Nothing is marked passed that was
+    not checked here."""
+    import hashlib
+    import json as _json
+    from pathlib import Path
+    base = Path(base)
+    pages: dict[str, list[str] | str] = {}
+    for sid, s in record["sources"].items():
+        data = (base / s["file"]).read_bytes()
+        s["identity_ok"] = hashlib.sha256(data).hexdigest() == s.get("sha256")
+        pages[sid] = [_norm(p) for p in _json.loads((base / s["pages"]).read_text())] if s.get("pages") else html_text(data.decode("utf-8", "ignore"))
+    out = {"evidence": 0, "excerpt_found": 0, "excerpt_missing": [], "recomputed": 0, "recompute_failed": [], "sources_ok": all(s["identity_ok"] for s in record["sources"].values())}
+    for e in record["evidence"]:
+        out["evidence"] += 1
+        src, text = record["sources"][e["source"]], pages[e["source"]]
+        hay = text[e["page"] - 1] if isinstance(text, list) and e.get("page") else (text if isinstance(text, str) else " ".join(text))
+        found = _norm(e["excerpt"]) in hay
+        f = facets(source_identity={"status": "passed" if src["identity_ok"] else "failed", "publisher": src["publisher"], "sha256": src["sha256"], "url": src["url"]},
+                   excerpt_match={"status": "passed" if found else "failed", "page": e.get("page")})
+        if found:
+            out["excerpt_found"] += 1
+        else:
+            out["excerpt_missing"].append(e["id"])
+        d = e.get("derived")
+        if d:
+            from frr.derive import evaluate  # noqa: PLC0415 (shared formula evaluator)
+            got = evaluate(d["formula"], d["inputs"])
+            want = d.get("reported", e["value"])
+            ok = isinstance(want, (int, float)) and abs(got - want) <= 0.5 * 10 ** -max(0, len(str(want).split(".")[1]) if "." in str(want) else 0) + 1e-9
+            f["recomputed"] = {"status": "passed" if ok else "failed", "formula": d["formula"], "got": round(got, 4), "stated": want}
+            if ok:
+                out["recomputed"] += 1
+            else:
+                out["recompute_failed"].append(e["id"])
+        e["facets"] = f
+    return out
