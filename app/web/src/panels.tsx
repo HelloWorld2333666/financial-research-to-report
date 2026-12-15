@@ -198,6 +198,8 @@ export function DataPanel({ store, exec }: { store: Store; exec: Store['exec'] }
 export function ExportDialog({ store, close, reproject }: { store: Store; close: () => void; reproject: () => void }) {
   const [mode, setMode] = useState<'draft' | 'final'>('draft')
   const [pol, setPol] = useState<any>(null), [ack, setAck] = useState<Record<string, boolean>>({})
+  // reported values: a confirmation names who and why, and covers exactly the evidence listed (its digest) (M1)
+  const [by, setBy] = useState(''), [reason, setReason] = useState('')
   const [busy, setBusy] = useState(false), [result, setResult] = useState<any>(null), [error, setError] = useState<string | null>(null)
   const load = async () => {
     setPol(null); setError(null)
@@ -205,11 +207,12 @@ export function ExportDialog({ store, close, reproject }: { store: Store; close:
     setPol(await (await fetch(`/api/projects/${store.project.id}/export`)).json())
   }
   useEffect(() => { load() }, [])
-  const ready = pol && !pol.blocking.some((x: any) => x.key === 'empty') && (mode === 'draft' || (!pol.blocking.length && pol.acknowledge.every((a: any) => ack[a.key])))
+  const needsWho = pol?.acknowledge?.some((a: any) => a.key === 'reported' && ack[a.key])
+  const ready = pol && !pol.blocking.some((x: any) => x.key === 'empty') && (mode === 'draft' || (!pol.blocking.length && pol.acknowledge.every((a: any) => ack[a.key]) && (!needsWho || (by.trim() && reason.trim()))))
   const go = async () => {
     setBusy(true); setError(null)
     const r = await fetch(`/api/projects/${store.project.id}/export`, { method: 'POST', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ mode, acknowledged: Object.keys(ack).filter((k) => ack[k]) }) })
+      body: JSON.stringify({ mode, acknowledged: (pol?.acknowledge ?? []).filter((a: any) => ack[a.key]).map((a: any) => a.key === 'reported' ? { key: a.key, by: by.trim(), reason: reason.trim(), digest: a.digest } : a.key) }) })
     const j = await r.json(); setBusy(false)
     if (!r.ok) return setError(j.error)
     setResult(j)
@@ -223,13 +226,15 @@ export function ExportDialog({ store, close, reproject }: { store: Store; close:
           <p className="muted small">Server check of the saved deck: {pol.integrity.resolved}/{pol.integrity.bindings} bindings, {pol.integrity.points} chart points, {pol.integrity.cells} table cells, {pol.integrity.sourced}/{pol.integrity.figures} figures in text sourced.</p>
           {pol.blocking.map((x: any) => <div key={x.key} className="block bad" data-blocking={x.key}>{x.text}{x.key === 'integrity' && x.items?.some((i: any) => !i.detail.startsWith('text says')) && <> <button onClick={() => { reproject(); load() }}>Re-project from data</button></>}
             {x.key === 'integrity' && x.items?.some((i: any) => i.detail.startsWith('text says')) && <div className="small">Text that cites a changed value must be edited (or the value restored in Data).</div>}
-            {x.items?.slice(0, 5).map((i: any, k: number) => <div key={k} className="small">{i.detail}</div>)}</div>)}
+            {x.items?.slice(0, 5).map((i: any, k: number) => <div key={k} className="small">{i.slide ? `Page ${String(i.slide).replace(/^s_/, '')}: ` : ''}{i.detail}{i.fix ? <span className="muted"> Fix: {i.fix}.</span> : null}</div>)}
+            {x.items?.length > 5 && <div className="small muted">and {x.items.length - 5} more</div>}</div>)}
           {mode === 'draft'
             ? <p className="muted">Drafts can contain anything. {pol.acknowledge.length || pol.blocking.length ? 'Each slide gets a red “DRAFT” banner because this deck has open items.' : 'Nothing is open, so no banner is added.'}</p>
             : <>
               <p className="muted">A final export certifies nothing on its own. Resolve or explicitly acknowledge each item; acknowledgements are recorded with the export.</p>
-              {pol.acknowledge.length ? pol.acknowledge.map((a: any) => <label key={a.key} className="ack" data-ack={a.key}><input type="checkbox" checked={!!ack[a.key]} onChange={(e) => setAck({ ...ack, [a.key]: e.target.checked })} /><span>{a.text}</span></label>)
-                : <p className="good">Nothing to acknowledge: every value is sourced and verified.</p>}
+              {pol.acknowledge.length ? pol.acknowledge.map((a: any) => <div key={a.key}><label className="ack" data-ack={a.key}><input type="checkbox" checked={!!ack[a.key]} onChange={(e) => setAck({ ...ack, [a.key]: e.target.checked })} /><span>{a.text}</span></label>
+                  {a.key === 'reported' && ack[a.key] && <div className="ack-who"><input placeholder="Confirmed by" value={by} onChange={(e) => setBy(e.target.value)} data-ack-by /> <input placeholder="Why these values are acceptable" value={reason} onChange={(e) => setReason(e.target.value)} data-ack-reason /></div>}</div>)
+                : pol.blocking.length ? null : <p className="good">Nothing to acknowledge: every value is sourced and verified.</p>}
             </>}
           {error && <p className="bad" data-error>{error}</p>}
           {result && <p className="good" data-exported={result.mode}>Exported {result.file} ({Math.round(result.bytes / 1024)} KB){result.draft_banner ? ' with DRAFT banner' : ''}. <a href={result.url} download={result.file}>Download again</a></p>}

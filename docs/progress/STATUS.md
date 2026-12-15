@@ -1,0 +1,78 @@
+# Development status (task book of 2026-12-15)
+
+Read this first in a new session. Update it at the end of every round.
+
+## Where things are
+
+| | |
+|---|---|
+| Started from | `origin/main` at `5df8038` |
+| Branch | `feature/m0-m1-delivery-gate` (local worktree `../frr-m0m1`; not pushed) |
+| Not in this branch | layout batches 5–8 (`feature/layouts-batch-5-6`, `feature/layouts-batch-7-8`, PRs #13 and #14, unmerged) |
+| Run records | `docs/progress/runs/*.json` (one file per run: code, data, commands, timings, results, failures) |
+| Capability map | `docs/progress/CAPABILITIES.md` |
+
+## Round 1: M0 and M1 (2026-12-15)
+
+**Done**
+
+- M0 baseline (see the run record): front-end 335 passed / 5 skipped; type check 0 errors in app code and 210 in
+  vendored GenOffice; build ok; Python 344 passed; headless-Chrome build of 5 pages ok.
+- Counterparty rev 4 replayed on a copy: same content as the old renders; export policy matches the old record
+  (254 bindings, 24 chart points, 25 figures, 48 reported).
+- M1 reproduced, then fixed: deleting cited evidence no longer lets a final export through.
+  - `integrity.check` now traces every value a saved page shows and lists problems in `broken`:
+    `evidence_missing`, `derivation_missing`, `derivation_cycle`, `input_missing`, `not_recomputable`,
+    `no_evidence` (a chart value citing nothing), `value_conflict` (dataset and evidence disagree), `unbound`
+    (figures on the deck with no binding, including a missing sidecar). Slide-number fields, lone page numerals,
+    empty and decorative text and labels inside a bound chart are not flagged.
+  - `export.policy` turns them into a `provenance` blocker. It cannot be acknowledged. Drafts still export.
+  - Confirming reported values needs `{key: "reported", by, reason, digest}`. The digest covers the exact evidence
+    records shown (fetch times ignored); any change to them makes the confirmation stale.
+  - Each export record stores who, why, the evidence ids, the deck's SHA-256 and a data digest.
+  - Mismatch messages name the point by its own entity and period, not the chart title (the old message put
+    another company's period on a changed value).
+  - `process.values` (page digest) now notices unit, entity, period, cited evidence id, source link, excerpt,
+    statement, verification, deletion and edit status; fetch timestamps are ignored.
+  - Web export dialog: "Confirmed by" and "Why" fields; each blocker shows its page and the fix.
+- Tests: `app/server/tests/test_delivery_gate.py` (14 cases, synthetic data).
+
+**Changed files**: `app/server/integrity.py`, `app/server/export.py`, `app/server/process.py`,
+`app/web/src/panels.tsx`, `app/web/src/checks.ts`, tests `test_delivery_gate.py`, `test_reported_and_facts.py`,
+`test_viz.py` (message wording).
+
+**Known problems, not fixed**
+
+1. The app's status bar says "Integrity MISMATCH" on the intact counterparty copy while the server finds none.
+   Pre-existing. The client check (`core/integrity.ts`) does not show which value it objects to.
+2. A copied project folder keeps the original id inside `project.json` and `meta.json`; the app then reads and could
+   save to the original project. Copies must be renamed inside, or the store should refuse a folder whose id differs.
+3. The counterparty performance chart's title carries one company's period ("FY Jun-26 …") over a chart of several
+   companies with different periods. Page content, not the gate.
+4. The client-side integrity check (`core/integrity.ts`) was not given the new provenance rules; the server is the
+   judge at export, but the editor may still say OK where export will refuse.
+5. `deck.py apply --accept` still bypasses process blockers when writing to the canvas. Formal delivery is only the
+   final export, which is gated; apply itself does not check provenance.
+6. The page digest format changed: every page built before this round reads as "not rendered since its data
+   changed" once and must be rebuilt.
+7. Derivation cases are tested on synthetic data only: the real counterparty project has no derivations.
+8. Not run: rebuilding the counterparty deck from the workbook, and research from a blank task (both M2).
+
+## Commands to reproduce
+
+```bash
+cd ../frr-m0m1
+.venv/bin/python -m pytest -q
+cd app/web && node_modules/.bin/vitest run && node_modules/.bin/tsc --noEmit -p . | grep -c '^src/' && node_modules/.bin/vite build
+# sandbox server on copies of projects (never the originals):
+.venv/bin/python app/server/service.py --port 8795 --projects <scratch>/projects
+curl -s http://127.0.0.1:8795/api/projects/<copy-id>/export
+```
+
+`node_modules`, `.venv`, `vendor/genoffice/src` and `app/server/projects` are symlinks in the worktree (not tracked).
+
+## Next
+
+- Round 2 (M2, M3): China Re from the company name only, first run without the old evidence pack; then compare with
+  its 35 evidence items and 7 gaps. France and bank counter-example tests.
+- Before that, fix problems 1 and 2 above (they affect every later case).

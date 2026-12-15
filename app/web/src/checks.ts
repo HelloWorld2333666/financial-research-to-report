@@ -13,6 +13,9 @@ import { balanceRank, balanceTrend, debtTrend, navigation, riskNarrative } from 
 import { balanceTable, debtCommentary, debtDynamics, execSummary, riskMatrix } from './core/design/proposals'
 import { qaDeck, qaSlide } from './core/design/qa'
 
+/** Acknowledge every open item of an export policy; reported values need who, why and the digest of the evidence (M1). */
+const ackAll = (pol: any) => pol.acknowledge.map((a: any) => a.key === 'reported' ? { key: a.key, by: 'in-app self-check', reason: 'automated check run', digest: a.digest } : a.key)
+
 export async function runChecks() {
   const r: Record<string, { ok: boolean; detail: string }> = {}
   const check = (k: string, ok: unknown, detail: unknown = '') => { r[k] = { ok: !!ok, detail: String(detail).slice(0, 200) } }
@@ -163,7 +166,7 @@ export async function runChecks() {
     const pol = (await api('GET', '/export')).j, keys = pol.acknowledge.map((a: any) => a.key)
     const refused = await api('POST', '/export', { mode: 'final', acknowledged: keys.filter((k: string) => k !== 'edits') })
     const draft = await api('POST', '/export', { mode: 'draft' })
-    const final = await api('POST', '/export', { mode: 'final', acknowledged: keys })
+    const final = await api('POST', '/export', { mode: 'final', acknowledged: ackAll(pol) })
     s.exec({ kind: 'data.verify', dataset: 'ds.de.interest', date: '2023' }); await s.save()
     const mine = (pl: any) => (pl.acknowledge.find((a: any) => a.key === 'edits')?.items ?? []).some((i: any) => i.dataset === 'ds.de.interest' && i.date === '2023')
     const before = mine(pol), after = mine((await api('GET', '/export')).j)
@@ -178,7 +181,7 @@ export async function runChecks() {
     const at = evidenceValue(s.project, cited.ref!.evidence!)
     s.exec({ kind: 'data.set', dataset: at.ds!, date: at.date!, value: 99.9 }); await s.save()
     const pol = (await api('GET', '/export')).j
-    const res = await api('POST', '/export', { mode: 'final', acknowledged: pol.acknowledge.map((a: any) => a.key) })
+    const res = await api('POST', '/export', { mode: 'final', acknowledged: ackAll(pol) })
     s.undo(); await s.save()
     check('stale_text_blocks_final_export', pol.blocking.some((b: any) => b.key === 'integrity' && b.items.some((i: any) => i.detail === `text says ${cited.text}, data now 99.9`)) && res.status === 409,
       `${pol.blocking.map((b: any) => b.text).join(' | ')} → ${res.status}`)

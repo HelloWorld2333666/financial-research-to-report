@@ -3,7 +3,9 @@
 - A **draft** can always be exported. If anything below is unresolved, every slide gets a small
   "DRAFT" banner so the file cannot pass for a final report.
 - A **final** export is refused while the saved deck disagrees with the data (integrity mismatch:
-  re-project or fix the text first). Everything else that is not certain must be explicitly
+  re-project or fix the text first), and while any value it shows cannot be traced to a source (evidence
+  record missing, derivation broken or circular, dataset value without evidence, figures without a binding).
+  Neither can be acknowledged away (M1, 2026-12-15). Everything else that is not certain must be explicitly
   acknowledged: unverified manual edits, placeholders pending research, figures in text without a
   source, and values whose evidence is only reported (not independently verified). Acknowledgements are recorded with the export.
 
@@ -12,6 +14,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import io
 import json
 import re
@@ -27,11 +30,27 @@ def _plural(n: int, one: str, many: str | None = None) -> str:
     return f"{n} {one if n == 1 else (many or one + 's')}"
 
 
+# fields that change without the evidence changing (when it was fetched, re-checked on the same day)
+VOLATILE = {"retrieval", "verified_on", "retrieved_at"}
+
+
+def reported_digest(project: dict, items: list[dict]) -> str:
+    """What a confirmation of reported values covers: the exact evidence records. Any change to one of them,
+    or to which records are shown, makes an earlier confirmation stale."""
+    ev = project.get("evidence", {})
+    body = [[i["evidence"], {k: v for k, v in (ev.get(i["evidence"]) or {}).items() if k not in VOLATILE}] for i in sorted(items, key=lambda x: x["evidence"])]
+    return hashlib.sha256(json.dumps(body, sort_keys=True, ensure_ascii=False, default=str).encode()).hexdigest()[:16]
+
+
 def policy(bundle: dict, deck: bytes | None) -> dict:
     res = integrity.check(deck, bundle["project"], bundle["sidecar"])
     blocking, acknowledge = [], []
     if deck is None:
         blocking.append({"key": "empty", "text": "The project has no deck yet."})
+    if res.get("broken"):
+        kinds = sorted({b["kind"] for b in res["broken"]})
+        blocking.append({"key": "provenance", "text": f"{_plural(len(res['broken']), 'value')} on the saved deck cannot be traced to a source ({', '.join(kinds)}). "
+                         "Restore the sources or fix the pages; this cannot be acknowledged. A draft can still be exported.", "items": res["broken"]})
     if res["mismatch"]:
         blocking.append({"key": "integrity", "text": f"{_plural(len(res['mismatch']), 'value')} on the saved deck {'disagrees' if len(res['mismatch']) == 1 else 'disagree'} with the data. "
                          "Re-project from data (or correct the text), save, and export again.", "items": res["mismatch"]})
@@ -41,15 +60,26 @@ def policy(bundle: dict, deck: bytes | None) -> dict:
         acknowledge.append({"key": "placeholders", "text": f"{_plural(len(res['placeholders']), 'placeholder')} pending research (no data yet)", "items": res["placeholders"]})
     if res["reported"]:  # figures and facts whose source was not independently verified (e.g. taken from a user's file)
         acknowledge.append({"key": "reported", "text": f"{_plural(len(res['reported']), 'value')} shown from sources not independently verified (reported)",
-                            "items": res["reported"]})
+                            "items": res["reported"], "digest": reported_digest(bundle["project"], res["reported"]),
+                            "needs": "a confirmation that names who confirms (by), why (reason) and this digest"})
     if res["unsourced"]:
         acknowledge.append({"key": "numbers", "text": f"{_plural(len(res['unsourced']), 'number')} in text without a source", "items": res["unsourced"]})
-    return {"integrity": {k: v for k, v in res.items() if not isinstance(v, list)} | {"mismatch": len(res["mismatch"])},
+    return {"integrity": {k: v for k, v in res.items() if not isinstance(v, list)} | {"mismatch": len(res["mismatch"]), "broken": len(res.get("broken", []))},
             "blocking": blocking, "acknowledge": acknowledge,
             "final_allowed_with": [a["key"] for a in acknowledge] if not blocking else None}
 
 
-def decide(pol: dict, mode: str, acknowledged: list[str]) -> tuple[bool, str]:
+def _ack(acknowledged: list, key: str):
+    for a in acknowledged or []:
+        if a == key or (isinstance(a, dict) and a.get("key") == key):
+            return a
+    return None
+
+
+def decide(pol: dict, mode: str, acknowledged: list) -> tuple[bool, str]:
+    """``acknowledged``: keys, or objects {key, by, reason, digest}. Reported values need the object form:
+    who confirmed, why, and the digest of the exact evidence shown (a confirmation of other evidence, or of
+    evidence that has since changed, does not count)."""
     if mode not in ("draft", "final"):
         return False, "mode must be 'draft' or 'final'"
     if any(b["key"] == "empty" for b in pol["blocking"]):
@@ -58,7 +88,16 @@ def decide(pol: dict, mode: str, acknowledged: list[str]) -> tuple[bool, str]:
         return True, ""
     if pol["blocking"]:
         return False, pol["blocking"][0]["text"]
-    missing = [a["text"] for a in pol["acknowledge"] if a["key"] not in acknowledged]
+    missing = []
+    for a in pol["acknowledge"]:
+        got = _ack(acknowledged, a["key"])
+        if got is None:
+            missing.append(a["text"])
+        elif a["key"] == "reported":
+            if not isinstance(got, dict) or not str(got.get("by") or "").strip() or not str(got.get("reason") or "").strip():
+                return False, "Confirming reported values needs who confirms (by) and why (reason)"
+            if got.get("digest") != a["digest"]:
+                return False, f"The confirmation covers different evidence (digest {got.get('digest')}, now {a['digest']}): the reported values changed since; review and confirm again"
     if missing:
         return False, "Acknowledge before a final export: " + "; ".join(missing)
     return True, ""
@@ -90,8 +129,15 @@ def build(bundle: dict, deck: bytes, mode: str, acknowledged: list[str], pol: di
     """The exported file and the log record that goes with it."""
     unresolved = bool(pol["acknowledge"] or pol["blocking"])
     data = stamp_draft(deck) if mode == "draft" and unresolved else deck
+    proj = bundle.get("project") or {}
     record = {"at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "mode": mode, "draft_banner": mode == "draft" and unresolved,
-              "acknowledged": [{"key": a["key"], "text": a["text"]} for a in pol["acknowledge"] if mode == "final" and a["key"] in acknowledged],
+              # the exact saved deck and data this export was judged on
+              "deck_sha256": hashlib.sha256(deck).hexdigest(),
+              "data_digest": hashlib.sha256(json.dumps({k: proj.get(k) for k in ("datasets", "evidence", "derivations")}, sort_keys=True, default=str).encode()).hexdigest()[:16],
+              "acknowledged": [{"key": a["key"], "text": a["text"],
+                                **({k: _ack(acknowledged, a["key"]).get(k) for k in ("by", "reason")} if isinstance(_ack(acknowledged, a["key"]), dict) else {}),
+                                **({"digest": a["digest"], "evidence": [i["evidence"] for i in a["items"]]} if a["key"] == "reported" else {})}
+                               for a in pol["acknowledge"] if mode == "final" and _ack(acknowledged, a["key"]) is not None],
               "integrity": pol["integrity"]}
     return data, record
 

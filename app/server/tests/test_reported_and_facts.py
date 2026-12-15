@@ -37,7 +37,9 @@ def test_reported_evidence_is_listed_and_needs_acknowledgement(monkeypatch):
     pol = export.policy({"project": project(), "sidecar": {}}, b"deck")
     assert [a["key"] for a in pol["acknowledge"]] == ["reported"]
     assert export.decide(pol, "final", [])[0] is False
-    assert export.decide(pol, "final", ["reported"]) == (True, "")
+    assert export.decide(pol, "final", ["reported"])[0] is False  # a bare key: who confirmed, and why? (M1)
+    dg = pol["acknowledge"][0]["digest"]
+    assert export.decide(pol, "final", [{"key": "reported", "by": "analyst", "reason": "from the client's workbook", "digest": dg}]) == (True, "")
     import io, zipfile
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w") as z:

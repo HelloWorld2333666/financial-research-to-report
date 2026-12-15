@@ -190,13 +190,29 @@ def digest(x) -> str:
     return hashlib.sha256(json.dumps(x, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:12]
 
 
+# fields that change when nothing about the value did (fetched again, re-checked the same day): ignored, so a
+# re-fetch does not make every page stale (M1.4)
+VOLATILE = {"retrieval", "verified_on", "retrieved_at", "at"}
+
+
+def _ev(e: dict | None):
+    return {k: v for k, v in e.items() if k not in VOLATILE} if e else None
+
+
 def values(project: dict, plan: dict) -> dict:
-    """The data behind a page as it stands, so a changed number is noticed."""
-    out = {}
+    """The data behind a page as it stands, so any change that matters is noticed: value, unit, subject (entity),
+    period, the evidence each value cites and that evidence's source link, excerpt, statement and verification,
+    manual edits (value, deletion, status). Timestamps of fetching are left out."""
+    out, evidence = {}, project.get("evidence", {})
     for r in sorted(refs(plan)):
-        d, e = project.get("datasets", {}).get(r), project.get("evidence", {}).get(r)
-        out[r] = {"observations": [[o.get("date"), o.get("value")] for o in d.get("observations", [])], "working": {k: w.get("value") for k, w in (d.get("working") or {}).items()}} if d else \
-            {"value": e.get("value"), "text": e.get("text"), "unit": e.get("unit"), "verification": e.get("verification")} if e else None
+        d, e = project.get("datasets", {}).get(r), evidence.get(r)
+        if d:
+            obs = [[o.get("date"), o.get("value"), o.get("evidence_id"), o.get("status")] for o in d.get("observations", [])]
+            out[r] = {"observations": obs, "unit": d.get("unit"), "entity": d.get("entity"), "title": d.get("title"),
+                      "working": {k: {"value": w.get("value"), "deleted": bool(w.get("deleted")), "status": w.get("status")} for k, w in (d.get("working") or {}).items()},
+                      "evidence": {o[2]: _ev(evidence.get(o[2])) for o in obs if o[2]}}
+        else:
+            out[r] = _ev(e)
     return out
 
 
