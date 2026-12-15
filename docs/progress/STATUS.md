@@ -43,10 +43,12 @@ Read this first in a new session. Update it at the end of every round.
 
 **Known problems, not fixed**
 
-1. The app's status bar says "Integrity MISMATCH" on the intact counterparty copy while the server finds none.
-   Pre-existing. The client check (`core/integrity.ts`) does not show which value it objects to.
-2. A copied project folder keeps the original id inside `project.json` and `meta.json`; the app then reads and could
-   save to the original project. Copies must be renamed inside, or the store should refuse a folder whose id differs.
+1. FIXED (round 1b): the app's status bar said "Integrity MISMATCH" on the intact counterparty copy. Cause: all 70
+   differences were chart marks drawn in other places by today's engine, with every value and label intact. Now a
+   chart where at least half the compared marks moved reads as "drawn by an earlier layout" (Redraw); a few moved
+   marks (a hand edit, which can distort what they encode) stay a mismatch. The status bar shows the first mismatch.
+2. FIXED (round 1b): a copied project folder kept the original id inside; the app then read from and saved to the
+   original. The store now serves a project under its folder name, says so, and the next save writes the new id.
 3. The counterparty performance chart's title carries one company's period ("FY Jun-26 …") over a chart of several
    companies with different periods. Page content, not the gate.
 4. The client-side integrity check (`core/integrity.ts`) was not given the new provenance rules; the server is the
@@ -75,4 +77,4 @@ curl -s http://127.0.0.1:8795/api/projects/<copy-id>/export
 
 - Round 2 (M2, M3): China Re from the company name only, first run without the old evidence pack; then compare with
   its 35 evidence items and 7 gaps. France and bank counter-example tests.
-- Before that, fix problems 1 and 2 above (they affect every later case).
+- Problems 1 and 2 were fixed in round 1b (commit after aecd799).

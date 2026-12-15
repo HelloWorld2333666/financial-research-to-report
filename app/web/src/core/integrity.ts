@@ -72,6 +72,8 @@ function compositeCheck(out: Integrity, el: any, project: Project, spec: VizSpec
   const current = got.version === LAYOUT_VERSION
   if (!current) out.outdated.push(t)
   const byName = new Map(got.children.map((c) => [c.name, c]))
+  const moved: string[] = []
+  let compared = 0
   const dataKey = (n: string) => /^frr-(mark \d+ \d+|rating \S+)/.exec(n)?.[0]
   const gotData = new Map(got.children.filter((c) => dataKey(c.name)).map((c) => [dataKey(c.name)!, c.name.split(' ').at(-1)]))
   for (const m of want) {
@@ -84,9 +86,15 @@ function compositeCheck(out: Integrity, el: any, project: Project, spec: VizSpec
     if (!current || (!key && !/^frr-(label|title|cat|gap)/.test(m.name))) continue // gridlines, legends and notes are decoration
     const c = byName.get(m.name)
     if (!c) { if (!key) out.mismatch.push(`${t}: “${m.name.replace(/^frr-/, '')}” missing`); continue }
+    compared++
     if (Math.abs(c.box.x - m.box.x) > 1 || Math.abs(c.box.y - m.box.y) > 1 || Math.abs(c.box.w - m.box.w) > 1 || Math.abs(c.box.h - m.box.h) > 1)
-      out.mismatch.push(`${t}: ${m.name.replace(/^frr-/, '')} is not where the data puts it`)
+      moved.push(`${t}: ${m.name.replace(/^frr-/, '')} is not where the data puts it`)
     if (m.kind === 'text' && c.text !== m.text) out.mismatch.push(`${t}: label says “${c.text}”, data “${m.text}”`)
   }
   for (const k of gotData.keys()) if (!want.some((m) => dataKey(m.name) === k)) out.mismatch.push(`${t} ${k.replace(/^frr-/, '')}: on the visual but not in the data`)
+  // positions: a few marks out of place is a hand edit that can distort what they encode (a mismatch); most of them
+  // out of place, with every value and label text intact, is the engine drawing differently since the deck was made
+  // (listed as outdated, redrawn by Re-project). 2026-12-15: a historical deck showed 70 such moves as "MISMATCH".
+  if (moved.length && moved.length >= compared / 2) { if (!out.outdated.includes(t)) out.outdated.push(t) }
+  else out.mismatch.push(...moved)
 }

@@ -182,3 +182,17 @@ def test_page_digest_notices_every_change_that_matters_and_ignores_fetch_times()
     assert changed(lambda p: p["datasets"]["ds.a.m"]["working"].update({"2025": {"deleted": True, "status": "edited", "by": "x", "at": "t"}}))
     assert not changed(lambda p: p["evidence"]["ev.a.25"].update(retrieval={"retrieved_at": "2026-12-15T10:00:00Z"}, verified_on="2026-12-15"))
     assert not changed(lambda p: p["evidence"]["ev.z.25"].update(value=99))  # data no page uses
+
+
+def test_a_copied_project_folder_is_opened_under_its_own_name(tmp_path):
+    """2026-12-15: a copied folder kept the original's id inside, so the app read from and saved to the original."""
+    import shutil
+    import projects
+    store = projects.ProjectStore(tmp_path)
+    pid = store.create("blank", "orig")["project"]["id"]
+    shutil.copytree(tmp_path / pid, tmp_path / "copy-of-it")
+    b = store.load("copy-of-it")
+    assert b["project"]["id"] == "copy-of-it" and b["meta"]["copied_from"] == pid and b["warnings"]
+    assert {m["id"] for m in store.list()} == {pid, "copy-of-it"}
+    store.save("copy-of-it", b)  # saving writes the corrected id; the original is untouched
+    assert store.load("copy-of-it").get("warnings") is None and store.load(pid)["project"]["id"] == pid

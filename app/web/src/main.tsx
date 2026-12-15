@@ -111,6 +111,7 @@ function Workspace({ store }: { store: Store }) {
   const images = useImages(useMemo(() => [slide, ...thumbs], [slide, thumbs]))
   const ig = useMemo(() => integrity(store.deck, store.project, store.sidecar), [store.revision])
   const say = (m: string) => { setNotice(m); setTimeout(() => setNotice((n) => (n === m ? null : n)), 4000) }
+  useEffect(() => { if (store.warnings?.length) setNotice(store.warnings.join(' ')) }, [store.project.id])
   // a visual allowed with a warning returns its warnings instead of applying: the user reads them and may "Use anyway"
   const [confirm, setConfirm] = useState<{ cmd: Command; meta?: Parameters<typeof store.exec>[1]; warnings: Finding[] } | null>(null)
   const exec: typeof store.exec = (cmd, meta) => {
@@ -297,7 +298,8 @@ function Workspace({ store }: { store: Store }) {
                   return n ? <TextEditOverlay key={editing.id} node={n} scale={slide.scale} caretPoint={editing.caret} onCommit={commitText} onCancel={() => setEditing(null)} zoom={1} /> : null })())}
           </div>
           <div className="statusline">
-            <span className={'ig-pill ' + (ig.ok ? 'good' : 'bad')}>Integrity {ig.ok ? 'OK' : 'MISMATCH'}</span>
+            <span className={'ig-pill ' + (ig.ok ? 'good' : 'bad')} title={ig.mismatch.slice(0, 8).join('\n')} data-mismatch={ig.mismatch.length}>Integrity {ig.ok ? 'OK' : `MISMATCH (${ig.mismatch.length})`}</span>
+            {!ig.ok && ig.mismatch[0] && <span className="small bad" data-first-mismatch>{ig.mismatch[0]}{ig.mismatch.length > 1 ? ` (+${ig.mismatch.length - 1} more)` : ''}</span>}
             {reprojectable && <button className="link" onClick={() => exec({ kind: 'deck.reproject' })}>Re-project from data</button>}
             {ig.mismatch.some((m) => m.startsWith('text says')) && <button className="link" onClick={() => openTab('integrity')}>text disagrees with data</button>}
             <span>{ig.resolved}/{ig.bindings} bindings · {ig.points} chart points · {ig.cells} table cells · {ig.sourced}/{ig.figures} figures in text sourced · {ig.unverified} unverified edits · selected {store.selection.length}</span>

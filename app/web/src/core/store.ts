@@ -23,6 +23,8 @@ const b64 = (bytes: Uint8Array) => { let s = ''; for (let i = 0; i < bytes.lengt
 const unb64 = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0))
 
 export class Store {
+  /** what the server noticed when it opened the project (a copied folder renamed, ...) */
+  warnings: string[] = []
   deck!: OpenedPptx
   project!: Project
   sidecar: Sidecar = { schema: 'frr-sidecar/1', bindings: {} }
@@ -44,6 +46,7 @@ export class Store {
     s.sidecar = migrateSidecar(b.sidecar)
     s.journal = b.journal ?? []
     s.threads = b.threads ?? {}
+    s.warnings = (b as any).warnings ?? []
     s.deck = await openPptx(b.deck ? unb64(b.deck) : await createBlankPptx())
     // a new deck takes its theme (colours, heading/body font) from the project's Design DNA
     if (!b.deck && b.project.design_dna?.series) txn({ deck: s.deck, project: s.project, sidecar: s.sidecar }, themeOps(b.project.design_dna))
