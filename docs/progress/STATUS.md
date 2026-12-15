@@ -77,8 +77,16 @@ Read this first in a new session. Update it at the end of every round.
     annual results and 153/188 when restated in the interim announcement.
   - Run 1 missed the segment combined ratios.
   - `sources.check_record` checks any run record against its saved files.
-- Next in M2: a per-question metric checklist (sector templates) that drives extraction and reports coverage;
-  cite the C-ROSS minimums; run 2 on China Re to measure the gain; then the France sovereign case.
+- Checklist (`app/server/checklist.py`) and China Re run 2 (not blind; `docs/progress/china-re-run-2.md`):
+  - coverage went from 10 evidenced, 5 gaps and 4 missing to 16 evidenced, 3 gaps and 0 missing (of 19 items);
+  - 43 of 43 excerpts were confirmed;
+  - segment combined ratios added, and the solvency minimum is now cited from the 2021 regulation.
+- Next in M2:
+  - split checklist items into finer parts (stake, each agency);
+  - give the counterparty workbook candidates a mapping step;
+  - a sovereign template for France;
+  - a blind company not used before;
+  - turn the research steps into a project command, so it is not only Claude Code doing them.
 
 ## Commands to reproduce
 

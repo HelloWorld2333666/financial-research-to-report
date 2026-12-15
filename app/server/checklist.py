@@ -1,0 +1,90 @@
+"""What a research run must find, question by question, and how much it found (M2, 2026-12-15).
+
+Run 1 on China Re located every figure correctly but missed the segment combined ratios, the first thing a credit
+reader of a reinsurer looks at, because nothing said they were needed. A checklist names, for each research
+question, the items required (with the entity scope and periods), where to look first and the words that locate
+them in a filing. ``find`` lists candidate pages for each item; ``coverage`` reports, per question, which items are
+evidenced, which are recorded as gaps (with a reason) and which are simply missing. It never decides a value.
+
+Templates are per sector, not per company: nothing here names an issuer.
+"""
+
+from __future__ import annotations
+
+import re
+
+# where to look first, in order
+ISSUER, AGENCY, REGULATOR, STATS = "issuer filing", "rating agency release", "regulation text", "official statistics"
+
+INSURANCE: list[dict] = [
+    # 1 entity and group
+    {"id": "entity.listing", "q": 1, "label": "legal name, listing venue and code", "scope": "issuer", "where": [ISSUER], "find": [r"listed on the Main Board|Stock Code|stock code"]},
+    {"id": "entity.controller", "q": 1, "label": "controlling shareholder and its stake", "scope": "issuer", "where": [ISSUER], "find": [r"controlling shareholder", r"holds? [\d.]+% of (the )?(total )?(issued )?shares"]},
+    {"id": "entity.subsidiaries", "q": 1, "label": "main operating subsidiaries and the group's holdings", "scope": "subsidiary", "where": [ISSUER], "find": [r"a subsidiary of the Company", r"holds [\d.]+% of its shares"]},
+    # 2 ratings
+    {"id": "rating.by_agency", "q": 2, "label": "each rating: agency, rated entity, scale, rating, outlook, date", "scope": "agency", "where": [AGENCY, ISSUER], "find": [r"Financial Strength Rating|Issuer Credit Rating|A\.?M\.? Best|S&P Global Ratings|Fitch|Moody"]},
+    # 3 capital
+    {"id": "capital.solvency_group", "q": 3, "label": "group core and comprehensive solvency, latest and prior", "scope": "group", "periods": ["latest", "prior"], "where": [ISSUER], "find": [r"Core solvency\s+adequacy ratio", r"solvency\s+adequacy ratio"]},
+    {"id": "capital.solvency_units", "q": 3, "label": "solvency of the main operating units", "scope": "subsidiary", "where": [ISSUER], "find": [r"Core capital", r"Minimum capital"]},
+    {"id": "capital.rule", "q": 3, "label": "the regulatory minimum, from the rule itself", "scope": "regulator", "where": [REGULATOR], "find": []},
+    # 4 earnings
+    {"id": "earn.net_profit", "q": 4, "label": "net profit attributable to the parent, latest full year and half year, with change", "scope": "group", "periods": ["FY", "H1"], "where": [ISSUER], "find": [r"Net profit attributable"]},
+    {"id": "earn.roe", "q": 4, "label": "return on equity and its basis", "scope": "group", "where": [ISSUER], "find": [r"return on\s+equity"]},
+    {"id": "earn.insurance_service", "q": 4, "label": "insurance service result (IFRS 17) by segment", "scope": "segment", "where": [ISSUER], "find": [r"insurance service (result|performance)"]},
+    {"id": "earn.one_offs", "q": 4, "label": "one-off items and catastrophe losses named by the issuer", "scope": "group", "where": [ISSUER], "find": [r"catastrophe", r"one-off|non-recurring"]},
+    # 5 business mix and underwriting
+    {"id": "mix.segment_revenue", "q": 5, "label": "insurance revenue by segment and for the group", "scope": "segment", "where": [ISSUER], "find": [r"Insurance revenue by business segment|Insurance revenue"]},
+    {"id": "mix.combined_ratio", "q": 5, "label": "combined ratio of each P&C (re)insurance segment, latest and prior", "scope": "segment", "periods": ["latest", "prior"], "where": [ISSUER], "find": [r"[Cc]ombined ratio( was|\s*\(%\))"]},
+    # 6 geography
+    {"id": "geo.overseas", "q": 6, "label": "overseas business amount or share", "scope": "segment", "where": [ISSUER], "find": [r"overseas", r"Chaucer|international"]},
+    {"id": "geo.by_country", "q": 6, "label": "split by country or region, only as disclosed", "scope": "group", "where": [ISSUER], "find": [r"by geographical|geographical (area|segment|information)"]},
+    # 7 investments
+    {"id": "inv.yield", "q": 7, "label": "total and net investment yield", "scope": "group", "where": [ISSUER], "find": [r"investment yield"]},
+    {"id": "inv.mix", "q": 7, "label": "investment portfolio by asset class", "scope": "group", "where": [ISSUER], "find": [r"investment portfolio|by investment category|asset allocation"]},
+    # 8 events
+    {"id": "event.rating_actions", "q": 8, "label": "rating actions before the cut-off", "scope": "agency", "where": [AGENCY], "find": [r"affirm|upgrade|downgrade|outlook"]},
+    {"id": "event.other", "q": 8, "label": "management, regulatory or capital events before the cut-off", "scope": "issuer", "where": [ISSUER], "find": [r"resign|appoint|capital increase|issuance of|penalt"]},
+]
+
+TEMPLATES = {"insurance": INSURANCE}
+
+
+def find(pages: dict[str, list[str]], template: list[dict], limit: int = 6) -> dict[str, list[dict]]:
+    """Candidate pages for each item: {item id: [{source, page, snippet}]}. A place to read, not a value."""
+    out: dict[str, list[dict]] = {}
+    for item in template:
+        hits = []
+        for src, pp in pages.items():
+            for i, text in enumerate(pp):
+                flat = re.sub(r"\s+", " ", text)
+                for pat in item["find"]:
+                    m = re.search(pat, flat, re.I)
+                    if m:
+                        hits.append({"source": src, "page": i + 1, "snippet": flat[max(0, m.start() - 80): m.end() + 160]})
+                        break
+        out[item["id"]] = hits[:limit]
+    return out
+
+
+def coverage(record: dict, template: list[dict]) -> dict:
+    """Per question: items evidenced (evidence with ``item``), recorded as gaps (``gaps`` with ``item``) or missing.
+    A question is covered only when none of its items is missing; a gap counts as reported, not as answered."""
+    have = {}
+    for e in record.get("evidence", []):
+        for it in ([e["item"]] if isinstance(e.get("item"), str) else e.get("item") or []):
+            have.setdefault(it, []).append(e["id"])
+    gaps = {g["item"]: g for g in record.get("gaps", []) if g.get("item")}
+    qs: dict[int, dict] = {}
+    for item in template:
+        q = qs.setdefault(item["q"], {"evidenced": [], "gap": [], "missing": []})
+        if item["id"] in have:
+            q["evidenced"].append(item["id"])
+        elif item["id"] in gaps:
+            q["gap"].append(f"{item['id']} ({gaps[item['id']].get('reason')})")
+        else:
+            q["missing"].append(item["id"])
+    for q in qs.values():
+        q["status"] = "answered" if not q["missing"] and not q["gap"] else "answered with gaps" if not q["missing"] and q["evidenced"] else "gaps only" if not q["missing"] else "incomplete"
+    n = len(template)
+    return {"questions": qs, "items": n, "evidenced": sum(len(q["evidenced"]) for q in qs.values()),
+            "gaps": sum(len(q["gap"]) for q in qs.values()), "missing": sum(len(q["missing"]) for q in qs.values())}
