@@ -32,3 +32,22 @@ def test_coverage_separates_evidenced_gap_and_missing():
     assert c["questions"][3]["status"] == "answered" and c["questions"][3]["evidenced"] == ["capital.solvency_group", "capital.solvency_units", "capital.rule"]
     assert c["questions"][6]["status"] == "incomplete" and c["questions"][6]["gap"] == ["geo.by_country (not_disclosed)"] and c["questions"][6]["missing"] == ["geo.overseas"]
     assert c["evidenced"] == 3 and c["gaps"] == 1 and c["missing"] == len(T) - 4
+
+
+def test_a_rating_the_issuer_mentions_needs_the_agencys_own_release():
+    rec = {"sources": {"ann": {"type": "issuer"}, "agency": {"type": "agency"}},
+           "evidence": [{"id": "e1", "item": "rating.by_agency", "source": "ann", "excerpt": "we maintained A (Excellent) by A.M. Best and A by S&P Global Ratings", "value": ""},
+                        {"id": "e2", "item": "rating.by_agency", "source": "agency", "excerpt": "AM Best has affirmed the Financial Strength Rating of A", "value": ""}]}
+    assert checklist.ratings_check(rec) == {"claimed_by_issuer": ["am best", "s&p"], "confirmed_by_agency": ["am best"], "unconfirmed": ["s&p"]}
+    q2 = checklist.coverage(rec, T)["questions"][2]
+    assert q2["status"] == "incomplete" and any("s&p" in m for m in q2["missing"])
+    rec["evidence"].append({"id": "e3", "item": "rating.by_agency", "source": "agency", "excerpt": "S&P Global Ratings affirmed its 'A' rating", "value": ""})
+    assert checklist.coverage(rec, T)["questions"][2]["missing"] == []
+    rec2 = {"sources": {"ag": {"type": "agency", "publisher": "AM Best"}}, "evidence": [{"id": "x", "item": "rating.by_agency", "source": "ag", "excerpt": "affirmed the FSR of A (Excellent)", "value": ""}]}
+    assert checklist.ratings_check(rec2)["confirmed_by_agency"] == ["am best"]  # the publisher names the agency
+
+
+def test_controller_name_and_stake_are_separate_items():
+    rec = {"evidence": [{"id": "e1", "item": "entity.controller"}]}
+    q1 = checklist.coverage(rec, T)["questions"][1]
+    assert "entity.controller" in q1["evidenced"] and "entity.controller_stake" in q1["missing"]

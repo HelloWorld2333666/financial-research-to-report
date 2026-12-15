@@ -19,10 +19,12 @@ ISSUER, AGENCY, REGULATOR, STATS = "issuer filing", "rating agency release", "re
 INSURANCE: list[dict] = [
     # 1 entity and group
     {"id": "entity.listing", "q": 1, "label": "legal name, listing venue and code", "scope": "issuer", "where": [ISSUER], "find": [r"listed on the Main Board|Stock Code|stock code"]},
-    {"id": "entity.controller", "q": 1, "label": "controlling shareholder and its stake", "scope": "issuer", "where": [ISSUER], "find": [r"controlling shareholder", r"holds? [\d.]+% of (the )?(total )?(issued )?shares"]},
+    {"id": "entity.controller", "q": 1, "label": "controlling shareholder (name)", "scope": "issuer", "where": [ISSUER], "find": [r"controlling shareholder"]},
+    {"id": "entity.controller_stake", "q": 1, "label": "controlling shareholder's stake in per cent", "scope": "issuer", "where": [ISSUER], "find": [r"holds? (approximately )?[\d.]+% of (the )?(total )?(issued )?shares", r"[\d.]+% of the (total )?(issued )?share capital"]},
     {"id": "entity.subsidiaries", "q": 1, "label": "main operating subsidiaries and the group's holdings", "scope": "subsidiary", "where": [ISSUER], "find": [r"a subsidiary of the Company", r"holds [\d.]+% of its shares"]},
     # 2 ratings
-    {"id": "rating.by_agency", "q": 2, "label": "each rating: agency, rated entity, scale, rating, outlook, date", "scope": "agency", "where": [AGENCY, ISSUER], "find": [r"Financial Strength Rating|Issuer Credit Rating|A\.?M\.? Best|S&P Global Ratings|Fitch|Moody"]},
+    # a rating counts only from the agency's own release; a rating the issuer merely mentions is a claim to confirm
+    {"id": "rating.by_agency", "q": 2, "label": "each rating from the agency's own release: rated entity, scale, rating, outlook, date", "scope": "agency", "where": [AGENCY], "find": [r"Financial Strength Rating|Issuer Credit Rating"], "per_agency": True},
     # 3 capital
     {"id": "capital.solvency_group", "q": 3, "label": "group core and comprehensive solvency, latest and prior", "scope": "group", "periods": ["latest", "prior"], "where": [ISSUER], "find": [r"Core solvency\s+adequacy ratio", r"solvency\s+adequacy ratio"]},
     {"id": "capital.solvency_units", "q": 3, "label": "solvency of the main operating units", "scope": "subsidiary", "where": [ISSUER], "find": [r"Core capital", r"Minimum capital"]},
@@ -66,6 +68,32 @@ def find(pages: dict[str, list[str]], template: list[dict], limit: int = 6) -> d
     return out
 
 
+AGENCIES = {"am best": r"A\.?\s?M\.? Best", "s&p": r"S&P|Standard & Poor", "fitch": r"Fitch", "moody's": r"Moody"}
+
+
+def agency_of(text: str) -> str | None:
+    for name, pat in AGENCIES.items():
+        if re.search(pat, text or "", re.I):
+            return name
+    return None
+
+
+def ratings_check(record: dict) -> dict:
+    """Every agency the issuer says rates it must be confirmed by that agency's own release (evidence whose source is
+    the agency: ``source_type: agency``); otherwise it is an unconfirmed claim."""
+    claimed, confirmed = set(), set()
+    for e in record.get("evidence", []):
+        items = [e["item"]] if isinstance(e.get("item"), str) else e.get("item") or []
+        if "rating.by_agency" not in items:
+            continue
+        src = record.get("sources", {}).get(e.get("source"), {}) or {}
+        stype = src.get("type") or e.get("source_type")
+        # an agency's own release often does not repeat its name in the sentence: its publisher says who rated
+        names = {n for n, pat in AGENCIES.items() if re.search(pat, f"{src.get('publisher', '') if stype == 'agency' else ''} {e.get('value')} {e.get('excerpt')}", re.I)}
+        (confirmed if stype == "agency" else claimed).update(names)
+    return {"claimed_by_issuer": sorted(claimed), "confirmed_by_agency": sorted(confirmed), "unconfirmed": sorted(claimed - confirmed)}
+
+
 def coverage(record: dict, template: list[dict]) -> dict:
     """Per question: items evidenced (evidence with ``item``), recorded as gaps (``gaps`` with ``item``) or missing.
     A question is covered only when none of its items is missing; a gap counts as reported, not as answered."""
@@ -77,7 +105,10 @@ def coverage(record: dict, template: list[dict]) -> dict:
     qs: dict[int, dict] = {}
     for item in template:
         q = qs.setdefault(item["q"], {"evidenced": [], "gap": [], "missing": []})
-        if item["id"] in have:
+        if item["id"] in have and item.get("per_agency") and ratings_check(record)["unconfirmed"]:
+            q["evidenced"].append(item["id"])
+            q["missing"].append(f"{item['id']}: not confirmed by the agency: {', '.join(ratings_check(record)['unconfirmed'])}")
+        elif item["id"] in have:
             q["evidenced"].append(item["id"])
         elif item["id"] in gaps:
             q["gap"].append(f"{item['id']} ({gaps[item['id']].get('reason')})")
