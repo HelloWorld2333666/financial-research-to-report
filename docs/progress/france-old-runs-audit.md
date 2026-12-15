@@ -32,3 +32,27 @@ Scored against the new sovereign checklist (`checklist.SOVEREIGN`, 11 items), wi
 
 BNP Paribas's results page (group.bnpparibas, published 2026-10-28) links the full press release and slides on
 invest.bnpparibas and cdn-group.bnpparibas.com. Downloading them needs the user's approval.
+
+## Primary check of the bank figures (2026-12-16, user approved the download)
+
+Source: BNP Paribas, third quarter 2026 results press release (Paris, 28 October 2026, 28 pages), downloaded from
+invest.bnpparibas. The slides on cdn-group.bnpparibas.com were refused (403). Checked by `sources.check_record`:
+6 of 6 items confirmed on their page; the buffer recomputes.
+
+| Item | Bank's own document | Old runs |
+|---|---|---|
+| French sovereign bonds held | ~€19bn, of which €16bn at amortised cost (p.3) | same figures, from reposting sites |
+| CET1 ratio, 30 Sep 2026 | 12.9% (p.5) | same |
+| SREP requirement | 10.45% (p.5) | same |
+| Buffer over the requirement | 2.45 points (computed) | not computed |
+| OCI effect on CET1 in 3Q26 | −10 bp (p.5) | not recorded |
+
+**Still open**
+
+- **€55bn.** A broker's estimate. Its definition is unknown, it is not in the bank's document, and it is not used as a
+  fact. If shown, it must be labelled as an estimate.
+- **Sensitivity.** The figure that a 0.5-point spread widening costs about 0.02 CET1 points is reported by the press
+  but not in the press release. It stays out until found in a bank document; the slides may hold it.
+- **Shock to the buffer.** Not computed. A simple bound: €3bn of the €19bn is not at amortised cost, so mark-to-market
+  losses reach capital only through that part. It still needs the bank's own sensitivity or a stated assumption
+  before it goes on a page.
