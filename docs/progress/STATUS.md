@@ -81,6 +81,12 @@ Read this first in a new session. Update it at the end of every round.
   - coverage went from 10 evidenced, 5 gaps and 4 missing to 16 evidenced, 3 gaps and 0 missing (of 19 items);
   - 43 of 43 excerpts were confirmed;
   - segment combined ratios added, and the solvency minimum is now cited from the 2021 regulation.
+- Blind test, Hannover Re run 1 (`docs/progress/blind-hannover-re-run-1.md`):
+  - accuracy: 16 of 16 items confirmed, including workbook cells;
+  - coverage: 10 evidenced, 10 gaps, 1 missing (no agency-confirmed rating);
+  - 7 items had no candidate page (search terms are regime-specific);
+  - encrypted PDFs need `cryptography`;
+  - a period trap in the workbook ("YTD" means nine months) was caught by reading exact cells.
 - Next in M2:
   - split checklist items into finer parts (stake, each agency);
   - give the counterparty workbook candidates a mapping step;

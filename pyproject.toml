@@ -12,7 +12,7 @@ dependencies = ["pydantic>=2.7,<3"]
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]
-pdf = ["pypdf>=4"]
+pdf = ["pypdf>=4", "cryptography>=3.1"]  # cryptography: AES-encrypted PDFs (many annual reports)
 app = ["starlette>=0.40", "uvicorn>=0.30", "httpx2>=2.16", "pydantic-ai-slim[ag-ui]==2.64.0", "openai>=3.31,<4", "pillow>=11,<13"]
 
 [project.scripts]

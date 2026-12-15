@@ -118,3 +118,14 @@ def test_check_record_confirms_excerpts_on_their_page_and_recomputes(tmp_path):
     assert rec["evidence"][0]["facets"]["cross_source"]["status"] == "unknown"  # not claimed
     rec["sources"]["s1"]["sha256"] = "0" * 64
     assert sources.check_record(rec, tmp_path)["sources_ok"] is False
+
+
+def test_check_record_confirms_a_workbook_cell(tmp_path):
+    import hashlib
+    data = book('<row r="1"><c r="A1" t="inlineStr"><is><t>Group net income</t></is></c><c r="B1"><v>2100585460.91</v></c></row>')
+    (tmp_path / "fs.xlsx").write_bytes(data)
+    rec = {"sources": {"fs": {"file": "fs.xlsx", "kind": "xlsx", "publisher": "X", "url": "u", "sha256": hashlib.sha256(data).hexdigest()}},
+           "evidence": [{"id": "a", "source": "fs", "locator": {"sheet": "Ratios", "cell": "B1"}, "raw": 2100585460.91, "excerpt": "Group net income", "value": 2100.6},
+                        {"id": "b", "source": "fs", "locator": {"sheet": "Ratios", "cell": "B1"}, "raw": 2100.0, "excerpt": "x", "value": 2100.0}]}
+    s = sources.check_record(rec, tmp_path)
+    assert s["excerpt_found"] == 1 and s["excerpt_missing"] == ["b"]

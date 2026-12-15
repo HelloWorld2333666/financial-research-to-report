@@ -280,16 +280,27 @@ def check_record(record: dict, base) -> dict:
     from pathlib import Path
     base = Path(base)
     pages: dict[str, list[str] | str] = {}
+    books: dict[str, dict] = {}
     for sid, s in record["sources"].items():
         data = (base / s["file"]).read_bytes()
         s["identity_ok"] = hashlib.sha256(data).hexdigest() == s.get("sha256")
-        pages[sid] = [_norm(p) for p in _json.loads((base / s["pages"]).read_text())] if s.get("pages") else html_text(data.decode("utf-8", "ignore"))
+        if s.get("kind") == "xlsx":
+            books[sid] = read_xlsx(data, sid)
+            pages[sid] = ""
+        else:
+            pages[sid] = [_norm(p) for p in _json.loads((base / s["pages"]).read_text())] if s.get("pages") else html_text(data.decode("utf-8", "ignore"))
     out = {"evidence": 0, "excerpt_found": 0, "excerpt_missing": [], "recomputed": 0, "recompute_failed": [], "sources_ok": all(s["identity_ok"] for s in record["sources"].values())}
     for e in record["evidence"]:
         out["evidence"] += 1
         src, text = record["sources"][e["source"]], pages[e["source"]]
-        hay = text[e["page"] - 1] if isinstance(text, list) and e.get("page") else (text if isinstance(text, str) else " ".join(text))
-        found = _norm(e["excerpt"]) in hay
+        if e["source"] in books:  # a workbook: the stated cell must hold the stated raw value
+            loc = e.get("locator") or {}
+            c = locate(books[e["source"]], loc.get("sheet", ""), loc.get("cell", ""))
+            raw = e.get("raw")
+            found = c is not None and (c.get("value") == raw or (isinstance(raw, (int, float)) and isinstance(c.get("value"), (int, float)) and abs(c["value"] - raw) <= 1e-9 * max(1, abs(raw))))
+        else:
+            hay = text[e["page"] - 1] if isinstance(text, list) and e.get("page") else (text if isinstance(text, str) else " ".join(text))
+            found = _norm(e["excerpt"]) in hay
         f = facets(source_identity={"status": "passed" if src["identity_ok"] else "failed", "publisher": src["publisher"], "sha256": src["sha256"], "url": src["url"]},
                    excerpt_match={"status": "passed" if found else "failed", "page": e.get("page")})
         if found:
