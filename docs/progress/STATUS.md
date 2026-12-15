@@ -60,6 +60,19 @@ Read this first in a new session. Update it at the end of every round.
 7. Derivation cases are tested on synthetic data only: the real counterparty project has no derivations.
 8. Not run: rebuilding the counterparty deck from the workbook, and research from a blank task (both M2).
 
+## Round 2 (M2) so far
+
+- `app/server/sources.py`: reads .xlsx with the standard library: shared strings, inline strings (plain and rich),
+  formula strings, numbers, booleans, errors, dates; keeps sheet, cell, formula and cached value; reports what it
+  cannot read. Numbers written as text are parsed only when the text is a single number. `candidates()` finds figures
+  inside text cells with cell, character span, context, row label and column header (dates, links skipped).
+  `facets()` records five separate kinds of check; `independent_sources()` counts by original publisher.
+- Real check (read-only, local): the original counterparty workbook has 249 cells, all text (204 plain strings, 45
+  inline strings), not one numeric cell; the figures sit inside bullet paragraphs. The reader finds 335 located
+  candidates, each with its company (row) and topic (column header). Mapping candidates to metrics is not built yet.
+- China Re: inputs and scoring frozen in `docs/progress/china-re-blind-run.md`; the run waits for permission to
+  download public filings.
+
 ## Commands to reproduce
 
 ```bash
