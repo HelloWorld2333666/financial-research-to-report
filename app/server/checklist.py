@@ -48,7 +48,45 @@ INSURANCE: list[dict] = [
     {"id": "event.other", "q": 8, "label": "management, regulatory or capital events before the cut-off", "scope": "issuer", "where": [ISSUER], "find": [r"resign|appoint|capital increase|issuance of|penalt"]},
 ]
 
-TEMPLATES = {"insurance": INSURANCE}
+# a sovereign and the banks exposed to it; items are matched against a project's datasets (by metric) and evidence
+SOVEREIGN: list[dict] = [
+    {"id": "sov.debt", "q": 1, "label": "general government debt, % of GDP, latest and 5 years earlier", "scope": "sovereign", "where": [STATS], "metrics": ["debt"], "find": [r"government (gross )?debt"]},
+    {"id": "sov.deficit", "q": 1, "label": "deficit, % of GDP, latest and trend", "scope": "sovereign", "where": [STATS], "metrics": ["deficit"], "find": [r"deficit"]},
+    {"id": "sov.interest", "q": 2, "label": "interest payable, % of GDP or of revenue", "scope": "sovereign", "where": [STATS], "metrics": ["interest", "interest_rev"], "find": [r"interest (payable|expenditure|burden)"]},
+    {"id": "sov.maturity", "q": 2, "label": "debt by remaining maturity (refinancing need)", "scope": "sovereign", "where": [STATS], "metrics": ["rmd_le1", "rmd_1_5"], "find": [r"remaining maturity"]},
+    {"id": "sov.growth", "q": 3, "label": "real growth, latest and forecast", "scope": "sovereign", "where": [STATS], "metrics": ["growth"], "find": [r"GDP growth"]},
+    {"id": "sov.market", "q": 4, "label": "market pricing: yield or spread over a benchmark, with its date window and instrument (fresh)", "scope": "market", "where": [STATS], "metrics": ["yield"], "fresh_days": 45, "find": [r"spread|yield"]},
+    {"id": "sov.ratings", "q": 5, "label": "each agency's rating and outlook from its own release, with the date", "scope": "agency", "where": [AGENCY], "per_agency": True, "find": [r"rating|outlook"]},
+    {"id": "sov.politics", "q": 6, "label": "budget, political or institutional events before the cut-off", "scope": "sovereign", "where": [ISSUER, AGENCY], "find": [r"budget|government|parliament"]},
+    {"id": "bank.exposure", "q": 7, "label": "each bank's holdings of the sovereign's bonds, from the bank's own disclosure, with the accounting basis", "scope": "bank", "where": [ISSUER], "find": [r"sovereign|government bonds"]},
+    {"id": "bank.capital", "q": 7, "label": "bank CET1 ratio and its requirement, and the buffer between them", "scope": "bank", "where": [ISSUER], "find": [r"CET1"]},
+    {"id": "bank.buffer_vs_shock", "q": 8, "label": "what a stated shock to the bonds would do to the buffer (a computation, with its assumptions)", "scope": "bank", "where": [], "find": []},
+]
+
+TEMPLATES = {"insurance": INSURANCE, "sovereign": SOVEREIGN}
+
+
+def stale(project: dict, metrics: list[str], cutoff: str, max_days: int) -> list[dict]:
+    """Market data too old for its use: for each dataset of the given metrics, how old its latest observation is at
+    the cut-off. An annual average counts as dated at the year's end. Old data is flagged, never silently used."""
+    from datetime import date
+    def end_of(p: str) -> date:
+        """The last day a period covers: a year, a quarter ("2026-Q3"), a month ("2026-09") or a day."""
+        if re.fullmatch(r"\d{4}-\d{2}-\d{2}", p):
+            return date.fromisoformat(p)
+        y, _, rest = p.partition("-")
+        m = 12 if not rest else 3 * int(rest[1]) if rest.startswith("Q") else int(rest)
+        nxt = date(int(y) + 1, 1, 1) if m == 12 else date(int(y), m + 1, 1)
+        return date.fromordinal(nxt.toordinal() - 1)
+    out, cut = [], date.fromisoformat(cutoff)
+    for did, ds in project.get("datasets", {}).items():
+        if ds.get("metric") not in metrics or not ds.get("observations"):
+            continue
+        last = max(o["date"] for o in ds["observations"])
+        age = (cut - end_of(last)).days
+        if age > max_days:
+            out.append({"dataset": did, "latest": last, "frequency": ds.get("frequency"), "age_days": age, "detail": f"{ds.get('entity', did)} {ds.get('metric')}: latest {last} ({ds.get('frequency') or 'unknown frequency'}), {age} days before the cut-off"})
+    return out
 
 
 def find(pages: dict[str, list[str]], template: list[dict], limit: int = 6) -> dict[str, list[dict]]:

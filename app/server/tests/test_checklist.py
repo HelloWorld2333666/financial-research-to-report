@@ -58,3 +58,25 @@ def test_terms_cover_solvency_ii_and_continental_wording():
     h = checklist.find(pages, T)
     assert [x["page"] for x in h["capital.solvency_group"]] == [1] and [x["page"] for x in h["earn.net_profit"]] == [2]
     assert [x["page"] for x in h["inv.yield"]] == [3] and [x["page"] for x in h["mix.combined_ratio"]] == [4] and [x["page"] for x in h["entity.listing"]] == [5]
+
+
+def test_sovereign_template_and_stale_market_data():
+    S = checklist.SOVEREIGN
+    assert len({i["id"] for i in S}) == len(S) and any(i.get("fresh_days") for i in S)
+    p = {"datasets": {"a": {"metric": "yield", "entity": "France", "frequency": "annual", "observations": [{"date": "2025", "value": 3.3}]},
+                      "m": {"metric": "yield", "entity": "France", "frequency": "monthly", "observations": [{"date": "2026-11", "value": 3.4}]},
+                      "q": {"metric": "debt", "frequency": "quarterly", "observations": [{"date": "2024-Q3", "value": 1}]}}}
+    st = checklist.stale(p, ["yield"], "2026-12-15", 45)
+    assert [x["dataset"] for x in st] == ["a"] and st[0]["age_days"] == 349  # an annual average dated 31 Dec 2025
+    assert checklist.stale(p, ["debt"], "2026-12-15", 45)[0]["latest"] == "2024-Q3"
+
+
+def test_audit_labels_says_what_verified_covered():
+    import sources
+    proj = {"evidence": {
+        "e1": {"kind": "metric_value", "subject": "France", "verified_by": "frr-live-validator (independent re-fetch)", "retrieval": {"query_url": "https://ec.europa.eu/eurostat/api/x"}},
+        "e2": {"kind": "metric_value", "subject": "Big Bank", "verified_by": "frr-web-check (excerpt found on the page)", "source_url": "https://www.repost-wire.example/press/q3", "statement": "Government bonds held"},
+        "e3": {"kind": "metric_value", "subject": "Big Bank", "verified_by": "frr-web-check (excerpt found on the page)", "source_url": "https://blog.example/x", "statement": "bonds held, according to a broker"}}}
+    a = sources.audit_labels(proj)["summary"]
+    assert a["same_source_refetch"] == 1 and a["excerpt_only"] == 2 and a["estimate_not_disclosure"] == 1
+    assert a["secondary_host"] == 2  # the bank's figures come from hosts that are not the bank; official statistics are not flagged

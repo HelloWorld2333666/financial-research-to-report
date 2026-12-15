@@ -320,3 +320,27 @@ def check_record(record: dict, base) -> dict:
                 out["recompute_failed"].append(e["id"])
         e["facets"] = f
     return out
+
+
+def audit_labels(project: dict) -> dict:
+    """What an existing project's "verified" labels actually covered. Older checks marked a value verified when its
+    excerpt was found on a page, or when it was fetched twice from the same API; neither shows who first published it
+    or that a second, independent source agrees. Returns honest facets per evidence item, and counts."""
+    out = {"items": 0, "excerpt_only": [], "same_source_refetch": [], "secondary_host": [], "estimate_not_disclosure": []}
+    for eid, e in project.get("evidence", {}).items():
+        out["items"] += 1
+        by = (e.get("verified_by") or "").lower()
+        url = (e.get("source_url") or (e.get("retrieval") or {}).get("query_url") or "").lower()
+        text = f"{e.get('statement') or ''} {e.get('excerpt') or ''}".lower()
+        if "excerpt found" in by:
+            out["excerpt_only"].append(eid)
+        if "re-fetch" in by or "independent re-fetch" in by:
+            out["same_source_refetch"].append(eid)
+        subj = re.sub(r"[^a-z]", "", (e.get("subject") or "").lower())
+        host = re.sub(r"^https?://(www\.)?", "", url).split("/")[0]
+        if subj and host and subj[:6] not in host.replace(".", "") and not host.endswith((".europa.eu", ".gov", ".gouv.fr", "imf.org")):
+            out["secondary_host"].append(eid)
+        if re.search(r"according to a broker|estimate|analyst", text):
+            out["estimate_not_disclosure"].append(eid)
+    out["summary"] = {k: len(v) for k, v in out.items() if isinstance(v, list)}
+    return out
