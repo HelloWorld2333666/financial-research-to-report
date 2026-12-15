@@ -196,3 +196,18 @@ def test_a_copied_project_folder_is_opened_under_its_own_name(tmp_path):
     assert {m["id"] for m in store.list()} == {pid, "copy-of-it"}
     store.save("copy-of-it", b)  # saving writes the corrected id; the original is untouched
     assert store.load("copy-of-it").get("warnings") is None and store.load(pid)["project"]["id"] == pid
+
+
+def test_a_claim_that_contradicts_its_evidence_blocks_the_final_export(monkeypatch):
+    p = project()
+    plans = [{"id": "s2", "claims": [{"id": "c", "text": "Alpha 下降", "asserts": [{"type": "change", "subject": "Alpha", "metric": None, "from": "ev.a.25", "to": "ev.a.25", "direction": "down"}]}]}]
+    monkeypatch.setattr(integrity, "read_deck", lambda _d: copy.deepcopy(DECK))
+    import viz
+    monkeypatch.setattr(viz, "realized", lambda _p, _s: {"shape": "cross", "series": [{"name": "m", "values": [5.0, 7.0]}], "categories": ["Alpha", "Beta"]})
+    monkeypatch.setattr(viz, "draws_designed", lambda *_a: True)
+    monkeypatch.setattr(viz, "project_view", lambda *_a: {"shape": "cross", "series": [{"name": "m", "values": [5.0, 7.0]}], "categories": ["Alpha", "Beta"]})
+    pol = export.policy({"project": p, "sidecar": SIDECAR}, b"deck", plans)
+    assert [b["key"] for b in pol["blocking"]] == ["reasoning"] and pol["blocking"][0]["items"][0]["slide"] == "s2"
+    assert export.decide(pol, "final", [{"key": "reported", "by": "a", "reason": "b", "digest": "x"}, "reasoning"])[0] is False
+    plans[0]["claims"][0]["asserts"][0]["direction"] = "flat"
+    assert export.policy({"project": p, "sidecar": SIDECAR}, b"deck", plans)["blocking"] == []

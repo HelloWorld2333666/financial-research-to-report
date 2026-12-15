@@ -40,4 +40,13 @@ Each case also has a correct version that must pass.
 
 - Turning a claim's text into its assertion structure (a model or the analyst); the checks need the structure.
 - Spotting missing counter-evidence and omissions (a model review, with the program re-computing numbers).
-- Wiring the checks into `deck.py` and the web check step.
+## Wired in (2026-12-16)
+
+- A page plan can carry `claims: [{id, text, asserts}]`, read against the project's evidence through
+  `analysis.check_plans`.
+- `deck.py status` lists reasoning faults by page. `deck.py apply` refuses while any exists, and `--accept` cannot
+  override it.
+- The final export (`export.policy`, which the web dialog and the API use) blocks on a `reasoning` item that cannot
+  be acknowledged. The dialog shows the page, what the claim says against what the data shows, and the fix.
+- Checked end to end on a sandbox copy of the counterparty project: a deliberately wrong claim on page
+  c2-performance blocked the export, and `status` reported it.

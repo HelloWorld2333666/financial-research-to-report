@@ -84,3 +84,15 @@ def test_numbers_right_but_direction_reversed_is_not_rescued_by_correct_figures(
     a = {"type": "change", "subject": "X Re Group", "metric": "solvency", "from": "sol24", "to": "sol25", "direction": "up"}
     got = analysis.check([{"id": "c", "text": "Solvency rose from 194% to 188%.", "asserts": [a]}], EV)
     assert [p["kind"] for p in got] == ["direction"] and "194 → 188" in got[0]["detail"]
+
+
+def test_claims_in_page_plans_are_checked_against_project_evidence():
+    project = {"datasets": {}, "derivations": {}, "evidence": {
+        "ev.a": {"id": "ev.a", "subject": "X Re Group", "metric_id": "m.np", "period": "FY2024", "value": 10.0, "kind": "metric_value"},
+        "ev.b": {"id": "ev.b", "subject": "X Re Group", "metric_id": "m.np", "period": "FY2025", "value": 11.0, "kind": "metric_value"}}}
+    plans = [{"id": "p2", "claims": [{"id": "c1", "text": "利润下降", "asserts": [{"type": "change", "subject": "X Re Group", "metric": "m.np", "from": "ev.a", "to": "ev.b", "direction": "down"}]}]},
+             {"id": "p3"}]
+    got = analysis.check_plans(project, plans)
+    assert [(p["page"], p["claim"], p["kind"]) for p in got] == [("p2", "p2:c1", "direction")]
+    plans[0]["claims"][0]["asserts"][0]["direction"] = "up"
+    assert analysis.check_plans(project, plans) == []

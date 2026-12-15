@@ -116,3 +116,23 @@ def check(claims: list[dict], evidence: list[dict]) -> list[dict]:
                 problems.append(_p(c, "repeated", f"makes the same assertion as {seen[key]}"))
             seen.setdefault(key, c["id"])
     return problems
+
+
+def evidence_from_project(project: dict) -> list[dict]:
+    """A project's evidence records in the form the checks read: subject, metric, period, value, scope, kind and,
+    for ratings, the outlook and the previous rating. A dataset value with a manual edit uses the edited value."""
+    import integrity  # noqa: PLC0415
+    out = []
+    for eid, e in project.get("evidence", {}).items():
+        r = e.get("rating") if isinstance(e.get("rating"), dict) else {}
+        out.append({"id": eid, "subject": e.get("subject"), "metric": e.get("metric_id") or e.get("metric") or e.get("statement"),
+                    "period": e.get("period"), "value": integrity.current_value(project, {"evidence": eid}) if not r else r.get("rating"),
+                    "scope": e.get("scope"), "kind": e.get("kind"), **({"outlook": r.get("outlook"), "previous": r.get("previous")} if r else {})})
+    return out
+
+
+def check_plans(project: dict, plans: list[dict]) -> list[dict]:
+    """Reasoning faults in the claims of every page (a plan's ``claims``: [{id, text, asserts}]), named by page."""
+    ev = evidence_from_project(project)
+    claims = [{**c, "id": f"{p['id']}:{c.get('id', i)}", "page": p["id"]} for p in plans for i, c in enumerate(p.get("claims") or [])]
+    return check(claims, ev) if claims else []

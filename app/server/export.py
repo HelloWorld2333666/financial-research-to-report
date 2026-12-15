@@ -42,9 +42,16 @@ def reported_digest(project: dict, items: list[dict]) -> str:
     return hashlib.sha256(json.dumps(body, sort_keys=True, ensure_ascii=False, default=str).encode()).hexdigest()[:16]
 
 
-def policy(bundle: dict, deck: bytes | None) -> dict:
+def policy(bundle: dict, deck: bytes | None, plans: list[dict] | None = None) -> dict:
     res = integrity.check(deck, bundle["project"], bundle["sidecar"])
     blocking, acknowledge = [], []
+    if plans:  # claims on the pages that contradict their evidence (M3): fixed, never acknowledged
+        import analysis  # noqa: PLC0415
+        wrong = analysis.check_plans(bundle["project"], plans)
+        if wrong:
+            blocking.append({"key": "reasoning", "text": f"{_plural(len(wrong), 'claim')} on the pages {'contradicts' if len(wrong) == 1 else 'contradict'} the evidence "
+                             f"({', '.join(sorted({w['kind'] for w in wrong}))}). Correct the claims; this cannot be acknowledged.",
+                             "items": [{**w, "slide": w["page"], "fix": "correct the claim or the assertion it makes"} for w in wrong]})
     if deck is None:
         blocking.append({"key": "empty", "text": "The project has no deck yet."})
     if res.get("broken"):
