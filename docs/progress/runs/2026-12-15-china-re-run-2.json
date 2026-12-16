@@ -1,0 +1,14 @@
+{
+ "run": "china-re-run-2",
+ "kind": "checklist-driven rerun on the same documents; NOT blind (run 1 already compared with the old pack)",
+ "cutoff": "2026-12-15",
+ "code": {"branch": "feature/m0-m1-delivery-gate", "checklist": "app/server/checklist.py", "checker": "app/server/sources.py check_record"},
+ "executor": "Claude Code (this session) with the project's checklist.find and check_record",
+ "paid_calls": 0,
+ "sources": 4, "evidence": 43, "excerpts_found_on_stated_page": 43, "recomputed": 4,
+ "coverage_run1": {"evidenced": 10, "gaps": 5, "missing": 4, "of": 19},
+ "coverage_run2": {"evidenced": 16, "gaps": 3, "missing": 0, "of": 19},
+ "open_conflicts": 1,
+ "outputs": "local only: scratch m2/china_re/run2-record.checked.json",
+ "known_limits": ["coverage counts an item answered when any evidence exists (stake and S&P still missing)", "half-year and full-year combined ratios not comparable", "no independent second source for issuer figures"]
+}

@@ -619,6 +619,7 @@ def page_blockers(pid: str, plans: list[dict]) -> list[str]:
     f = STORE.root / pid / "built.json"
     built, out = (json.loads(f.read_text()) if f.exists() else {}), reading.unread(STORE.root / pid, plans) + [f"design floor: {x}" for x in floor.check(plans, STORE.root / pid) + pick.missing(STORE.root / pid, plans)]
     project = _load(pid)["project"]
+    out += reasoning(pid, plans)
     for p in plans:
         b = built.get(p["id"])
         if not b or b["plan"] != plan_digest(p, project):
@@ -630,8 +631,17 @@ def page_blockers(pid: str, plans: list[dict]) -> list[str]:
     return out
 
 
+def reasoning(pid: str, plans: list[dict]) -> list[str]:
+    """Faults in what the pages' claims assert (analysis.py): never accepted away, only fixed."""
+    import analysis  # noqa: PLC0415
+    return [f"{p['page']}: reasoning ({p['kind']}): {p['detail']}" for p in analysis.check_plans(_load(pid)["project"], plans)]
+
+
 def apply(pid: str, base: str, accept: str = "") -> dict:
     deck, plans = _deck(pid)
+    wrong = reasoning(pid, plans)
+    if wrong:
+        return {"error": "not applied: a claim on a page contradicts its evidence (this cannot be accepted)", "fix_first": wrong}
     stop = blockers(pid, plans)
     if stop and not accept.strip():
         return {"error": "not applied", "fix_first": stop, "or": "deck.py apply <pid> --accept \"why\" (only when the user agreed)"}

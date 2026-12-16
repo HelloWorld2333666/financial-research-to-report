@@ -80,7 +80,10 @@ class ProjectStore:
         for d in sorted(self.root.iterdir()):
             meta = d / "current" / "meta.json"
             if meta.exists():
-                out.append(json.loads(meta.read_text()))
+                m = json.loads(meta.read_text())
+                if m.get("id") != d.name:  # a copied folder: the folder name is the project (2026-12-15)
+                    m = {**m, "id": d.name, "copied_from": m.get("id")}
+                out.append(m)
         return out
 
     def create(self, seed: str, title: str) -> dict:
@@ -134,7 +137,16 @@ class ProjectStore:
                 "meta": json.loads((folder / "meta.json").read_text())}
 
     def load(self, pid: str) -> dict:
-        return self._read(self._dir(pid) / "current")
+        b = self._read(self._dir(pid) / "current")
+        # a project is its folder: a copied folder still carries the original's id inside its files, and the app would
+        # then read from and save to the original (found 2026-12-15). Serve it under its own id and say so; the next
+        # save writes the corrected id.
+        inner = b["project"].get("id")
+        if inner != pid:
+            b["project"]["id"] = pid
+            b["meta"] = {**b["meta"], "id": pid, "copied_from": inner}
+            b["warnings"] = [f"This project's files named another project ({inner}); it is opened as {pid}. Saving records the new id."]
+        return b
 
     def deck_bytes(self, pid: str) -> bytes | None:
         f = self._dir(pid) / "current" / "deck.pptx"

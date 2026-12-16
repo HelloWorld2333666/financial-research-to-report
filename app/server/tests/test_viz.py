@@ -121,11 +121,11 @@ def test_server_checks_composite_marks_in_the_saved_deck():
     edited = copy.deepcopy(b)
     edited["project"]["datasets"]["ds.fr.debt"]["working"]["2025"] = {"value": 116.0, "by": "you", "at": "t", "status": "manual_unverified"}
     r = integrity.check(deck, edited["project"], edited["sidecar"])
-    assert not r["ok"] and any("data 116, visual 115.7" in m["detail"] for m in r["mismatch"])
+    assert not r["ok"] and any("data 116, chart shows 115.7" in m["detail"] for m in r["mismatch"])
     downgraded = copy.deepcopy(b)
     downgraded["project"]["evidence"]["ev.r.4"]["rating"]["rating"] = "AA-"
     r = integrity.check(deck, downgraded["project"], downgraded["sidecar"])
-    assert not r["ok"] and any("ev.r.4: data 3, visual 2" in m["detail"] for m in r["mismatch"])
+    assert not r["ok"] and any("ev.r.4: data 3, chart shows 2" in m["detail"] for m in r["mismatch"])
 
 
 def test_v4_views_match_the_client():

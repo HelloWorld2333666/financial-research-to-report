@@ -96,6 +96,16 @@ describe('composites follow the data', () => {
     s.undo()
     expect(readGroup(findEl(s.deck, id)!.el).children.some((c) => c.name === 'frr-mark 1 5 2')).toBe(true)
   })
+  it('most marks moved with values intact reads as an earlier layout, not a data mismatch', async () => {
+    const { s, id } = await compose(CASES.find((c) => c[0] === 'lollipop')![1])
+    const f = findEl(s.deck, id)!
+    // the engine drawing the same values elsewhere: shift every child of the group
+    const ops = f.el.children.map((k: any) => ({ op: 'setTransform', target: { slide: f.index, el: k.id }, group: f.el.id, box: { ...k.transform.offset, x: k.transform.offset.x + 30 * 9525 } }))
+    expect(s.exec({ kind: 'ops.raw', ops }).ok).toBe(true)
+    const r = integrity(s.deck, s.project, s.sidecar)
+    expect(r.mismatch).toEqual([])
+    expect(r.outdated.length).toBe(1)
+  })
   it('integrity catches a moved mark, an edited label and a stale value', async () => {
     const { s, id } = await compose(CASES.find((c) => c[0] === 'lollipop')![1])
     const f = findEl(s.deck, id)!

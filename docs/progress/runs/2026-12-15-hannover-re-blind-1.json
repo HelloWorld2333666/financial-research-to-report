@@ -1,0 +1,12 @@
+{
+ "run": "hannover-re-blind-1", "kind": "blind (company never used; inputs and scoring frozen first)",
+ "frozen": "docs/progress/blind-hannover-re.md", "template_commit": "3aff7f1", "cutoff": "2026-12-15",
+ "executor": "Claude Code (this session) with the project's checklist and checker", "paid_calls": 0,
+ "sources": {"used": 3, "not_accessible": 1, "rejected": 1},
+ "evidence": 16, "confirmed": 16, "recomputed": 2,
+ "coverage": {"evidenced": 10, "gaps": 10, "missing": 1, "of": 20},
+ "checklist_items_without_candidate_page": 7,
+ "errors": {"entity": 0, "period": 0, "inferred": 0, "caught_near_miss": 1},
+ "outputs": "local only: scratch m2/hannover_re (reports, workbook, run1-record.checked.json)",
+ "dependency_found": "cryptography needed to read AES-encrypted PDFs (added to the pdf extra)"
+}

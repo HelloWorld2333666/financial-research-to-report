@@ -199,15 +199,18 @@ def read_deck(deck: bytes) -> dict[str, dict]:
         rels = _rels(z, part)
         tree = ET.fromstring(z.read(part)).find("p:cSld/p:spTree", NS)
 
-        def visit(container: ET.Element, sid: str = sid, rels: dict = rels) -> None:
+        def visit(container: ET.Element, sid: str = sid, rels: dict = rels, parent: str | None = None) -> None:
             for el in container:
                 if el.tag not in ELEMENT_TAGS:
                     continue
                 did = durable_id(el)
                 kind = el.tag.split("}")[1]
-                info: dict = {"slide": sid, "kind": kind}
+                info: dict = {"slide": sid, "kind": kind, **({"parent": parent} if parent else {})}
                 if kind == "sp":
-                    info["text"] = _paragraph_text(el.find("p:txBody", NS))
+                    body = el.find("p:txBody", NS)
+                    info["text"] = _paragraph_text(body)
+                    if body is not None and body.find(".//a:fld", NS) is not None:  # a slide-number (or date) field, not a figure
+                        info["field"] = True
                 elif kind == "graphicFrame":
                     tbl = el.find(".//a:tbl", NS)
                     chart = el.find(".//c:chart", NS)
@@ -220,7 +223,7 @@ def read_deck(deck: bytes) -> dict[str, dict]:
                 elif kind == "grpSp":
                     # composite visuals (VIS V3) name their data marks "frr-mark s c v" / "frr-rating <evidence> <notch>"
                     info["names"] = [c.get("name", "") for c in el.findall("p:sp/p:nvSpPr/p:cNvPr", NS)]
-                    visit(el)
+                    visit(el, parent=parent or did)
                 if did:
                     out.setdefault(did, info)
 
@@ -248,10 +251,21 @@ def _composite(res: dict, durable: str, el: dict, want: dict, spec: dict) -> Non
         expect = {eid: str(n) for _, _, n, eid in want["points"]}
     else:
         expect = {f"{si} {i}": _js_num(v) for si, s in enumerate(want["series"]) for i, v in enumerate(s["values"]) if v is not None}
+
+    def name(k: str) -> str:
+        # the point by its own entity and period, in the projection's order (after any ranking), never by the chart
+        # title, which may carry another entity's period label (M1.5: one company's change was reported under another's "FY Jun-26")
+        try:
+            si, i = (int(x) for x in k.split(" "))
+            ser, cats = want["series"][si], want.get("categories") or []
+            cat = cats[i] if i < len(cats) else f"point {i + 1}"
+            return f"{cat}" + (f" · {ser['name']}" if len(want["series"]) > 1 else "")
+        except (ValueError, IndexError, KeyError, TypeError):
+            return k
     for k, v in expect.items():
         res["points"] += 1
         if got.get(k) != v:
-            res["mismatch"].append({"element": durable, "detail": f"{title} {k}: data {v}, visual {got.get(k, 'missing')}"})
+            res["mismatch"].append({"element": durable, "detail": f"chart “{title}”, {name(k)}: data {v}, chart shows {got.get(k, 'nothing')}", "point": k})
     for k in got.keys() - expect.keys():
         res["mismatch"].append({"element": durable, "detail": f"{title} {k}: on the visual but not in the data"})
 
@@ -264,7 +278,15 @@ def _js_num(v: float) -> str:
 def check(deck: bytes | None, project: dict, sidecar: dict) -> dict:
     """Integrity of the saved deck. ``ok`` is False when any bound value disagrees with the data."""
     res = {"ok": False, "bindings": 0, "resolved": 0, "points": 0, "cells": 0, "figures": 0, "sourced": 0, "facts": 0,
-           "mismatch": [], "unsourced": [], "placeholders": [], "unverified": unverified_edits(project), "reported": []}
+           "mismatch": [], "unsourced": [], "placeholders": [], "unverified": unverified_edits(project), "reported": [], "broken": []}
+    seen_broken: set[tuple] = set()
+
+    def broken(kind: str, element: str, slide, detail: str, fix: str, **extra) -> None:
+        # a value shown on a page whose source cannot be traced: never filtered out, never acknowledgeable (M1)
+        key = (kind, element, extra.get("evidence") or extra.get("derivation") or extra.get("dataset"), extra.get("date"))
+        if key not in seen_broken:
+            seen_broken.add(key)
+            res["broken"].append({"kind": kind, "element": element, "slide": slide, "detail": detail, "fix": fix, **extra})
     used: set[str] = set()  # evidence ids the saved deck shows, directly or through derivations and charts
     elements = read_deck(deck) if deck else {}
     index = evidence_index(project)
@@ -279,7 +301,13 @@ def check(deck: bytes | None, project: dict, sidecar: dict) -> dict:
             res["placeholders"].append({"element": durable, "slide": b.get("slide"), "label": b.get("label")})
         if b["kind"] == "viz":
             for did in set(re.findall(r"ds\.[\w.]+", json.dumps(b["spec"]))) & set(project.get("datasets", {})):
-                used.update(o["evidence_id"] for o in project["datasets"][did].get("observations", []) if o.get("evidence_id"))
+                ds = project["datasets"][did]
+                used.update(o["evidence_id"] for o in ds.get("observations", []) if o.get("evidence_id"))
+                for o in ds.get("observations", []):
+                    if o.get("value") is None:
+                        continue
+                    for prob in trace_observation(project, did, o):
+                        broken(prob["kind"], durable, b.get("slide"), f"visual “{b['spec'].get('title')}”, {ds.get('entity', did)} {o['date']}: {prob['detail']}", prob["fix"], dataset=did, date=o["date"], **{k: v for k, v in prob.items() if k not in ("kind", "detail", "fix")})
             import viz  # noqa: PLC0415 (viz imports this module)
             try:
                 want = viz.realized(project, b["spec"])
@@ -328,6 +356,8 @@ def check(deck: bytes | None, project: dict, sidecar: dict) -> dict:
             rows = el.get("rows") or []
             for r, eid in enumerate(b["rows"]):
                 ev = project.get("evidence", {}).get(eid)
+                if ev is None:
+                    broken("evidence_missing", durable, b.get("slide"), f"rating row {r + 1}: evidence {eid} does not exist", "restore the rating evidence or remove the row", evidence=eid)
                 for c, want in enumerate(rating_cells(ev or {})):
                     res["cells"] += 1
                     got = rows[r + 1][c] if r + 1 < len(rows) and c < len(rows[r + 1]) else None
@@ -338,6 +368,8 @@ def check(deck: bytes | None, project: dict, sidecar: dict) -> dict:
         if b["kind"] == "text" and b.get("role") not in ("source",) and not nav_numeral:
             for r in b.get("numbers") or []:
                 used.update(_sources(project, r))
+                for prob in trace(project, r):
+                    broken(prob["kind"], durable, b.get("slide"), f"“{r.get('text')}”: {prob['detail']}", prob["fix"], **{k: v for k, v in prob.items() if k not in ("kind", "detail", "fix")})
                 ev = project.get("evidence", {}).get(r.get("evidence") or "")
                 if ev and isinstance(ev.get("text"), str):  # a text fact (a rating, an outlook): its wording must still be the evidence's
                     res["facts"] += 1
@@ -347,16 +379,83 @@ def check(deck: bytes | None, project: dict, sidecar: dict) -> dict:
                 res["figures"] += 1
                 if n["status"] == "ok":
                     res["sourced"] += 1
+                elif n["status"] == "stale" and n["data"] is None and trace(project, n.get("ref") or {}):
+                    continue  # no value because the source is gone: reported once, as a provenance problem
                 elif n["status"] == "stale":
                     res["mismatch"].append({"element": durable, "detail": f"text says {n['text']}, data now {n['data']}"})
                 else:
                     res["unsourced"].append({"element": durable, "slide": b.get("slide"), "text": n["text"]})
+    # numbers on the saved deck that no binding covers: a whole sidecar missing, or figures typed in later (M1)
+    bound = set(sidecar.get("bindings", {}))
+    for durable, el in elements.items():
+        if durable in bound or el.get("parent") in bound or el.get("field") or not el.get("text"):
+            continue
+        t = el["text"].strip()
+        if re.fullmatch(r"\d{1,2}", t):  # a page or section numeral on its own
+            continue
+        figs = figures(t)
+        if figs:
+            broken("unbound", durable, el.get("slide"), f"text “{t[:80]}” has {len(figs)} figure(s) and no binding to data",
+                   "re-apply the page from its plan, or bind the figures to evidence", figures=[f[0] for f in figs][:6])
     evidence = project.get("evidence", {})
     res["reported"] = [{"evidence": eid, "subject": evidence[eid].get("subject"), "verification": evidence[eid].get("verification"),
                         "statement": (evidence[eid].get("statement") or "")[:160]}
                        for eid in sorted(used) if eid in evidence and evidence[eid].get("verification") != "verified"]
-    res["ok"] = res["resolved"] == res["bindings"] and not res["mismatch"]
+    res["ok"] = res["resolved"] == res["bindings"] and not res["mismatch"] and not res["broken"]
     return res
+
+
+FIX_EVIDENCE = "restore the evidence record (or re-run the research step that made it), or unbind the value"
+
+
+def trace(project: dict, ref: dict, _stack: tuple = ()) -> list[dict]:
+    """Why a number reference cannot be traced to a source, if it cannot. Each problem names its kind:
+    evidence_missing (the cited record is gone, even if a dataset still holds its value), derivation_missing,
+    derivation_cycle, input_missing (a derivation input that is neither evidence nor a derivation), and
+    not_recomputable (all inputs exist but the formula gives no value)."""
+    evidence, derivs = project.get("evidence", {}), project.get("derivations", {})
+    if ref.get("evidence"):
+        eid = ref["evidence"]
+        if eid not in evidence:
+            held = evidence_index(project).get(eid)
+            where = f"; dataset {held[0]} {held[1]} still holds a value for it" if held else ""
+            return [{"kind": "evidence_missing", "evidence": eid, "detail": f"cites evidence {eid}, which does not exist{where}", "fix": FIX_EVIDENCE}]
+        return []
+    did = ref.get("derivation")
+    if not did:
+        return []
+    d = derivs.get(did)
+    if d is None:
+        return [{"kind": "derivation_missing", "derivation": did, "detail": f"cites derivation {did}, which does not exist", "fix": "restore the derivation or unbind the value"}]
+    if did in _stack:
+        return [{"kind": "derivation_cycle", "derivation": did, "detail": f"derivation {did} depends on itself ({' → '.join(_stack + (did,))})", "fix": "break the cycle in the derivation inputs"}]
+    out: list[dict] = []
+    for name, src in d.get("inputs", {}).items():
+        if src in derivs:
+            out += trace(project, {"derivation": src}, _stack + (did,))
+        elif src in evidence:
+            continue
+        elif src.startswith("ev."):
+            out.append({"kind": "evidence_missing", "evidence": src, "derivation": did, "detail": f"derivation {did} input {name} = {src}, which does not exist", "fix": FIX_EVIDENCE})
+        else:
+            out.append({"kind": "input_missing", "derivation": did, "detail": f"derivation {did} input {name} = {src}, which is neither evidence nor a derivation", "fix": "point the input at evidence or a derivation"})
+    if not out and current_value(project, ref) is None:
+        out.append({"kind": "not_recomputable", "derivation": did, "detail": f"derivation {did} ({d.get('formula')}) cannot be recomputed from its inputs", "fix": "check the formula and the input values"})
+    return out
+
+
+def trace_observation(project: dict, did: str, o: dict) -> list[dict]:
+    """A dataset value a visual shows: it must cite evidence that exists and agrees with it."""
+    eid = o.get("evidence_id")
+    if not eid:
+        return [{"kind": "no_evidence", "detail": "the value cites no evidence", "fix": "attach the evidence this value came from"}]
+    ev = project.get("evidence", {}).get(eid)
+    if ev is None:
+        return [{"kind": "evidence_missing", "evidence": eid, "detail": f"evidence {eid} does not exist (the dataset still holds {o['value']})", "fix": FIX_EVIDENCE}]
+    v = ev.get("value")
+    if isinstance(v, (int, float)) and not isinstance(v, bool) and isinstance(o.get("value"), (int, float)) and abs(v - o["value"]) > 1e-9 * max(1, abs(v)):
+        return [{"kind": "value_conflict", "evidence": eid, "detail": f"dataset {o['value']} but evidence {eid} says {v}", "fix": "correct the dataset or the evidence; record a manual edit if the change is intended"}]
+    return []
 
 
 def _sources(project: dict, ref: dict, _stack: tuple = ()) -> set[str]:

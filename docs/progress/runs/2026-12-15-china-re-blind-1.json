@@ -1,0 +1,17 @@
+{
+ "run": "china-re-blind-1",
+ "task": "M2 first acceptance: China Re from the company name only, credit purpose, cut-off 2026-12-15",
+ "frozen_inputs": "docs/progress/china-re-blind-run.md (written before the run)",
+ "code": {"branch": "feature/m0-m1-delivery-gate", "checker": "app/server/sources.py check_record"},
+ "executor": "Claude Code (this session): web search to find documents, project code to read and check them; not an autonomous project command yet",
+ "models": "the session's own model; no in-app or paid model calls",
+ "paid_calls": 0,
+ "sources_downloaded": 3, "sources_rejected": 1,
+ "evidence": 23, "excerpts_found_on_stated_page": 23, "recomputed": 4, "recompute_failed": 0, "gaps": 6,
+ "questions": {"answered": 2, "partly": 5, "gap": 1},
+ "old_pack_compared_after_run": true,
+ "open_conflicts": 1,
+ "minutes": "about 25 (tool time, estimated); user minutes not measured",
+ "outputs": "local only: scratch m2/china_re (PDFs, page texts, first-run-record.json, first-run-record.checked.json)",
+ "failures_kept": ["one search result pointed at another insurer's filing (caught by the identity check)", "combined ratios missed: no per-question metric checklist drives extraction", "solvency thresholds stated without a cited rule"]
+}

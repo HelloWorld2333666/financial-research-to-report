@@ -115,14 +115,23 @@ def create_app(web_dist: Path = WEB_DIST, projects_root: Path = PROJECTS, model=
         b = store.load(pid)
         return JSONResponse(integrity.check(store.deck_bytes(pid), b["project"], b["sidecar"]))
 
+    def plans_of(pid: str) -> list[dict]:
+        """The page plans of a project (plans/deck.json order), for the reasoning checks; none when it has no plans."""
+        folder = projects_root / pid / "plans"
+        try:
+            d = json.loads((folder / "deck.json").read_text())
+            return [json.loads((folder / f"{n}.json").read_text()) for n in d.get("slides", []) if (folder / f"{n}.json").exists()]
+        except (OSError, ValueError):
+            return []
+
     async def get_export_policy(request: Request):
         pid = request.path_params["pid"]
-        return JSONResponse({**export.policy(store.load(pid), store.deck_bytes(pid)), "exports": store.exports(pid)})
+        return JSONResponse({**export.policy(store.load(pid), store.deck_bytes(pid), plans_of(pid)), "exports": store.exports(pid)})
 
     async def post_export(request: Request):
         pid, body = request.path_params["pid"], await request.json()
         b, deck = store.load(pid), store.deck_bytes(pid)
-        pol = export.policy(b, deck)
+        pol = export.policy(b, deck, plans_of(pid))
         mode, ack = body.get("mode"), list(body.get("acknowledged") or [])
         ok, why = export.decide(pol, mode, ack)
         if not ok:

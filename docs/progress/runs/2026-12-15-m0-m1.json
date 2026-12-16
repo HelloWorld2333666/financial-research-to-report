@@ -1,0 +1,29 @@
+{
+ "run": "2026-12-15-m0-m1",
+ "task": "M0 baseline and M1 delivery gate (task book of 2026-12-15)",
+ "kind": "regression and replay on copies of existing projects; no new research, no model calls",
+ "deadline": "unknown (none set for this round)",
+ "code": {"start": "5df8038 (origin/main)", "branch": "feature/m0-m1-delivery-gate", "worktree": "../frr-m0m1"},
+ "environment": {"node": "v26.13.0", "python": "3.12.15", "os": "macOS (Darwin 25.6)", "chrome": "headless, via render_slides.chrome", "genoffice": "36a509e8 (vendored)"},
+ "data_snapshot": "copies of four local projects (counterparty rev 4 ...788d20, France Gate D ...6bb0dd, France and bank ...5bf20e, ...50f3b5) in a scratch folder outside the repository; originals untouched",
+ "models": "none called (in-app chat not exercised this round)",
+ "prompt_versions": "not applicable",
+ "paid_calls": 0,
+ "steps": [
+  {"step": "front-end unit tests (vitest)", "command": "cd app/web && node_modules/.bin/vitest run", "result": "335 passed, 5 skipped (before and after)", "seconds": 7},
+  {"step": "type check", "command": "cd app/web && node_modules/.bin/tsc --noEmit -p .", "result": "0 errors in app code; 210 errors in vendored GenOffice sources (missing type packages when resolved from the vendor folder); exit 2 before and after", "seconds": 20},
+  {"step": "production build", "command": "cd app/web && node_modules/.bin/vite build", "result": "ok (one chunk over 500 kB warning)", "seconds": 5},
+  {"step": "python tests", "command": ".venv/bin/python -m pytest -q", "result": "before: 344 passed; after: 358 passed (14 new or changed)", "seconds": 33},
+  {"step": "browser end-to-end", "command": "deck.py --base http://127.0.0.1:8795 build <copy>", "result": "5 of 5 pages rendered by headless Chrome, 0 render errors", "seconds": 14},
+  {"step": "replay counterparty rev 4 (re-render saved plans)", "result": "same page order, wording, table values and ratings as the old renders; pixel differences 5.5-13.7% per page from later style changes (dark table header, page numbers). Today's design checks mark all 5 pages 'not finished' (rules added after rev 4). Rebuilding from the workbook and research from a blank task were NOT run (M2)."},
+  {"step": "baseline export policy, intact copy", "result": "254 bindings, 24 chart points, 25/25 figures sourced, 48 reported, 0 mismatch: same as the old record"},
+  {"step": "M1 repro before fix", "result": "delete one cited evidence record: reported 48 -> 47, final export 201; delete all evidence: nothing to acknowledge, final export 201"},
+  {"step": "M1 after fix", "result": "one record deleted: blocked (1 provenance error naming page, chart, entity, period, evidence id, fix); all deleted: blocked (49); all bindings removed: blocked (53 unbound); direct POST with provenance 'acknowledged': refused 409; bare 'reported' key: refused; unrelated record deleted: no change, same digest; record restored: final export works; app dialog verified in the browser"}
+ ],
+ "retries": "server restarted three times to load code changes",
+ "human_intervention": "none during the run; the user chose the scope (task book)",
+ "failures_kept": ["client status bar says 'Integrity MISMATCH' on the intact copy while the server finds no mismatch (pre-existing, not investigated)", "copied project folders keep the original project id inside project.json; the app then talks to the original project"],
+ "outputs": "local only: scratch folder m0/ (replay PNGs, build report, export logs); not committed",
+ "user_minutes": "not measured",
+ "model_cost": 0
+}
